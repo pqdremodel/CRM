@@ -1,4 +1,13 @@
 document.addEventListener('app:init', async () => {
+    const passwordField = document.getElementById('password');
+    const visibilityButton = document.getElementById('toggle-password');
+    visibilityButton.addEventListener('click', () => {
+        const show = passwordField.type === 'password';
+        passwordField.type = show ? 'text' : 'password';
+        visibilityButton.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        visibilityButton.querySelector('span').textContent = show ? 'Hide' : 'Show';
+        visibilityButton.querySelector('i').className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+    });
     if (!supabaseClient) {
         document.getElementById('error-message').textContent = 'Invalid Supabase API Key. Please update supabase.js with the correct Anon Key.';
         document.getElementById('error-message').style.display = 'block';
