@@ -22,10 +22,27 @@ document.addEventListener('app:init', async () => {
 
         if (client && !error) {
             window.loadProjectChecklist(client);
+            if(client.awaiting_consultation && client.client_id) {
+                supabaseClient.from('client_contacts').select('email,phone').eq('id',client.client_id).single().then(({data:contact,error})=>{
+                    if(error || !contact)return;
+                    const info=document.createElement('div');info.className='job-client-contact';
+                    for(const [value,prefix,label] of [[contact.email,'mailto:','Email client'],[contact.phone,'tel:','Call client']]){
+                        if(!value)continue;
+                        const link=document.createElement('a');link.href=prefix+value;link.textContent=value;link.setAttribute('aria-label',label+': '+value);info.append(link);
+                    }
+                    document.getElementById('project-client-display').after(info);
+                });
+            }
+            if(client.awaiting_consultation) {
+                document.querySelectorAll('.home-floating-nav a').forEach(link=>{
+                    const active=link.getAttribute('href')==='leads.html';link.classList.toggle('is-active',active);
+                    if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+                });
+            }
             // Update the DOM with client data
             document.getElementById('client-name-display').textContent = client.project_name || client.name;
-            document.getElementById('project-client-display').textContent = `Client: ${client.client_name || client.name}`;
-            document.getElementById('client-type-display').textContent = client.type ? `Project Type: ${client.type}` : 'Project type not specified';
+            document.getElementById('project-client-display').textContent = client.client_name || client.name;
+            document.getElementById('client-type-display').textContent = client.type || 'Not specified';
             
             const statusDisplay = document.getElementById('client-status-display');
             if (statusDisplay) {
@@ -42,12 +59,7 @@ document.addEventListener('app:init', async () => {
             if (locationDisplay) locationDisplay.textContent = client.location;
             
             const priceDisplay = document.getElementById('client-price-display');
-            if (priceDisplay) priceDisplay.textContent = client.price;
-            
-            // Set current date string
-            const today = new Date();
-            const dateStr = today.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-            document.getElementById('current-date-display').textContent = dateStr;
+            if (priceDisplay) priceDisplay.textContent = client.price || 'Not set';
             
             // Populate Address and Notes
             try {
@@ -129,6 +141,30 @@ document.addEventListener('app:init', async () => {
         const addrZipEl = document.getElementById('client-address-zip');
         const notesEl = document.getElementById('client-notes');
         
+        const addressFields = document.getElementById('project-address-fields');
+        const addressDisplay = document.getElementById('project-address-display');
+        const editAddress = document.getElementById('edit-project-address');
+        function updateAddressDisplay() {
+            const street = [addrStreetEl?.value.trim(), addrUnitEl?.value.trim()].filter(Boolean).join(', ');
+            const region = [addrStateEl?.value.trim(), addrZipEl?.value.trim()].filter(Boolean).join(' ');
+            const locality = [addrCityEl?.value.trim(), region].filter(Boolean).join(', ');
+            const primary = document.createElement('strong'); primary.textContent = street || locality || 'No address added';
+            addressDisplay.replaceChildren(primary);
+            if (street && locality) {
+                const secondary = document.createElement('span'); secondary.textContent = locality; addressDisplay.append(secondary);
+            }
+        }
+        updateAddressDisplay();
+        editAddress.addEventListener('click', () => {
+            const editing = addressFields.hidden;
+            addressFields.hidden = !editing;
+            addressDisplay.hidden = editing;
+            editAddress.textContent = editing ? 'Done' : 'Edit address';
+            editAddress.setAttribute('aria-expanded', String(editing));
+            if (editing) addrStreetEl.focus();
+            else updateAddressDisplay();
+        });
+
         const btnOpenMap = document.getElementById('btn-open-map');
         if (btnOpenMap) {
             btnOpenMap.addEventListener('click', () => {

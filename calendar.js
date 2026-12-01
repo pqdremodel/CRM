@@ -44,26 +44,24 @@ document.addEventListener('app:init', async () => {
                     id: evt.id,
                     title: evt.title,
                     start: evt.start_time,
-                    color: evt.color || '#2196f3',
-                    url: evt.lead_id ? `lead-details.html?id=${evt.lead_id}` : ''
+                    end: meetingEndTime(evt).toISOString(),
+                    color: '#7450a0',
+                    url: `meeting.html?id=${encodeURIComponent(evt.id)}`
                 }));
                 
+                document.getElementById('calendar-load-error')?.remove();
                 successCallback(events);
             } catch (error) {
                 console.error("Error fetching events:", error);
-                // Fallback dummy events if table doesn't exist yet
-                successCallback([
-                    {
-                        title: 'Client Meeting - Kim & Alex',
-                        start: new Date().toISOString().split('T')[0] + 'T10:00:00',
-                        color: '#ff914d'
-                    },
-                    {
-                        title: 'Site Visit',
-                        start: new Date(Date.now() + 86400000).toISOString().split('T')[0] + 'T14:00:00',
-                        color: '#4caf50'
-                    }
-                ]);
+                failureCallback(error);
+                let notice = document.getElementById('calendar-load-error');
+                if (!notice) {
+                    notice = document.createElement('p');
+                    notice.id = 'calendar-load-error';
+                    notice.setAttribute('role', 'alert');
+                    document.getElementById('calendar').before(notice);
+                }
+                notice.textContent = 'Calendar events could not be loaded. Please refresh to try again.';
             }
         }
     });

@@ -1,0 +1,8 @@
+.sales-archive {margin-top:20px;border:1px solid #8bacbf;border-radius:12px;padding:16px;color:#244c63;background:#f6fafc}
+.sales-archive summary {cursor:pointer;font-weight:600;padding:8px 0}
+.sales-archive>details {border-top:1px solid #ccdae3;margin-top:10px}
+.sales-archive p {padding:6px 10px;color:#294b60}
+.sales-archive small {display:block;padding:5px 16px;white-space:pre-wrap}
+.sales-archive>button {margin-top:15px}
+
+.job-client-contact{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.job-client-contact a{border:1px solid #8bacbf;border-radius:6px;padding:5px 8px;font-size:12px;color:#245d7c;background:#f6fafc;text-decoration:underline;overflow-wrap:anywhere}.history-task-target{outline:2px solid #206d92;border-radius:6px}

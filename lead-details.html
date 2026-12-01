@@ -12,9 +12,10 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css?v=7">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- iOS PWA Link Fix -->
     <script>
         if (("standalone" in window.navigator) && window.navigator.standalone) {
@@ -27,20 +28,23 @@
             }, false);
         }
     </script>
-    <link rel="stylesheet" href="home.css?v=1">
-    <link rel="stylesheet" href="app-theme.css?v=2">
+    <link rel="stylesheet" href="home.css?v=4">
+    <link rel="stylesheet" href="app-theme.css?v=3">
     <meta name="theme-color" content="#000000">
+    <link rel="stylesheet" href="ui-consistency.css?v=2">
+<link rel="stylesheet" href="project-defaults.css?v=20261111-previous-step-1">
+<link rel="stylesheet" href="lead-procedure.css?v=1">
+<link rel="stylesheet" href="activity-colors.css?v=1">
+<link rel="stylesheet" href="lead-overview.css?v=1">
 </head>
 <body class="crm-page page-lead-details">
     <div class="dashboard-container">
         
         <!-- Mobile Header -->
         <header class="mobile-header crm-header">
-            <button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button>
-            <a class="logo" href="index.html" aria-label="PQD Remodels home"><span class="home-monogram" aria-hidden="true">PQD</span><span class="logo-text">PQD Remodels</span></a>
-            <button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+            <div class="crm-header-brand"><a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a><h1>Lead details</h1></div>
+            <div class="crm-header-actions"><button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button><button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
         </header>
-        <div class="crm-page-intro"><span>PQD WORKSPACE</span><h1>Lead details</h1></div>
     
         <!-- Sidebar -->
         <aside class="sidebar">
@@ -112,26 +116,20 @@
 
         <!-- Main Content -->
         <main class="main-content" style="background: transparent; border: none; box-shadow: none;">
-    <div class="project-header">
-        <div class="project-title" style="position: relative;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <h1 id="lead-name-display" style="margin: 0;">Loading...</h1>
-                <button id="btn-edit-lead" class="btn btn-outline" style="padding: 4px 8px; font-size: 12px; height: 28px;"><i class="fa-solid fa-pen"></i> Edit</button>
-            </div>
-            <h2 id="lead-type-display" style="margin-top: 4px;">...</h2>
-            <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
-                <span class="status-badge" id="lead-status-display">Status</span>
-                <span style="color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-envelope"></i> <span id="lead-email-display"></span></span>
-                <span style="color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-phone"></i> <span id="lead-phone-display"></span></span>
-                <span style="color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-location-dot"></i> <span id="lead-address-display">No Address</span></span>
-            </div>
+    <section class="lead-overview" aria-label="Lead overview">
+        <div class="lead-overview-top"><div><span class="lead-field-label">Lead overview</span><h1 id="lead-name-display">Loading…</h1></div><button id="btn-edit-lead" class="btn btn-outline"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit lead</button></div>
+        <div class="lead-overview-grid">
+            <div><span class="lead-field-label">Project type</span><p id="lead-type-display">—</p></div>
+            <div><span class="lead-field-label">Status</span><span class="status-badge" id="lead-status-display">—</span></div>
+            <div><span class="lead-field-label"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Email</span><p id="lead-email-display">—</p></div>
+            <div><span class="lead-field-label"><i class="fa-solid fa-phone" aria-hidden="true"></i> Phone</span><p id="lead-phone-display">—</p></div>
         </div>
-        <div class="project-actions">
-            <span id="save-indicator" style="color: var(--text-muted); font-size: 14px; margin-right: 16px; opacity: 0; transition: opacity 0.3s;">Saved</span>
-        </div>
-    </div>
+        <div class="lead-overview-address"><span class="lead-location-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><div><span class="lead-field-label">Jobsite address</span><p id="lead-address-display">No address added</p></div></div>
+        <span id="save-indicator" role="status" style="opacity:0">Saved</span>
+    </section>
 
     <div class="grid-layout" style="grid-template-columns: 1fr; margin-top: 24px;">
+        <section class="card"><div class="card-header"><h3>LEAD PROCEDURE</h3><span id="lead-procedure-count"></span></div><div class="project-checklist"><p id="lead-procedure-status" role="status">Loading lead procedure…</p><div id="lead-procedure"></div></div></section>
         <div class="card" id="main-address-card" style="display: none;">
             <div class="card-header">
                 <h3>ADDRESS</h3>
@@ -163,7 +161,7 @@
         </div>
         <div class="card">
             <div class="card-header">
-                <h3>SCHEDULE CONSULTATION</h3>
+                <h3 id="lead-schedule">SCHEDULE CONSULTATION</h3>
             </div>
             <div class="card-body">
                 <div id="scheduled-event-display" style="display: none; padding: 16px; background: #e3f2fd; border-radius: 8px; margin-bottom: 16px;">
@@ -256,8 +254,10 @@
     </div>
 
     <!-- Auth Check & Core Scripts -->
-    <script src="supabase.js?v=20261111-live-1"></script>
-    <script src="lead-details.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js?v=20261111-fast-1"></script>
+    <script src="lead-procedure.js?v=3"></script>
+    <script src="lead-details.js?v=unified-handoff-1"></script>
 
     <script>
         document.addEventListener('app:init', () => {
@@ -281,13 +281,16 @@
 <script>document.dispatchEvent(new Event('app:init'));</script>
 
     <!-- Floating navigation -->
-    <nav class="home-floating-nav" aria-label="Main navigation">
+    <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+    <nav id="main-navigation" class="home-floating-nav" aria-label="Main navigation">
         <a href="messages.html" class="home-compose new-chat-btn" aria-label="New Chat" title="New Chat" onclick="event.preventDefault(); window.Turbo ? window.Turbo.visit('messages.html') : window.location.href='messages.html'"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></a>
         <div class="home-nav-pill">
             <a href="index.html" aria-label="Home" title="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
             <a href="clients.html" aria-label="Projects" title="Projects"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></a>
             <a href="leads.html" class="is-active" aria-current="page" aria-label="Leads" title="Leads"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></a>
-            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-bars" aria-hidden="true"></i></a>
+            <a href="messages.html" class="home-desktop-link" aria-label="Messages" title="Messages"><i class="fa-regular fa-message" aria-hidden="true"></i></a>
+            <a href="calendar.html" class="home-desktop-link" aria-label="Calendar" title="Calendar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
+            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></a>
         </div>
     </nav>
 
@@ -360,6 +363,7 @@
         });
     </script>
 
+    <script src="navigation.js?v=1"></script>
 </body>
 
 </html>

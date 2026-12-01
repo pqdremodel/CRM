@@ -23,12 +23,13 @@ class Element {
     reportValidity() { return true; }
 }
 const seed = [{ id: 's1', title: 'Planning', tasks: [{ id: 't1', title: 'Confirm scope', description: 'Confirm the requested scope.', template: 'Hello [[FirstName]],\nPlease confirm.' }] }];
-async function setup(file, { failure = false, conflict = false, projectSteps = seed, defaults = seed, projectId = null } = {}) {
-    const elements = {}, calls = [];
+async function setup(file, { failure = false, conflict = false, projectSteps = seed, defaults = seed, projectId = null, taskId = null, leadDefaults = false } = {}) {
+    const elements = {}, calls = [], assignments = [];
     const el = id => elements[id] ||= new Element();
     let init;
     const events = {}; let hit = null;
     const document = { body: new Element(), getElementById: el, createElement: tag => new Element(tag), elementFromPoint: () => hit, addEventListener: (name, fn) => { events[name] = fn; if (name === 'app:init') init = fn; } };
+    document.body.dataset = {procedure:leadDefaults?'lead':'project'};
     const form = el('workflow-form'); form.append(el('workflow-save'), el('workflow-add'), el('workflow-steps'));
     const client = { from(table) {
         const call = { table, filters: [] }; calls.push(call);
@@ -43,12 +44,12 @@ async function setup(file, { failure = false, conflict = false, projectSteps = s
         }; return query;
     } };
     const context = { document, supabaseClient: client, requireAuth: async () => ({ getDisplayName: () => 'Tester', getAvatarUrl: () => '' }),
-        URLSearchParams, window: { location: { search: projectId ? '?project=' + projectId : '' }, addEventListener() {}, confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }) }, crypto: require('node:crypto').webcrypto, console: { error() {} } };
+        URLSearchParams, window: { addTaskAssignment: (card, task, save) => assignments.push({task,save}), location: { search: taskId ? '?task=' + taskId : (projectId ? '?project=' + projectId : '') }, addEventListener() {}, confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }) }, crypto: require('node:crypto').webcrypto, console: { error() {} } };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
     if (init) await init(); else context.window.loadProjectChecklist({ id: 'project1', project_steps: projectSteps });
     const click = async element => { await element.listeners.click({ preventDefault() {}, stopPropagation() {} }); await new Promise(resolve => setImmediate(resolve)); };
     const submit = async () => { await form.listeners.submit({ preventDefault() {} }); };
-    return { el, calls, click, submit, events, body: document.body, hit: value => { hit = value; } };
+    return { el, calls, assignments, click, submit, events, body: document.body, hit: value => { hit = value; } };
 }
 test('template edits add, remove and save while keeping step order fixed', async () => {
     const { el, calls, click, submit } = await setup('project-defaults.js');
@@ -250,4 +251,68 @@ test('return to previous step saves position, preserves completion, and allows f
     assert.equal(reload.el('project-task-list').querySelector('h4').textContent, '1. First');
     await click(list.querySelectorAll('button').find(b => b.textContent === 'Next step →'));
     assert.equal(list.querySelector('h4').textContent, '2. Second');
+});
+
+test('task assignment persists per project, can be cleared, and survives completion', async () => {
+    const {el,calls,assignments} = await setup('project-checklist.js');
+    await assignments.at(-1).save('user-a','Alex');
+    assert.equal(calls.at(-1).update.project_steps[0].tasks[0].assigned_to,'user-a');
+    const checkbox=el('project-task-list').querySelector('input');
+    checkbox.checked=true;checkbox.listeners.change();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(calls.at(-1).update.project_steps[0].tasks[0].assigned_to,'user-a');
+    assert.equal(calls.at(-1).update.project_steps[0].tasks[0].completed,true);
+    await assignments.at(-1).save(null,null);
+    assert.equal(calls.at(-1).update.project_steps[0].tasks[0].assigned_to,null);
+    assert.equal(seed[0].tasks[0].assigned_to,undefined);
+});
+test('conflicting assignment save retains saved assignee and reports conflict', async () => {
+    const {el,assignments} = await setup('project-checklist.js',{conflict:true});
+    await assignments.at(-1).save('user-a','Alex');
+    assert.equal(assignments.at(-1).task.assigned_to,undefined);
+    assert.match(el('project-task-message').textContent,/changed elsewhere/);
+});
+
+test('history links preview completed earlier tasks without changing saved step', async () => {
+    const steps=[{id:'s1',title:'Earlier',advanced:true,tasks:[{id:'old',title:'Finished',completed:true}]},{id:'s2',title:'Current',tasks:[{id:'now',title:'Current task'}]}];
+    const {el,calls,click} = await setup('project-checklist.js',{projectSteps:steps,taskId:'old'});
+    assert.equal(el('project-task-list').querySelector('h4').textContent,'1. Earlier');
+    assert.equal(el('project-task-list').querySelector('input').disabled,true);
+    assert.equal(calls.length,0);
+    const back=el('project-task-list').querySelectorAll('button').find(b=>b.textContent==='Back to current step');
+    await click(back);
+    assert.equal(el('project-task-list').querySelector('h4').textContent,'2. Current');
+    assert.equal(calls.length,0);
+    assert.equal(steps[0].advanced,true);
+});
+
+test('lead defaults save their own fields without changing project defaults', async () => {
+    const {el,calls,click,submit}=await setup('project-defaults.js',{leadDefaults:true});
+    await click(el('workflow-edit'));
+    await submit();
+    const saved=calls.find(call=>call.update);
+    assert.ok(saved.update.lead_steps);
+    assert.equal(saved.update.steps,undefined);
+    assert.equal(saved.update.lead_revision,2);
+    assert.ok(saved.filters.some(([field,value])=>field==='lead_revision' && value===1));
+});
+
+test('task notes save only the project snapshot and preserve template text', async () => {
+    const { el, calls, click } = await setup('project-checklist.js');
+    const list=el('project-task-list');
+    const input=list.querySelector('textarea');
+    input.value='Confirm access through side gate.';input.listeners.input();
+    await click(list.querySelectorAll('button').find(button=>button.textContent==='Save notes'));
+    const write=calls.find(call=>call.update);
+    assert.equal(write.table,'clients');
+    assert.equal(write.update.project_steps[0].tasks[0].project_notes,input.value);
+    assert.equal(write.update.project_steps[0].tasks[0].description,seed[0].tasks[0].description);
+    assert.equal(seed[0].tasks[0].project_notes,undefined);
+});
+test('failed task note saves keep the draft available for retry', async () => {
+    const { el, click } = await setup('project-checklist.js',{conflict:true});
+    const input=el('project-task-list').querySelector('textarea');input.value='Keep my draft';input.listeners.input();
+    await click(el('project-task-list').querySelectorAll('button').find(button=>button.textContent==='Save notes'));
+    assert.equal(el('project-task-list').querySelector('textarea').value,'Keep my draft');
+    assert.match(el('project-task-message').textContent,/changed elsewhere/);
 });

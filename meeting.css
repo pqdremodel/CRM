@@ -1,0 +1,33 @@
+.meeting-page {background:#f3f6f8;color:#203744;}
+.meeting-page .crm-header {padding:18px 5%;background:white;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.meeting-page .crm-header h1 {font-size:21px;}
+.meeting-layout {max-width:1150px;margin:auto;padding:24px 24px 110px;}
+.meeting-page a {color:#246784;text-decoration:underline;text-underline-offset:3px;}
+.visit-summary {display:flex;justify-content:space-between;gap:24px;background:#203744;color:white;padding:24px;border-radius:16px;}
+.visit-summary h2 {font-size:26px;margin:8px 0;}.visit-summary p {margin:8px 0;}.visit-summary a {color:#a8e3fa;}.meeting-eyebrow {font-size:11px;letter-spacing:1.5px;color:#a8d8e8;}
+#meeting-state {display:inline-block;padding:6px 10px;border-radius:20px;background:#375867;font-size:13px;}
+.meeting-shortcuts {display:flex;gap:10px;flex-wrap:wrap;margin:18px 0;}.meeting-shortcuts a {padding:10px 14px;background:white;border:1px solid #cadbe4;border-radius:9px;}
+.visit-grid {display:grid;grid-template-columns:1fr 1fr;gap:18px;}.visit-card {background:white;border:1px solid #d9e3e8;border-radius:14px;padding:22px;scroll-margin-top:20px;min-width:0;}.visit-card h2 {font-size:19px;margin:0 0 10px;}.visit-card p {font-size:13px;line-height:1.5;color:#536d7a;margin:10px 0;}.visit-card label {display:block;font-size:13px;margin:12px 0 6px;}
+.meeting-page textarea {box-sizing:border-box;width:100%;font:inherit;font-size:15px;line-height:1.6;border:1px solid #afc2cc;border-radius:9px;padding:12px;resize:vertical;background:#fcfdfe;}
+.meeting-page button,.capture-button {font:inherit;font-size:14px;min-height:44px;padding:10px 14px;border:1px solid #9eb8c6;border-radius:9px;background:white;color:#205f7c;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}.meeting-page button:disabled {opacity:.5;cursor:wait;}
+.capture-actions,.note-prompts {display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;}.visit-card .capture-button {margin:0;}.note-prompts button {font-size:12px;padding:8px;}
+.visit-card .visit-check {display:flex;gap:10px;align-items:center;min-height:38px;}.visit-check input {width:20px;height:20px;}
+.meeting-savebar {position:sticky;bottom:0;background:white;border:1px solid #c8d8e1;border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;margin-top:20px;box-shadow:0 4px 20px #20374418;}.meeting-savebar span {flex:1;font-size:12px;}#finish-meeting {background:#203744;color:white;}
+.visit-gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}.visit-gallery figure {margin:0;border:1px solid #d9e3e8;border-radius:9px;padding:8px;min-width:0;}.visit-gallery img,.visit-gallery video {width:100%;height:140px;object-fit:contain;background:#eef3f6;border-radius:6px;}.visit-gallery figcaption {font-size:12px;overflow-wrap:anywhere;margin:7px 0;}.visit-gallery a {font-size:13px;}
+#camera-dialog {margin:auto;max-width:650px;width:90%;padding:20px;border:1px solid #c6d5dd;border-radius:14px;}#camera-dialog::backdrop {background:#10232dbb;}#camera-preview {width:100%;max-height:55vh;background:#172c36;}
+[hidden] {display:none!important;}
+@media(max-width:700px){.visit-grid{grid-template-columns:1fr;}.meeting-layout{padding:16px 12px 50px;}.visit-summary{padding:18px;flex-direction:column;gap:8px;}.meeting-savebar{flex-wrap:wrap;}.meeting-savebar span{flex-basis:100%;}.meeting-savebar button{flex:1;}.meeting-page .crm-header{padding:14px;}.meeting-page .crm-header h1{font-size:17px;}.meeting-link{font-size:12px;}}
+
+.meeting-savebar {position:fixed;bottom:14px;left:50%;transform:translateX(-50%);width:calc(100% - 48px);max-width:1100px;box-sizing:border-box;z-index:20;margin:0;}
+@media(max-width:700px){.meeting-layout{padding-bottom:150px;}.meeting-savebar{bottom:8px;width:calc(100% - 24px);}}
+
+#visit-followup {grid-column:1 / -1;}
+.visit-gallery .document-preview {height:90px;display:grid;place-items:center;background:#eef3f6;border-radius:6px;font-size:15px;font-weight:600;color:#536d7a;}
+
+#visit-attachments {grid-column:1 / -1;}
+.attachments-heading {display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;}
+#add-attachment {background:#203744;color:white;}
+#visit-attachments h3 {font-size:14px;margin:22px 0 10px;}
+.visit-gallery:empty::after {content:'No items yet';font-size:13px;color:#697d88;padding:8px 0;}
+.visit-gallery input,.visit-gallery select {width:100%;box-sizing:border-box;padding:9px;border:1px solid #afc2cc;border-radius:7px;font:inherit;font-size:13px;margin-top:5px;}
+.visit-gallery small {display:block;color:#536d7a;font-size:12px;margin:8px 0;}

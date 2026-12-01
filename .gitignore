@@ -1,0 +1,19 @@
+# Local credentials and machine files
+.env
+.env.*
+!.env.example
+.DS_Store
+supabase/.temp/
+__pycache__/
+# Local recovery copies and staging
+backups/
+previews/unified-handoff-staged/
+# Unrelated video production assets
+.video-tools/
+Cool Ad/
+Faucet Replacement/
+Gemini Delivery/
+Gemini New Shots/
+Kitchen Island/
+PQD Reels/
+*.aep

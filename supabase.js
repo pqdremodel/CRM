@@ -23,7 +23,7 @@ try {
 }
 
 // Auth check function for protected pages
-async function requireAuth() {
+async function requireAuth({ waitForProfile = false } = {}) {
     try {
         if (window.crmLocal) return window.crmLocal.user();
         if (!supabaseClient) {
@@ -38,26 +38,22 @@ async function requireAuth() {
             window.Turbo ? window.Turbo.visit('login.html') : window.location.href = 'login.html';
             return null;
         }
-        if (!window.notificationsSetup) {
-            setupGlobalNotifications(data.session.user);
-            window.notificationsSetup = true;
-        }
-        
-        let user = data.session.user;
-        
-        // Fetch profile
-        const { data: profile } = await supabaseClient
-            .from('profiles')
-            .select('*')
-            .eq('id', user.id)
-            .single();
-            
-        if (profile) {
-            user.profile = profile;
-        } else {
-            user.profile = {};
-        }
-        
+        const user = data.session.user;
+        user.profile = {};
+        // Identity is already available from the session. Profile decoration must
+        // not hold up project, lead, calendar or message requests.
+        const profileReady = (async () => {
+            try {
+                const { data: profile, error } = await supabaseClient
+                    .from('profiles').select('*').eq('id', user.id).single();
+                if (!error && profile) user.profile = profile;
+                return user.profile;
+            } catch (error) {
+                console.warn('Profile could not be loaded:', error);
+                return user.profile;
+            }
+        })();
+
         // Helper to get name
         user.getDisplayName = function() {
             if (this.profile && this.profile.first_name) {
@@ -77,6 +73,20 @@ async function requireAuth() {
             return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=e0e0e0&color=333`;
         };
         
+        if (waitForProfile) await profileReady;
+        else profileReady.then(() => {
+            const name = document.getElementById('profile-email');
+            const avatar = document.getElementById('profile-avatar');
+            const account = document.getElementById('account-name');
+            if (name) name.textContent = user.getDisplayName();
+            if (avatar) avatar.src = user.getAvatarUrl();
+            if (account) account.textContent = user.getDisplayName();
+        });
+        if (!window.notificationsSetup) {
+            window.notificationsSetup = true;
+            // Let the primary page query start before notification requests.
+            setTimeout(() => setupGlobalNotifications(user), 1200);
+        }
         return user;
     } catch (err) {
         console.error("Auth error:", err);

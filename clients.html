@@ -12,9 +12,10 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css?v=7">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- iOS PWA Link Fix -->
     <script>
         if (("standalone" in window.navigator) && window.navigator.standalone) {
@@ -27,22 +28,23 @@
             }, false);
         }
     </script>
-    <link rel="stylesheet" href="home.css?v=1">
-    <link rel="stylesheet" href="app-theme.css?v=2">
+    <link rel="stylesheet" href="home.css?v=4">
+    <link rel="stylesheet" href="app-theme.css?v=3">
     <style>.project-client-section { border:1px solid #dce3e8; border-radius:14px; padding:18px; margin:8px 0 20px; background:#f6fafc; } .project-client-section legend { padding:0 8px; font-weight:600; } #new-client-fields[hidden] { display:none; }</style>
-    <link rel="stylesheet" href="project-create.css?v=1">
+    <link rel="stylesheet" href="project-create.css?v=5">
     <meta name="theme-color" content="#000000">
+    <link rel="stylesheet" href="ui-consistency.css?v=2">
+<link rel="stylesheet" href="activity-colors.css?v=1">
+<link rel="stylesheet" href="project-cards.css?v=2">
 </head>
 <body class="crm-page page-clients">
     <div class="dashboard-container">
         
         <!-- Mobile Header -->
         <header class="mobile-header crm-header">
-            <button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button>
-            <a class="logo" href="index.html" aria-label="PQD Remodels home"><span class="home-monogram" aria-hidden="true">PQD</span><span class="logo-text">PQD Remodels</span></a>
-            <button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+            <div class="crm-header-brand"><a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a><h1>Projects</h1></div>
+            <div class="crm-header-actions"><button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button><button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
         </header>
-        <div class="crm-page-intro"><span>PQD WORKSPACE</span><h1>Projects</h1></div>
     
         <!-- Sidebar -->
         <aside class="sidebar">
@@ -149,21 +151,7 @@
             
             <div id="clients-empty" class="clients-empty" hidden><span class="empty-state-icon"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></span><h3>No projects yet</h3><p>Use Add Project to start your first project.</p></div>
 
-            <div class="pagination">
-                <div class="page-controls">
-                    <button><i class="fa-solid fa-chevron-left"></i></button>
-                    <button class="active">1</button>
-                    <button>2</button>
-                    <button>3</button>
-                    <span>...</span>
-                    <button>20</button>
-                    <button><i class="fa-solid fa-chevron-right"></i></button>
-                </div>
-                <div class="entries-info">
-                    Showing 1-17 of 883 entries 
-                    <span class="show-dropdown">Show 17 <i class="fa-solid fa-chevron-up"></i></span>
-                </div>
-            </div>
+            <div class="pagination" style="display:none"><div class="page-controls"></div><div class="entries-info"></div></div>
         </main>
     </div>
 
@@ -175,10 +163,31 @@
                 <button id="close-modal" class="close-btn" aria-label="Close new project"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form id="add-client-form">
+                <fieldset class="project-client-section">
+                    <legend>Client</legend>
+                    <div class="form-group">
+                        <label for="client-choice">Who is this project for?</label>
+                        <select id="client-choice" required><option value="new" selected>+ Create new client</option><option value="" disabled>Or select an existing client</option></select>
+                    </div>
+                    <div id="new-client-fields" hidden>
+                        <div class="form-group"><label for="client-name">Client name</label><input id="client-name" type="text" maxlength="200" autocomplete="name" disabled></div>
+                        <div class="form-group"><label for="client-email">Email (optional)</label><input id="client-email" type="email" autocomplete="email" disabled></div>
+                        <div class="form-group"><label for="client-phone">Phone (optional)</label><input id="client-phone" type="tel" autocomplete="tel" disabled></div>
+                    </div>
+                </fieldset>
+
                 <div class="form-group">
-                    <label for="project-name">Project name</label>
-                    <input type="text" id="project-name" placeholder="e.g. Kitchen remodel" maxlength="200" required>
+                    <label for="project-name">Project name <span>(optional)</span></label>
+                    <input type="text" id="project-name" placeholder="Uses client name if left blank" maxlength="200">
                 </div>
+                <fieldset class="project-schedule-section">
+                    <legend>Schedule consultation <span>(optional)</span></legend>
+                    <div class="project-schedule-grid">
+                        <div class="form-group"><label for="project-meeting-date">Date</label><input type="date" id="project-meeting-date"></div>
+                        <div class="form-group"><label for="project-meeting-time">Time</label><input type="text" id="project-meeting-time" list="project-time-options" placeholder="Select or type, e.g. 10:30 AM" autocomplete="off"><datalist id="project-time-options"><option value="12:00 AM"></option><option value="12:30 AM"></option><option value="1:00 AM"></option><option value="1:30 AM"></option><option value="2:00 AM"></option><option value="2:30 AM"></option><option value="3:00 AM"></option><option value="3:30 AM"></option><option value="4:00 AM"></option><option value="4:30 AM"></option><option value="5:00 AM"></option><option value="5:30 AM"></option><option value="6:00 AM"></option><option value="6:30 AM"></option><option value="7:00 AM"></option><option value="7:30 AM"></option><option value="8:00 AM"></option><option value="8:30 AM"></option><option value="9:00 AM"></option><option value="9:30 AM"></option><option value="10:00 AM"></option><option value="10:30 AM"></option><option value="11:00 AM"></option><option value="11:30 AM"></option><option value="12:00 PM"></option><option value="12:30 PM"></option><option value="1:00 PM"></option><option value="1:30 PM"></option><option value="2:00 PM"></option><option value="2:30 PM"></option><option value="3:00 PM"></option><option value="3:30 PM"></option><option value="4:00 PM"></option><option value="4:30 PM"></option><option value="5:00 PM"></option><option value="5:30 PM"></option><option value="6:00 PM"></option><option value="6:30 PM"></option><option value="7:00 PM"></option><option value="7:30 PM"></option><option value="8:00 PM"></option><option value="8:30 PM"></option><option value="9:00 PM"></option><option value="9:30 PM"></option><option value="10:00 PM"></option><option value="10:30 PM"></option><option value="11:00 PM"></option><option value="11:30 PM"></option></datalist></div>
+                    </div>
+                    <p class="project-schedule-help">New jobs start on Leads and move to Projects when the meeting is marked complete. Leave blank to schedule later.</p>
+                </fieldset>
                 <fieldset class="project-address-section">
                     <legend>Project address</legend>
                     <div class="project-address-grid">
@@ -189,22 +198,10 @@
                         <div class="form-group address-zip"><label for="project-address-zip">ZIP code</label><input type="text" id="project-address-zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" title="Enter a 5-digit ZIP code or ZIP+4 (12345-6789)" required></div>
                     </div>
                 </fieldset>
-                <fieldset class="project-client-section">
-                    <legend>Client</legend>
-                    <div class="form-group">
-                        <label for="client-choice">Who is this project for?</label>
-                        <select id="client-choice" required><option value="">Choose an existing client</option><option value="new">+ Create new client</option></select>
-                    </div>
-                    <div id="new-client-fields" hidden>
-                        <div class="form-group"><label for="client-name">Client name</label><input id="client-name" type="text" maxlength="200" autocomplete="name" disabled></div>
-                        <div class="form-group"><label for="client-email">Email (optional)</label><input id="client-email" type="email" autocomplete="email" disabled></div>
-                        <div class="form-group"><label for="client-phone">Phone (optional)</label><input id="client-phone" type="tel" autocomplete="tel" disabled></div>
-                    </div>
-                </fieldset>
-                <details id="project-additional" class="project-additional">
-                    <summary>Additional details <span>Price, project type &amp; status</span></summary>
+                <section id="project-additional" class="project-additional">
+                    <h3 class="project-details-heading">Additional details</h3>
                     <div class="project-additional-fields">
-                        <div class="form-group"><label for="project-price">Project price ($) <span>(optional)</span></label><input type="number" id="project-price" min="0" step="0.01" placeholder="Not set"></div>
+                        <div class="form-group"><label for="project-price">Estimated cost ($) <span>(optional)</span></label><input type="number" id="project-price" min="0" step="1" placeholder="Not set"></div>
                 <div class="form-group">
                     <label for="project-type">Project type (optional)</label>
                     <select id="project-type">
@@ -222,12 +219,10 @@
                         <option>Miscellaneous</option>
                     </select>
                 </div>
-                <div class="form-group">
-                    <label for="project-status">Status</label>
-                    <select id="project-status"><option>Ongoing</option><option>Complete</option></select>
-                </div>
                     </div>
-                </details>
+                </section>
+                <div class="form-group project-notes-field"><label for="project-notes">Notes <span>(optional)</span></label><textarea id="project-notes" rows="3" placeholder="Project requests, site details, or anything the team should know"></textarea></div>
+                <section class="project-upload-section"><label for="project-upload-input">Files & media <span>(optional)</span></label><p>Attach photos, videos, plans, or documents. Files upload after the project is created.</p><input id="project-upload-input" type="file" multiple><ul id="project-upload-list" aria-live="polite"></ul><p id="project-upload-status" role="status"></p></section>
                 <p id="project-form-error" role="alert" style="color:#b42318" hidden></p>
                 <div class="modal-actions">
                     <button type="button" id="cancel-modal" class="btn btn-outline">Cancel</button>
@@ -239,8 +234,12 @@
 
     <!-- Auth Check & Core Scripts -->
     <script src="project-template.js?v=1"></script>
-    <script src="supabase.js?v=20261111-live-1"></script>
-    <script src="script.js?v=20261111-live-1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js?v=20261111-fast-1"></script>
+    <script src="project-time.js?v=3"></script>
+    <script src="project-progress.js?v=1"></script>
+    <script src="project-uploads.js?v=1"></script>
+    <script src="script.js?v=consultation-stage-1"></script>
 
     <script>
         document.addEventListener('app:init', () => {
@@ -264,13 +263,16 @@
 <script>document.dispatchEvent(new Event('app:init'));</script>
 
     <!-- Floating navigation -->
-    <nav class="home-floating-nav" aria-label="Main navigation">
+    <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+    <nav id="main-navigation" class="home-floating-nav" aria-label="Main navigation">
         <a href="messages.html" class="home-compose new-chat-btn" aria-label="New Chat" title="New Chat" onclick="event.preventDefault(); window.Turbo ? window.Turbo.visit('messages.html') : window.location.href='messages.html'"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></a>
         <div class="home-nav-pill">
             <a href="index.html" aria-label="Home" title="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
             <a href="clients.html" class="is-active" aria-current="page" aria-label="Projects" title="Projects"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></a>
             <a href="leads.html" aria-label="Leads" title="Leads"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></a>
-            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-bars" aria-hidden="true"></i></a>
+            <a href="messages.html" class="home-desktop-link" aria-label="Messages" title="Messages"><i class="fa-regular fa-message" aria-hidden="true"></i></a>
+            <a href="calendar.html" class="home-desktop-link" aria-label="Calendar" title="Calendar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
+            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></a>
         </div>
     </nav>
 
@@ -343,6 +345,7 @@
         });
     </script>
 
+    <script src="navigation.js?v=1"></script>
 </body>
 
 </html>

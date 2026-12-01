@@ -1,0 +1,31 @@
+/* Shared card contrast and real procedure progress on Home and Projects. */
+.home-page #project-list .project-item,.page-clients .client-card-list tr{border:1px solid #7893a3;border-top:4px solid #294e65;background:#fff;border-radius:16px;box-shadow:0 4px 12px #20374412}
+.home-page #project-list .project-item:hover,.page-clients .client-card-list tr:hover{border-color:#294e65;background:#f8fbfd;box-shadow:0 5px 16px #20374420}
+.page-clients .client-card-list tbody{gap:24px}
+.page-clients .client-card-list td{color:#253f4e}
+.page-clients .client-card-list td.client-card-name{border-bottom:1px solid #b4c5cf;padding-bottom:18px}
+.page-clients .project-name-link{color:#17394e;font-size:20px;font-weight:700;line-height:1.4;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.page-clients .project-name-link i{font-size:12px;margin-left:7px;color:#285f7b}
+.page-clients td[data-label]::before{color:#526775;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.page-clients .client-card-list td.client-card-price{color:#17394e;font-size:20px}
+.page-clients .client-delete{color:#526775;background:#fff;border:1px solid #a4b6c1}
+.page-clients .client-delete:hover{color:#a12727;border-color:#a12727;background:#fff2f2}
+.page-clients .client-icon{border:1px solid #8cabbc;background:#e6f3fa}
+.page-clients .client-card-list td.client-card-progress{grid-column:1/-1;background:#f1f6fa;border:1px solid #b2c8d6;border-radius:10px;padding:14px}
+.project-progress-heading{display:flex;align-items:start;justify-content:space-between;gap:14px;font-size:12px;line-height:1.5;color:#264c62}
+.project-progress-heading strong{font-size:14px;white-space:nowrap;color:#17394e}
+.project-progress-count{margin-top:9px;font-size:12px;color:#425e6e}
+.page-clients .progress-track,.home-page .progress-track{height:7px;border-radius:8px;background:#d1dfe8;margin-top:10px;overflow:hidden}
+.page-clients .progress-track span,.home-page .progress-track span{display:block;height:100%;background:var(--category-task,#206d92);border-radius:8px}
+.home-page .project-top h3{color:#17394e;font-size:20px}
+.home-page .project-top p,.home-page .project-foot{color:#526775}
+.home-page .project-step{color:#264c62;font-weight:600}
+.home-page .project-arrow{color:#17394e;font-size:22px}
+.page-clients .status-badge{border:1px solid #8ba8b8;color:#264c62;background:#edf4f8;font-weight:600}
+@media(max-width:600px){.page-clients .project-name-link{font-size:18px}.project-progress-heading{flex-wrap:wrap}}
+
+.page-clients .client-card-list :is(.client-card-type,.client-card-location){font-size:16px;font-weight:600;line-height:1.5;color:#18384a}
+.page-clients td[data-label]::before{font-size:10px;font-weight:500;color:#647783;letter-spacing:1px;margin-bottom:7px}
+.project-step-value{display:flex;flex-direction:column;gap:6px;min-width:0}
+.project-step-value small{font-size:10px;font-weight:500;letter-spacing:.9px;color:#5a7280}
+.project-step-value>span{font-size:14px;line-height:1.45;font-weight:700;color:#17394e}

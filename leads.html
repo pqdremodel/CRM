@@ -12,9 +12,10 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css?v=7">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- iOS PWA Link Fix -->
     <script>
         if (("standalone" in window.navigator) && window.navigator.standalone) {
@@ -27,20 +28,21 @@
             }, false);
         }
     </script>
-    <link rel="stylesheet" href="home.css?v=1">
-    <link rel="stylesheet" href="app-theme.css?v=2">
+    <link rel="stylesheet" href="home.css?v=4">
+    <link rel="stylesheet" href="app-theme.css?v=3">
     <meta name="theme-color" content="#000000">
+    <link rel="stylesheet" href="ui-consistency.css?v=2">
+<link rel="stylesheet" href="activity-colors.css?v=1">
+<link rel="stylesheet" href="consultation-stage.css?v=1">
 </head>
 <body class="crm-page page-leads">
     <div class="dashboard-container">
         
         <!-- Mobile Header -->
         <header class="mobile-header crm-header">
-            <button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button>
-            <a class="logo" href="index.html" aria-label="PQD Remodels home"><span class="home-monogram" aria-hidden="true">PQD</span><span class="logo-text">PQD Remodels</span></a>
-            <button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+            <div class="crm-header-brand"><a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a><h1>Leads</h1></div>
+            <div class="crm-header-actions"><button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button><button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
         </header>
-        <div class="crm-page-intro"><span>PQD WORKSPACE</span><h1>Leads</h1></div>
     
         <!-- Sidebar -->
         <aside class="sidebar">
@@ -125,6 +127,7 @@
                 </div>
             </header>
 
+            <section id="consultation-leads" aria-label="Jobs in sales"><h2>Sales & consultation</h2><p>Open a job to follow its sales procedure. Jobs move to Projects after the handoff.</p><div id="consultation-lead-list" aria-live="polite">Loading…</div></section>
             <div class="table-container">
                 <table class="clients-table">
                     <thead>
@@ -144,21 +147,7 @@
                 </table>
             </div>
             
-            <div class="pagination">
-                <div class="page-controls">
-                    <button><i class="fa-solid fa-chevron-left"></i></button>
-                    <button class="active">1</button>
-                    <button>2</button>
-                    <button>3</button>
-                    <span>...</span>
-                    <button>20</button>
-                    <button><i class="fa-solid fa-chevron-right"></i></button>
-                </div>
-                <div class="entries-info">
-                    Showing 1-17 of 883 entries 
-                    <span class="show-dropdown">Show 17 <i class="fa-solid fa-chevron-up"></i></span>
-                </div>
-            </div>
+            <div class="pagination" style="display:none"><div class="page-controls"></div><div class="entries-info"></div></div>
         </main>
     </div>
 
@@ -204,8 +193,10 @@
     </div>
 
     <!-- Auth Check & Core Scripts -->
-    <script src="supabase.js?v=20261111-live-1"></script>
-    <script src="leads.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js?v=20261111-fast-1"></script>
+    <script src="leads.js?v=unified-handoff-1"></script>
+    <script src="consultation-stage.js?v=unified-handoff-1"></script>
 
     <script>
         document.addEventListener('app:init', () => {
@@ -229,13 +220,16 @@
 <script>document.dispatchEvent(new Event('app:init'));</script>
 
     <!-- Floating navigation -->
-    <nav class="home-floating-nav" aria-label="Main navigation">
+    <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+    <nav id="main-navigation" class="home-floating-nav" aria-label="Main navigation">
         <a href="messages.html" class="home-compose new-chat-btn" aria-label="New Chat" title="New Chat" onclick="event.preventDefault(); window.Turbo ? window.Turbo.visit('messages.html') : window.location.href='messages.html'"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></a>
         <div class="home-nav-pill">
             <a href="index.html" aria-label="Home" title="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
             <a href="clients.html" aria-label="Projects" title="Projects"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></a>
             <a href="leads.html" class="is-active" aria-current="page" aria-label="Leads" title="Leads"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></a>
-            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-bars" aria-hidden="true"></i></a>
+            <a href="messages.html" class="home-desktop-link" aria-label="Messages" title="Messages"><i class="fa-regular fa-message" aria-hidden="true"></i></a>
+            <a href="calendar.html" class="home-desktop-link" aria-label="Calendar" title="Calendar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
+            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></a>
         </div>
     </nav>
 
@@ -308,6 +302,7 @@
         });
     </script>
 
+    <script src="navigation.js?v=1"></script>
 </body>
 
 </html>

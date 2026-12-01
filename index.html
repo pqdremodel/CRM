@@ -4,7 +4,7 @@
     <meta name="turbo-visit-control" content="reload">
     <meta name="turbo-cache-control" content="no-cache">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
@@ -13,79 +13,102 @@
     <link rel="stylesheet" href="style.css?v=10">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link rel="stylesheet" href="home.css?v=1">
+    <link rel="stylesheet" href="home.css?v=4">
     <meta name="theme-color" content="#000000">
+<style>
+[hidden]{display:none!important}
+#project-list .project-item{display:block;background:#f7f7f7;border:1px solid #ececec;border-radius:26px;padding:24px;color:inherit;text-decoration:none}
+.project-top,.project-step,.project-foot{display:flex;justify-content:space-between;gap:12px}.project-top h3{margin:0 0 8px}.project-top p,.project-step,.project-foot{font-size:12px;color:#777}.project-step{margin-top:20px}.project-foot{margin-top:12px}.progress-track{height:5px;background:#e3e7e9;border-radius:8px;margin-top:10px;overflow:hidden}.progress-track span{display:block;height:100%;background:#43bfe9}#next-action a{display:inline-block;margin-top:16px;font-weight:600}#load-status,#refresh-time,#today{font-size:12px;color:#888}#load-error{padding:16px;background:#fff2ee;border-radius:12px;margin-bottom:16px}
+
+.home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:8px 0 12px}
+.home-stats>div{display:flex;flex-direction:column;gap:8px;padding-left:24px;border-left:1px solid #333}
+.home-stats>div:first-child{padding-left:0;border-left:0}
+.home-stats span{font-size:13px;color:#aaa}.home-stats strong{font-size:28px;font-weight:500;line-height:1.2}
+.home-section-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}
+.home-section-heading h2{margin:0;font-size:24px}.home-create-project{padding:11px 16px;border-radius:12px;background:#202020;color:#fff!important;font-size:13px;white-space:nowrap}
+.home-next-step{margin:24px 0 30px}.home-next-step .home-detail-card{border-radius:18px;padding:22px}.home-next-step h3{font-size:20px}.home-next-step p{font-size:14px}
+.home-projects-heading{font-size:18px;margin-bottom:16px}#project-list .project-item{border-radius:18px}#refresh-time{margin-top:24px}#load-status{margin-top:10px}
+@media(max-width:600px){.home-stats{gap:12px}.home-stats>div{padding-left:12px}.home-stats span{font-size:11px}.home-stats strong{font-size:24px}.home-section-heading h2{font-size:21px}.home-create-project{padding:10px;font-size:12px}.home-page .home-floating-nav{width:calc(100% - 24px);max-width:390px;gap:6px}.home-page .home-nav-pill{flex:1;min-width:0;gap:1px}.home-page .home-nav-pill a{width:auto;flex:1;min-width:0;font-size:18px}.home-page .home-compose{width:48px;height:48px}}
+.home-heading-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.home-calendar-shortcut{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border:1px solid #ddd;border-radius:12px;font-size:13px;background:#fff}
+.home-next-step #next-project{font-size:24px;font-weight:600;color:#216582;margin:16px 0 8px;line-height:1.3;overflow-wrap:anywhere}.home-next-step #next-project:not([hidden])+h3{margin-top:0;font-size:17px;font-weight:500}
+@media(max-width:600px){.home-section-heading{flex-wrap:wrap}.home-next-step #next-project{font-size:22px}}
+.home-page{background:#f3f6f7}.home-page .home-overview{max-width:none;margin:0;padding:28px max(32px,calc((100% - 976px)/2)) 28px;background:#f3f6f7;color:#203744;border-bottom:1px solid #e1e7eb}
+.home-brand-header{justify-content:space-between;margin-bottom:24px;gap:20px}.home-brand-header h1{display:flex;align-items:center;gap:24px;margin:0}.home-brand-logo{display:block;width:170px;height:auto;mix-blend-mode:multiply}.home-brand-caption{font-size:10px;letter-spacing:2px;font-weight:500;color:#72838c;border-left:1px solid #ccd7dd;padding-left:24px}.home-account-link{display:flex;gap:9px;align-items:center;padding:10px 14px;border:1px solid #dbe3e7;border-radius:12px;font-size:12px;background:#fff;color:#3d5867!important}.home-stats{border-top:1px solid #dce5e9;padding-top:22px}.home-stats>div{border-color:#dce5e9}.home-stats span{color:#697d88}.home-stats strong{color:#203744}.home-page .home-activity{border-radius:0}
+@media(max-width:600px){.home-page .home-overview{padding:18px 20px 22px}.home-brand-header{margin-bottom:18px}.home-brand-logo{width:130px}.home-brand-caption{display:none}.home-account-link{padding:10px}.home-account-link span{display:none}.home-stats{padding-top:18px}}
+/* Explicit affordances for Home actions and project links. */
+.home-page #next-action a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid #8ca8b7;border-radius:10px;background:#fff;color:#205f7c;font-size:14px;font-weight:600;text-decoration:none}
+.home-page #project-list .project-item{background:#fff;border:1px solid #b8cbd5;box-shadow:0 2px 6px #20374408;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.home-page .project-top h3{color:#205f7c;text-decoration:underline;text-decoration-color:#a5c2d0;text-underline-offset:4px;text-decoration-thickness:1px}
+.home-page .project-arrow{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border:1px solid #bed0da;border-radius:9px;background:#f0f7fa;color:#205f7c}
+.home-page .home-calendar-shortcut,.home-page .home-account-link{border-color:#9fb7c4;color:#205f7c!important;font-weight:500;min-height:44px}
+.home-page .home-create-project{border:1px solid #203744;background:#203744;min-height:44px;display:inline-flex;align-items:center}
+.home-page a:focus-visible{outline:3px solid #1684b0;outline-offset:4px}
+@media(hover:hover){.home-page #next-action a:hover,.home-page .home-calendar-shortcut:hover,.home-page .home-account-link:hover{background:#eaf5fa;border-color:#397b99}.home-page #project-list .project-item:hover{background:#f5fafc;border-color:#397b99;box-shadow:0 4px 14px #20374412}.home-page .home-create-project:hover{background:#31576b}}
+@media(min-width:901px){.home-page .home-nav-pill a{border:1px solid #dce5ea}.home-page .home-nav-pill a.is-active{border-color:#a5c7d7}.home-page .home-nav-pill a:hover{border-color:#8ca8b7}}
+.workspace-recent-activity{margin-top:30px;padding:24px;border:1px solid #dce5ea;border-radius:18px;background:#fff}.workspace-recent-activity header{display:flex;align-items:center;justify-content:space-between;gap:16px}.workspace-recent-activity h3{font-size:18px}.workspace-recent-activity button{padding:9px 14px;min-height:44px;border:1px solid #9fb7c4;border-radius:10px;background:#fff;color:#205f7c;cursor:pointer}.workspace-recent-activity button:hover{background:#eaf5fa}.workspace-recent-activity button:disabled{opacity:.5;cursor:wait}#recent-activity-status{font-size:12px;color:#697d88;margin-top:10px}#recent-activity-list{list-style:none;margin:0;padding:0}#recent-activity-list li{display:flex;gap:14px;padding:20px 0;border-bottom:1px solid #edf0f2}#recent-activity-list li:last-child{padding-bottom:0;border-bottom:0}.recent-activity-icon{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border-radius:50%;background:#eaf5fa;color:#216582;font-weight:600}#recent-activity-list a{color:#205f7c;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px}#recent-activity-list p{font-size:13px;line-height:1.6;margin:6px 0;color:#3d505b;overflow-wrap:anywhere}#recent-activity-list .recent-message-preview{color:#697d88;border-left:2px solid #dce5ea;padding-left:12px}#recent-activity-list time{font-size:11px;color:#697d88}@media(max-width:600px){.workspace-recent-activity{padding:18px}}
+.home-banner-workspace{display:flex;justify-content:space-between;align-items:center;gap:24px;border-top:1px solid #dce5e9;padding-top:24px}.home-banner-workspace h2{font-size:24px;line-height:1.3;font-weight:600;letter-spacing:-.5px;margin:0 0 8px;color:#203744}.home-banner-workspace #today{display:block;font-size:13px;color:#697d88}@media(max-width:600px){.home-banner-workspace{align-items:flex-start;flex-direction:column;gap:18px;padding-top:20px}.home-banner-workspace h2{font-size:22px}}
+/* Activity categories use both text and icons, so color is not the only cue. */
+#recent-activity-list .recent-activity-item{--activity-color:#526574;--activity-tint:#eef2f5;border-left:3px solid var(--activity-color);padding:14px 12px;margin-top:12px;border-bottom:0;border-radius:0 10px 10px 0;background:#fafbfd}
+#recent-activity-list .activity-meeting{--activity-color:#7450a0;--activity-tint:#f0eaf8}
+#recent-activity-list .activity-message{--activity-color:#206d92;--activity-tint:#e6f3fa}
+#recent-activity-list .activity-procedure{--activity-color:#287359;--activity-tint:#e7f4ec}
+#recent-activity-list .activity-file{--activity-color:#8c611b;--activity-tint:#faf0dc}
+#recent-activity-list .recent-activity-icon{color:var(--activity-color);background:var(--activity-tint);border-radius:9px;width:34px;height:34px;font-size:15px}
+.recent-activity-body{min-width:0;flex:1}
+.recent-activity-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.recent-activity-type{display:inline-block;color:var(--activity-color);background:var(--activity-tint);border-radius:5px;padding:3px 7px;font-size:11px;font-weight:600;line-height:1.5}
+</style>    <link rel="stylesheet" href="ui-consistency.css?v=2">
+    <link rel="stylesheet" href="personal-up-next.css?v=7">
+    <link rel="stylesheet" href="history-links.css?v=1">
+<link rel="stylesheet" href="activity-colors.css?v=1">
+<link rel="stylesheet" href="project-cards.css?v=1">
 </head>
 <body class="home-page">
     <main class="home-dashboard">
         <section class="home-overview" aria-label="Dashboard overview">
-            <header class="home-header">
-                <a href="settings.html" class="home-avatar" aria-label="Account settings"><i class="fa-solid fa-user" aria-hidden="true"></i></a>
-                <h1><span class="home-monogram" aria-hidden="true">PQD</span> PQD Remodels</h1>
+            <header class="home-header home-brand-header">
+                <h1><img class="home-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"><span class="home-brand-caption">Home</span></h1>
+                <a href="settings.html" class="home-account-link" aria-label="Account settings"><i class="fa-regular fa-user" aria-hidden="true"></i><span>Account</span></a>
             </header>
 
-            <nav class="home-shortcuts" aria-label="Overview shortcuts">
-                <a href="clients.html" class="home-shortcut is-highlighted"><span>Projects</span><strong>883</strong></a>
-                <a href="leads.html" class="home-shortcut"><span>Leads</span><strong>New <span class="home-dot" aria-hidden="true"></span></strong></a>
-                <a href="messages.html" class="home-shortcut"><span>Messages</span><strong>Unread</strong></a>
-                <a href="calendar.html" class="home-shortcut"><span>Up next</span><strong>10:00 AM</strong></a>
-            </nav>
-
-            <a href="clients.html" class="home-client-summary" aria-label="View all projects">
-                <span class="home-summary-label">Active clients</span>
-                <span class="home-client-count">883<span class="home-count-dot">.</span></span>
-                <span class="home-summary-footer">Total active clients <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
-            </a>
-
-            <div class="home-overview-actions">
-                <a href="calendar.html"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Calendar</a>
-                <a href="clients.html"><i class="fa-regular fa-folder-open" aria-hidden="true"></i> View projects</a>
+            <div class="home-banner-workspace">
+                <div><h2 id="home-workspace-title">Your Workspace</h2><time id="today"></time><span id="account-name" hidden></span></div>
+                <div class="home-heading-actions"><a class="home-calendar-shortcut" href="calendar.html"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Calendar</a><a class="home-create-project" href="clients.html?create=1">＋ New project</a></div>
             </div>
         </section>
 
-        <section class="home-activity" aria-labelledby="home-activity-title">
+        <section class="home-activity" aria-labelledby="home-workspace-title">
             <div class="home-activity-inner">
-                <h2 id="home-activity-title"><span>Welcome back!</span> Here's your activity</h2>
-                <div class="home-quick-cards">
-                    <a href="calendar.html" class="home-card home-quick-card">
-                        <span class="home-card-eyebrow">Up next</span>
-                        <strong>10:00 AM</strong>
-                        <span class="home-quick-description">Blueprint Review</span>
-                        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-                    </a>
-                    <a href="settings.html" class="home-card home-quick-card">
-                        <span class="home-card-eyebrow">Your account</span>
-                        <strong>Settings</strong>
-                        <span class="home-quick-description">Account management</span>
-                        <i class="fa-regular fa-user" aria-hidden="true"></i>
-                    </a>
-                </div>
-                <div class="home-detail-cards">
-                    <a href="leads.html" class="home-card home-detail-card">
-                        <div class="home-card-heading"><span class="home-card-eyebrow">Recent lead</span><span class="home-status">New</span></div>
-                        <h3>Sarah Jenkins</h3>
-                        <p><strong>$450k</strong> Kitchen</p>
-                        <span class="home-card-action">View lead <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
-                    </a>
-                    <a href="messages.html" class="home-card home-detail-card">
-                        <div class="home-card-heading"><span class="home-card-eyebrow">Recent message</span><span class="home-status home-status-unread">Unread</span></div>
-                        <h3>A message from David</h3>
-                        <p>“Approve blueprint revisions...”</p>
-                        <span class="home-card-action">View message <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
-                    </a>
-                </div>
+                <p id="load-status" role="status">Loading your workspace…</p>
+                <div id="load-error" role="alert" hidden>Unable to load project data. <button id="retry" type="button">Try again</button></div>
+                <section class="personal-up-next" aria-labelledby="up-next-title">
+                    <header><div><h2 id="up-next-title">Up next</h2><p>Meeting reminders, assigned tasks, and unread conversations.</p></div><button id="up-next-refresh" type="button">Refresh</button></header>
+                    <div id="up-next-meetings" aria-live="polite" hidden></div>
+                    <div class="up-next-columns"><section><h3>Assigned to you</h3><div id="up-next-tasks" aria-live="polite"><p class="up-next-empty">Loading assigned tasks…</p></div></section><section><h3>Unread messages</h3><div id="up-next-messages" aria-live="polite"><p class="up-next-empty">Loading unread messages…</p></div></section></div>
+                </section>
+                <h3 class="home-projects-heading">Active projects</h3>
+                <div id="project-list" class="home-detail-cards" aria-live="polite"></div>
+                <section class="workspace-recent-activity" aria-labelledby="recent-activity-title">
+                    <header><h3 id="recent-activity-title">Recent activity</h3><button id="recent-activity-refresh" type="button">Refresh</button></header>
+                    <p id="recent-activity-status" role="status">Loading recent activity…</p>
+                    <ol id="recent-activity-list" aria-live="polite"></ol>
+                    <button id="recent-activity-toggle" type="button" aria-controls="recent-activity-list" aria-expanded="false" style="margin-top:18px" hidden>Show all</button>
+                </section>
+                <p id="refresh-time"></p>
             </div>
         </section>
     </main>
 
-    <nav class="home-floating-nav" aria-label="Main navigation">
+    <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+    <nav id="main-navigation" class="home-floating-nav" aria-label="Main navigation">
         <a href="messages.html" class="home-compose new-chat-btn" aria-label="New Chat" title="New Chat" onclick="event.preventDefault(); window.Turbo ? window.Turbo.visit('messages.html') : window.location.href='messages.html'"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></a>
         <div class="home-nav-pill">
             <a href="index.html" class="is-active" aria-current="page" aria-label="Home" title="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
             <a href="clients.html" aria-label="Projects" title="Projects"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></a>
             <a href="leads.html" aria-label="Leads" title="Leads"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></a>
-            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-bars" aria-hidden="true"></i></a>
+            <a href="messages.html" class="home-desktop-link" aria-label="Messages" title="Messages"><i class="fa-regular fa-message" aria-hidden="true"></i></a>
+            <a href="calendar.html" class="home-calendar-link" aria-label="Calendar" title="Calendar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
+            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></a>
         </div>
     </nav>
 
@@ -106,8 +129,16 @@
     </div>
 
     <!-- Core Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="project-template.js?v=1"></script>
-    <script src="supabase.js?v=20261111-live-1"></script>
+    <script src="supabase.js?v=20261111-fast-1"></script>
+    <script src="history-links.js?v=3"></script>
+    <script src="workspace-activity.js?v=6"></script>
+    <script src="demo-conversations.js?v=1"></script>
+    <script src="meeting-up-next.js?v=5"></script>
+    <script src="personal-up-next.js?v=unified-handoff-1"></script>
+    <script src="project-progress.js?v=1"></script>
+    <script src="dashboard.js?v=unified-handoff-1"></script>
     <script src="push.js"></script>
     <script>
         document.addEventListener('app:init', () => {
@@ -139,5 +170,6 @@
         });
         document.dispatchEvent(new Event('app:init'));
     </script>
+    <script src="navigation.js?v=1"></script>
 </body>
 </html>

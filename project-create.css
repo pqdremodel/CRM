@@ -5,7 +5,7 @@
 #add-client-form label { font-size:13px; margin-bottom:6px; }
 #add-client-form label span { font-weight:400; color:#81878b; }
 #add-client-form input, #add-client-form select { width:100%; min-width:0; padding:10px 12px; min-height:42px; border-radius:9px; font-size:14px; }
-#add-client-form > .form-group:first-child input { font-size:17px; font-weight:500; }
+#add-client-form #project-name { font-size:17px; font-weight:500; }
 #add-client-form fieldset { min-width:0; }
 #add-client-form .project-address-section { border:0; margin:20px 0; padding:0; }
 #add-client-form legend { font-size:13px; font-weight:600; margin-bottom:10px; padding:0; }
@@ -20,7 +20,7 @@
 .project-additional { border-top:1px solid #e7ebee; padding:14px 0; }
 .project-additional summary { cursor:pointer; font-size:14px; font-weight:500; }
 .project-additional summary span { display:inline-block; margin-left:10px; font-size:12px; color:#7a8287; font-weight:400; }
-.project-additional-fields { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; padding-top:16px; }
+.project-additional-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding-top:16px; }
 #add-client-form .modal-actions { position:sticky; bottom:-24px; background:white; padding:16px 0 4px; margin:0; border-top:1px solid #e7ebee; z-index:1; }
 @media(max-width:520px) {
  .crm-page #add-client-modal .modal-content { padding:20px !important; }
@@ -31,3 +31,19 @@
  .project-additional summary span { display:block; margin:6px 0 0 16px; }
  #add-client-form .modal-actions { bottom:-20px; }
 }
+
+#add-client-form .project-schedule-section {border:0;padding:0;margin:18px 0;}
+.project-schedule-grid {display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.project-schedule-help {font-size:12px;line-height:1.5;color:#526e7d;margin:8px 0 0;}
+
+.project-details-heading {margin:0;font-size:14px;font-weight:600;color:#203744;}
+#add-client-form .project-notes-field {margin:4px 0 18px;}
+#add-client-form textarea {width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5dd;border-radius:9px;font:inherit;font-size:14px;resize:vertical;min-height:86px;}
+
+.project-upload-section{border:1px solid #aa8542;border-radius:12px;padding:16px;background:#fffcf5;margin:16px 0}
+.project-upload-section>label{font-size:14px;font-weight:600;color:#72521c}.project-upload-section label span{font-weight:400}
+.project-upload-section p{font-size:12px;color:#61717a;line-height:1.5;margin:8px 0}
+.project-upload-section input{max-width:100%;font-size:13px}
+#project-upload-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+#project-upload-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;overflow-wrap:anywhere}
+#project-upload-list button{border:1px solid #aa8542;background:#fff;color:#72521c;border-radius:6px;padding:5px 8px;cursor:pointer}

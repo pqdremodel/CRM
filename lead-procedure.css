@@ -1,0 +1,10 @@
+.lead-transfer-dialog {width:min(520px,calc(100vw - 32px));border:1px solid #dce5ea;border-radius:18px;padding:24px;color:#203744;}
+.lead-transfer-dialog::backdrop {background:rgba(16,35,45,.45);}
+.lead-transfer-dialog form {display:grid;gap:18px;}
+.lead-transfer-dialog h2,.lead-transfer-dialog p {margin:0;}
+.lead-transfer-dialog p {font-size:14px;line-height:1.6;}
+.lead-transfer-dialog label {display:grid;gap:7px;font-size:14px;}
+.lead-transfer-dialog input,.lead-transfer-dialog select {box-sizing:border-box;width:100%;padding:12px;border:1px solid #b8cbd5;border-radius:8px;font:inherit;}
+#lead-procedure-status {font-size:13px;color:#526e7d;margin-bottom:14px;}
+#lead-procedure .project-procedure-task-body {margin:0;}
+#lead-procedure .workflow-task-title {flex:1;}

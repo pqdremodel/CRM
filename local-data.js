@@ -20,6 +20,8 @@
             update(value) { operation = 'update'; payload = value; return query; },
             delete() { operation = 'delete'; return query; },
             eq(field, value) { filters.push(row => typeof row[field] === 'object' && row[field] !== null ? JSON.stringify(row[field]) === value : row[field] === value); return query; },
+            gte(field, value) { filters.push(row => row[field] >= value); return query; },
+            lte(field, value) { filters.push(row => row[field] <= value); return query; },
             is(field, value) { filters.push(row => row[field] === value); return query; },
             order(field, options) { sort = { field, ascending: options.ascending }; return query; },
             single() { single = true; return query; },
@@ -28,6 +30,7 @@
                 if (!promise) promise = navigator.locks.request(key, () => {
                     try {
                         const db = read();
+                        db.events ||= [];
                         if (db.importedTemplate !== source.version) {
                             // One-time requested replacement; keep a recoverable copy of previous defaults.
                             db.defaultBackups = db.defaultBackups || [];
@@ -49,7 +52,7 @@
                             migrated = true;
                         }
                         if (migrated) write(db);
-                        if (!['project_defaults', 'clients', 'client_contacts', 'profiles'].includes(table)) throw new Error('This feature is not available in the local workspace.');
+                        if (!['project_defaults', 'clients', 'client_contacts', 'profiles', 'events'].includes(table)) throw new Error('This feature is not available in the local workspace.');
                         let rows = db[table].filter(row => filters.every(filter => filter(row)));
                         if (operation === 'insert') {
                             rows = payload.map(value => {
@@ -63,10 +66,17 @@
                                     } else contact = db.client_contacts.find(item => item.id === value.client_id);
                                     if (!contact) throw new Error('Choose an existing client or create a new one.');
                                     value.client_id = contact.id; value.client_name = contact.name;
+                                    value.name = value.project_name = value.project_name?.trim() || contact.name;
                                     delete value.new_client;
                                 }
                                 return { ...value, id: crypto.randomUUID(), created_at: new Date().toISOString(), ...(table === 'clients' ? { project_steps: clone(db.project_defaults[0].steps) } : {}) }; });
                             db[table].push(...rows);
+                            if(table==='clients') for(const project of rows) {
+                                if(!project.consultation_start) continue;
+                                const start=new Date(project.consultation_start);
+                                if(!Number.isFinite(start.getTime())) throw new Error('Invalid consultation date.');
+                                db.events.push({id:crypto.randomUUID(),project_id:project.id,title:'Consultation: '+project.project_name,start_time:start.toISOString(),color:'#2196f3'});
+                            }
                         }
                         if (single && rows.length !== 1) return { data: null, error: { code: 'PGRST116', message: 'Data changed elsewhere. Reload and try again.' } };
                         if (operation === 'update') rows.forEach(row => Object.assign(row, clone(payload)));
@@ -100,6 +110,7 @@
                     }
                     await navigator.locks.request(key, () => {
                         const db = read();
+                        db.events ||= [];
                         if (!db.profiles.some(user => user.id === admin.id)) db.profiles.push(clone(admin));
                         write(db);
                     });

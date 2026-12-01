@@ -11,7 +11,7 @@ document.addEventListener('app:init', async () => {
     }
 
 
-    currentUser = await requireAuth();
+    currentUser = await requireAuth({ waitForProfile: true });
     if (currentUser) {
         document.getElementById('profile-email').textContent = currentUser.email;
         document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();

@@ -1,0 +1,47 @@
+/* Shared visual language. Page-specific layout and workflow behavior stay local. */
+:root{--ui-ink:#203744;--ui-muted:#697d88;--ui-link:#205f7c;--ui-border:#dce5ea;--ui-control-border:#9fb7c4;--ui-surface:#fff;--ui-background:#f3f6f7;--ui-tint:#eaf5fa;--ui-radius:18px}
+:is(.home-page,.crm-page){--bg-color:var(--ui-background);--text-main:var(--ui-ink);--text-muted:var(--ui-muted);--border-color:var(--ui-border);background:var(--ui-background);color:var(--ui-ink);font-family:Inter,system-ui,sans-serif}
+.crm-page .crm-header{background:var(--ui-background);color:var(--ui-ink);padding-top:20px;padding-bottom:12px}
+.crm-page .crm-header .logo{color:var(--ui-ink)}
+.crm-brand-logo{display:block;width:140px;height:auto;mix-blend-mode:multiply}
+.crm-page .crm-header button{background:#fff!important;color:var(--ui-link)!important;border:1px solid var(--ui-control-border);border-radius:10px}
+.crm-page-intro{color:var(--ui-ink);padding-top:12px;padding-bottom:24px}
+.crm-page-intro>span{color:var(--ui-muted);letter-spacing:1.8px}
+.crm-page-intro h1{font-size:30px;font-weight:600;letter-spacing:-.8px;line-height:1.25}
+.crm-page .main-content{border-top:1px solid var(--ui-border)!important;border-radius:0!important}
+:is(.home-page,.crm-page) :is(a,button,input,select,textarea):focus-visible{outline:3px solid #1684b0;outline-offset:3px}
+.crm-page .btn{min-height:44px;border-radius:10px;font-size:14px;font-weight:500!important}
+.crm-page :is(.btn-primary,.btn-dark){background:var(--ui-ink)!important;border-color:var(--ui-ink)!important;color:white!important}
+.crm-page .btn-outline{background:#fff;border:1px solid var(--ui-control-border)!important;color:var(--ui-link)!important;box-shadow:none!important}
+.crm-page :is(.card,.settings-card,.table-container,.client-card-list tr){border-color:var(--ui-border);border-radius:var(--ui-radius);box-shadow:0 2px 6px #20374408}
+.crm-page .card-header{border-color:var(--ui-border)}
+.crm-page .card-header h3,.settings-card-heading h2{font-size:18px;font-weight:600;color:var(--ui-ink)}
+.crm-page .settings-card-icon{background:var(--ui-tint);color:var(--ui-link)}
+.crm-page .client-name{color:var(--ui-link);font-size:18px}
+.crm-page a.client-name,.crm-page .client-name a{color:var(--ui-link);text-decoration:underline;text-underline-offset:4px}
+.crm-page .search-bar{border-color:var(--ui-border)!important;background:#fff!important;border-radius:10px}
+.crm-page .card-body input:not([type=checkbox]):not([type=radio]),.crm-page .card-body select,.crm-page textarea,.crm-page .form-group input:not([type=checkbox]):not([type=radio]),.crm-page .form-group select,.crm-page #edit-lead-modal input,.crm-page #edit-lead-modal select{border-color:var(--ui-control-border)!important;border-radius:10px!important;background:#fff!important;color:var(--ui-ink);font-size:14px!important}
+.crm-page :is(input[type=checkbox],input[type=radio]){accent-color:var(--ui-link)}
+.crm-page .modal-content,.crm-page #edit-lead-modal>div{border-radius:var(--ui-radius)!important;border:1px solid var(--ui-border)}
+.crm-page .modal-header h2{font-size:22px;letter-spacing:-.4px;color:var(--ui-ink)}
+.crm-page #activity-panel{border-color:var(--ui-border);border-radius:var(--ui-radius)}
+.crm-page .activity-header h2{color:var(--ui-ink);font-size:18px}
+.crm-page .activity-controls select{border-color:var(--ui-control-border);border-radius:10px;min-height:44px;color:var(--ui-link)}
+.crm-page.page-messages #message-input{border:1px solid var(--ui-border)!important;border-radius:10px!important;background:#fff!important}
+.crm-page.page-messages .contact-item.active{background:var(--ui-tint)!important}
+:is(.page-login,.page-reset-password) .logo img{width:160px;height:auto}
+@media(hover:hover){.crm-page .btn-outline:hover{background:var(--ui-tint);border-color:#397b99!important}.crm-page :is(.btn-primary,.btn-dark):hover{background:#31576b!important}.crm-page .client-card-list tr:hover{border-color:var(--ui-control-border);background:#f8fbfc}}
+@media(min-width:901px){:is(.home-page,.crm-page) .home-nav-pill a{border:1px solid var(--ui-border)}:is(.home-page,.crm-page) .home-nav-pill a.is-active{border-color:#a5c7d7;background:var(--ui-tint);color:var(--ui-link)}:is(.home-page,.crm-page) .home-nav-pill a:hover{border-color:var(--ui-control-border)}}
+@media(max-width:600px){.crm-brand-logo{width:115px}.crm-page .crm-header{padding:16px 20px 12px}.crm-page-intro{padding:10px 20px 22px}.crm-page-intro h1{font-size:26px}.crm-page .main-content{border-radius:0!important}.crm-page .settings-card{padding:20px}}
+
+/* One shared banner row: logo and page title on the left, controls on the right. */
+.crm-page .crm-header{max-width:none;width:100%;margin:0;min-height:116px;padding:20px max(32px,calc((100% - 976px)/2));display:flex!important;justify-content:space-between;align-items:center;gap:24px;background:var(--ui-background)!important;flex-shrink:0}
+.crm-header-brand{display:flex;align-items:center;gap:24px;min-width:0}
+.crm-page .crm-header .logo{position:static;transform:none;flex-shrink:0;margin:0}
+.crm-header-brand h1{font-size:22px;font-weight:600;letter-spacing:-.4px;color:var(--ui-ink);border-left:1px solid #ccd7dd;padding-left:24px;margin:0;line-height:1.3}
+.crm-header-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.crm-page .crm-header .crm-brand-logo{width:140px;height:auto}
+.home-page .home-brand-caption{display:block;font-size:22px;letter-spacing:-.4px;font-weight:600;color:var(--ui-ink)}
+.crm-page.page-messages .main-content.chat-layout{height:calc(100dvh - 124px)}
+@media(min-width:901px){.crm-page .crm-header #mobile-menu-btn{display:none!important}.crm-page.desktop-menu-collapsed .crm-header{padding-left:max(80px,calc((100% - 976px)/2))}}
+@media(max-width:600px){.crm-page .crm-header{min-height:90px;padding:16px;gap:12px}.crm-header-brand{gap:12px}.crm-page .crm-header .crm-brand-logo{width:90px}.crm-header-brand h1{font-size:16px;padding-left:12px;overflow-wrap:anywhere}.crm-header-actions{gap:6px}.crm-page .crm-header button{width:32px;height:36px;font-size:14px!important}.home-page .home-brand-caption{font-size:18px;padding-left:16px}.crm-page.page-messages .main-content.chat-layout{height:auto}}

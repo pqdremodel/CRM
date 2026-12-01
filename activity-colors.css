@@ -1,0 +1,39 @@
+/* Shared semantic colors across workspace, project history, and detail pages. */
+:root{--category-task:#206d92;--category-task-tint:#e6f3fa;--category-message:#287359;--category-message-tint:#e7f4ec;--category-meeting:#7450a0;--category-meeting-tint:#f0eaf8;--category-file:#8c611b;--category-file-tint:#faf0dc}
+#recent-activity-list .activity-procedure,#activity-list .activity-procedure{--activity-color:var(--category-task);--activity-tint:var(--category-task-tint)}
+#recent-activity-list .activity-message,#activity-list .activity-message{--activity-color:var(--category-message);--activity-tint:var(--category-message-tint)}
+#recent-activity-list .activity-meeting,#activity-list .activity-meeting{--activity-color:var(--category-meeting);--activity-tint:var(--category-meeting-tint)}
+#recent-activity-list .activity-file,#activity-list .activity-file{--activity-color:var(--category-file);--activity-tint:var(--category-file-tint)}
+#recent-activity-list .recent-activity-item,#activity-list li{border:1px solid var(--activity-color,#697d88);border-left-width:4px;border-radius:10px;padding:14px;margin:12px 0;background:#fff}
+#activity-list .activity-marker{color:var(--activity-color);background:var(--activity-tint)}
+#recent-activity-list .recent-activity-type{border:1px solid var(--activity-color)}
+.home-page .up-next-item:not(.up-next-message){border:1px solid var(--category-task);border-left-width:4px;background:var(--category-task-tint)}
+.home-page .up-next-message,.home-page .up-next-message:hover{border:1px solid var(--category-message);border-left-width:4px;background:var(--category-message-tint)}
+.home-page .up-next-message :is(.up-next-project,.up-next-sender,small){color:var(--category-message)}
+.home-page .up-next-message .up-next-unread{background:var(--category-message);color:#fff}
+.home-page .up-next-message:focus-visible{outline-color:var(--category-message)}
+.meeting-reminder,.meeting-reminder.is-acknowledged,.completed-meeting{border:2px solid var(--category-meeting);background:var(--category-meeting-tint);color:var(--category-meeting)}
+.meeting-reminder :is(p,a:not(.meeting-start-button)),.meeting-reminder-label,.meeting-priority-note{color:var(--category-meeting)}
+.meeting-reminder.is-acknowledged{background:#faf7fd;border-width:1px;border-left-width:4px}
+.meeting-start-button,.meeting-start-button:hover{background:var(--category-meeting)}
+.workflow-step,.project-procedure-step,.workflow-task-block,.project-procedure-task{border-color:var(--category-task)}
+.workflow-step header,.project-procedure-header{background:#203f55;border-bottom-color:var(--category-task)}
+.workflow-task-summary{color:var(--category-task)}
+.workflow-task-block[open]>.workflow-task-summary{background:var(--category-task-tint)}
+.workflow-task-block input[type=checkbox]{accent-color:var(--category-task)}
+.crm-page.page-messages .contact-item.active{background:var(--category-message-tint)!important;border-left:4px solid var(--category-message)}
+.page-messages .unread-badge{background:var(--category-message);color:#fff}
+.page-messages .message-row .message-bubble{border:1px solid var(--category-message);background:#fff;color:#203b30}
+.page-messages .message-row.sent .message-bubble{background:var(--category-message-tint)}
+.page-messages .message-time{color:#4c6d5e}
+.page-messages .message-attachment,.visit-gallery figure{border:1px solid var(--category-file);border-left-width:4px;background:var(--category-file-tint)}
+.page-messages .message-attachment :is(a,i){color:var(--category-file)!important}
+.meeting-page .visit-summary{background:#4f386c;border:2px solid var(--category-meeting)}
+.meeting-page .visit-summary a,.meeting-page .meeting-eyebrow{color:#e8d9fb}
+.meeting-page #visit-attachments{border-color:var(--category-file)}
+.meeting-page #add-attachment{background:var(--category-file);border-color:var(--category-file);color:white}
+.meeting-page #finish-meeting{background:var(--category-meeting);border-color:var(--category-meeting);color:white}
+.fc .fc-event{background-color:var(--category-meeting);border-color:var(--category-meeting);color:white}
+
+.page-messages .message-attachment{background:var(--category-file-tint)!important}
+#recent-activity-list .recent-activity-item:last-child{border-bottom:1px solid var(--activity-color);padding-bottom:14px}

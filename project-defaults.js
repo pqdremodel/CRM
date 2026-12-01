@@ -1,6 +1,9 @@
 document.addEventListener('app:init', async () => {
     const projectId = window.location?.search ? new URLSearchParams(window.location.search).get('project') : null;
-    const projectMode = projectId !== null;
+    const leadDefaults = document.body?.dataset?.procedure === 'lead';
+    const projectMode = !leadDefaults && projectId !== null;
+    const projectField = new URLSearchParams(window.location.search).get('phase') === 'sales' ? 'sales_steps' : 'project_steps';
+    const defaultsSelect = leadDefaults ? 'steps:lead_steps,revision:lead_revision' : 'steps, revision';
     const message = document.getElementById('workflow-message');
     const form = document.getElementById('workflow-form');
     const container = document.getElementById('workflow-steps');
@@ -298,6 +301,9 @@ document.addEventListener('app:init', async () => {
         event.preventDefault();
         if (!editing || save.disabled || !form.reportValidity()) return;
         const snapshot = steps.map(step => ({ ...(projectMode ? step : {}), id: step.id, title: step.title.trim(), tasks: step.tasks.map(task => ({ ...(projectMode ? task : {}), id: task.id, title: task.title.trim(), description: task.description || '', template: task.template || '' })) }));
+        if (leadDefaults && (!snapshot.length || snapshot.some(step=>!step.tasks.length))) {
+            status('Each lead stage needs at least one task, and the procedure needs at least one stage.',true); return;
+        }
         if (snapshot.some(step => !step.title || step.tasks.some(task => !task.title))) {
             status('Give every step and task a name before saving.', true); return;
         }
@@ -308,8 +314,8 @@ document.addEventListener('app:init', async () => {
         status(projectMode ? 'Saving project procedure…' : 'Saving defaults…');
         try {
             const query = projectMode
-                ? supabaseClient.from('clients').update({ project_steps: snapshot }).eq('id', projectId).eq('project_steps', JSON.stringify(savedSteps)).select('project_steps')
-                : supabaseClient.from('project_defaults').update({ steps: snapshot, revision: revision + 1 }).eq('id', true).eq('revision', revision).select('revision');
+                ? supabaseClient.from('clients').update({ [projectField]: snapshot }).eq('id', projectId).eq(projectField, JSON.stringify(savedSteps)).select(projectField)
+                : supabaseClient.from('project_defaults').update(leadDefaults ? { lead_steps: snapshot, lead_revision: revision + 1 } : { steps: snapshot, revision: revision + 1 }).eq('id', true).eq(leadDefaults ? 'lead_revision' : 'revision', revision).select(leadDefaults ? 'revision:lead_revision' : 'revision');
             const { data, error } = await query.single();
             if (error || !data) throw new Error(error?.code === 'PGRST116'
                 ? 'Another teammate changed the procedure. Reload this page before editing again; your changes have not been saved.'
@@ -318,7 +324,7 @@ document.addEventListener('app:init', async () => {
             savedSteps = JSON.parse(JSON.stringify(steps));
             render();
             document.getElementById('workflow-dirty').textContent = 'All changes saved';
-            status(projectMode ? 'Project procedure saved. The default procedure and other projects are unchanged.' : 'Defaults saved. New projects will receive this checklist.');
+            status(projectMode ? 'Project procedure saved. The default procedure and other projects are unchanged.' : (leadDefaults ? 'Defaults saved. New leads will receive this checklist. Existing leads are unchanged.' : 'Defaults saved. New projects will receive this checklist.'));
         } catch (error) { status(`Could not save ${projectMode ? "project procedure" : "defaults"}. ${error.message}`, true); }
         finally { controls.forEach((control, i) => control.disabled = disabled[i]); }
     });
@@ -329,11 +335,11 @@ document.addEventListener('app:init', async () => {
         document.getElementById('profile-avatar').src = user.getAvatarUrl();
         const { data, error } = await (projectMode
             ? supabaseClient.from('clients').select('*').eq('id', projectId).single()
-            : supabaseClient.from('project_defaults').select('steps, revision').eq('id', true).single());
+            : supabaseClient.from('project_defaults').select(defaultsSelect).eq('id', true).single());
         if (error || !data) throw error || new Error('Procedure not found.');
         if (projectMode) {
-            if (!Array.isArray(data.project_steps)) throw new Error('This project has no procedure yet. Apply a procedure from its project page first.');
-            steps = data.project_steps; editing = true;
+            if (!Array.isArray(data[projectField])) throw new Error('This project has no procedure yet. Apply a procedure from its project page first.');
+            steps = data[projectField]; editing = true;
             document.title = 'Edit project procedure - PQD Remodels';
             document.getElementById('procedure-page-title').textContent = 'Edit project procedure';
             document.getElementById('procedure-heading').textContent = data.project_name || data.name || 'Project procedure';
@@ -345,7 +351,7 @@ document.addEventListener('app:init', async () => {
         render(); form.hidden = false;
         status(projectMode ? 'Edit this job’s steps and tasks, then save your changes.' : 'Open a task to view its details. Select Edit steps & tasks to make changes.');
     } catch (error) {
-        status(projectMode ? 'This project’s procedure could not be loaded. ' + error.message : 'Project defaults could not be loaded. Check your connection or ask your administrator to finish setting up project defaults.', true);
+        status(projectMode ? 'This project’s procedure could not be loaded. ' + error.message : 'Procedure defaults could not be loaded. Check your connection or ask your administrator to finish setup.', true);
         console.error('Loading project defaults:', error);
     }
 }, { once: true });

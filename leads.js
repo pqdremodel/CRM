@@ -20,6 +20,7 @@ async function fetchLeads() {
     const { data, error } = await supabaseClient
         .from('leads')
         .select('*')
+        .is('workspace_job_id',null).is('converted_project_id',null)
         .order('created_at', { ascending: false });
         
     if (!error && data) {
@@ -32,6 +33,7 @@ async function fetchLeads() {
 
 function renderLeads() {
     tbody.innerHTML = '';
+    const table=tbody.closest('table'); if(table)table.hidden=leads.length===0;
     
     const startIndex = (currentLeadPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
@@ -40,6 +42,10 @@ function renderLeads() {
     paginatedLeads.forEach((lead) => {
         const tr = document.createElement('tr');
         
+        const stageIndex=Array.isArray(lead.lead_steps)?lead.lead_steps.findIndex(step=>!step.advanced || step.tasks.some(task=>!task.completed)):0;
+        const stageLabel=document.createElement('span');
+        stageLabel.textContent=lead.converted_project_id?'Transferred to project':(lead.lead_steps?.[Math.max(0,stageIndex)]?.title || 'Intake');
+        const procedureLabel=stageLabel.innerHTML;
         let statusClass = 'status-ongoing';
         if (lead.status === 'New') statusClass = 'status-ongoing';
         else if (lead.status === 'Contacted') statusClass = 'status-ongoing';
@@ -59,7 +65,7 @@ function renderLeads() {
             <td style="cursor: pointer;">${lead.service_type || ''}</td>
             <td style="cursor: pointer;">${lead.phone || ''}</td>
             <td style="cursor: pointer;">${lead.email || ''}</td>
-            <td style="cursor: pointer;"><span class="status-badge ${statusClass}">${lead.status}</span></td>
+            <td style="cursor: pointer;"><span class="status-badge ${statusClass}">${lead.status}</span><small style="display:block;margin-top:6px;color:#526e7d">${procedureLabel}</small></td>
             <td class="col-actions"><i class="fa-solid fa-trash more-action delete-btn" data-id="${lead.id}" style="color: #ff4d4f;"></i></td>
         `;
         
@@ -205,18 +211,16 @@ addLeadForm.addEventListener('submit', async (e) => {
         status: document.getElementById('lead-status').value
     };
     
-    const { data, error } = await supabaseClient
-        .from('leads')
-        .insert([newLead])
-        .select();
+    const { data, error } = await supabaseClient.rpc('crm_create_project',{project:{
+        project_name:newLead.name,type:newLead.service_type,
+        new_client:{name:newLead.name,email:newLead.email,phone:newLead.phone}
+    }});
         
     btn.textContent = originalText;
     btn.disabled = false;
     
     if (!error && data) {
-        leads.unshift(data[0]); // Add to the top of the list
-        renderLeads();
-        closeModal();
+        window.location.href='project.html?id='+encodeURIComponent(data[0].id);
     } else {
         console.error("Error adding lead:", error);
         alert("Failed to add lead. Did you create the leads table in Supabase?");

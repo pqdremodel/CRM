@@ -12,9 +12,10 @@
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css?v=7">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- iOS PWA Link Fix -->
     <script>
         if (("standalone" in window.navigator) && window.navigator.standalone) {
@@ -27,21 +28,27 @@
             }, false);
         }
     </script>
-    <link rel="stylesheet" href="home.css?v=1">
-    <link rel="stylesheet" href="app-theme.css?v=2">
+    <link rel="stylesheet" href="home.css?v=4">
+    <link rel="stylesheet" href="app-theme.css?v=3">
     <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="project-defaults.css?v=20261111-previous-step-1">
+    <link rel="stylesheet" href="project-history.css?v=3">
+    <link rel="stylesheet" href="ui-consistency.css?v=2">
+    <link rel="stylesheet" href="personal-up-next.css?v=task-notes-1">
+    <link rel="stylesheet" href="history-links.css?v=1">
+    <link rel="stylesheet" href="project-dashboard.css?v=6">
+<link rel="stylesheet" href="activity-colors.css?v=1">
+<link rel="stylesheet" href="consultation-stage.css?v=1">
+<link rel="stylesheet" href="job-handoff.css?v=1">
 </head>
 <body class="crm-page page-project">
     <div class="dashboard-container">
         
         <!-- Mobile Header -->
         <header class="mobile-header crm-header">
-            <button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button>
-            <a class="logo" href="index.html" aria-label="PQD Remodels home"><span class="home-monogram" aria-hidden="true">PQD</span><span class="logo-text">PQD Remodels</span></a>
-            <button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+            <div class="crm-header-brand"><a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a><h1>Job details</h1></div>
+            <div class="crm-header-actions"><button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button><button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
         </header>
-        <div class="crm-page-intro"><span>PQD WORKSPACE</span><h1>Project details</h1></div>
     
         <!-- Sidebar -->
         <aside class="sidebar">
@@ -119,190 +126,25 @@
         <main class="main-content" style="background: transparent; border: none; box-shadow: none;">
             
             <div class="project-header">
-                <div class="project-title">
-                    <h1 id="client-name-display">Project</h1><p id="project-client-display"></p>
-                    <h2 id="client-type-display">Hot buyers, touring since June.</h2>
+                <div class="project-overview-top">
+                    <div class="project-title"><span class="project-overview-label">Job overview</span><h1 id="client-name-display">Project</h1></div>
+                    <div class="project-cost"><span>Estimated cost</span><strong id="client-price-display">—</strong></div>
                 </div>
-                <div class="project-actions">
-                    <span id="save-indicator" style="color: var(--text-muted); font-size: 14px; margin-right: 16px; opacity: 0; transition: opacity 0.3s;">Saved</span>
-                    <button class="btn btn-icon"><i class="fa-solid fa-tag"></i></button>
-                    <button class="btn btn-icon"><i class="fa-regular fa-calendar"></i></button>
-                    <button class="btn btn-dark"><i class="fa-regular fa-paper-plane"></i> Send listing <i class="fa-solid fa-chevron-down" style="margin-left: 8px;"></i></button>
+                <div class="project-overview-facts">
+                    <div><span class="project-overview-label">Client</span><p id="project-client-display">—</p></div>
+                    <div><span class="project-overview-label">Project type</span><p id="client-type-display">—</p></div>
                 </div>
-            </div>
-
-
-            <div class="grid-layout">
-                <!-- Top Left: Urgent Task Reminder -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>MOST URGENT TASK</h3>
-                        <span class="status-badge status-ongoing">Due Today</span>
+                <span id="save-indicator" role="status" style="opacity:0">Saved</span>
+<div class="card project-address-card">
+                    <div class="project-address-row">
+                        <div class="project-address-copy"><span class="address-location-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><span class="project-overview-label">Jobsite address</span><p id="project-address-display">Loading address…</p></div>
+                        <div class="project-address-actions"><button type="button" id="edit-project-address" class="btn btn-outline" aria-expanded="false" aria-controls="project-address-fields">Edit address</button><button id="btn-open-map" class="btn btn-outline"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Open in Maps</button></div>
                     </div>
-                    <div class="card-body">
-                        <h2 class="task-title">Approve Blueprint Revisions</h2>
-                        <p class="task-desc">Review the updated electrical layouts for the second floor before the contractor arrives tomorrow.</p>
-                        
-                        <div class="task-actions" style="margin-top: 20px; display: flex; gap: 10px;">
-                            <button class="btn btn-dark" style="flex: 1;">View Files</button>
-                            <button class="btn btn-outline" style="flex: 1;">Mark Done</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Top Center: Quote / Financials -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>PROJECT FINANCIALS</h3>
-                        <i class="fa-solid fa-ellipsis-vertical"></i>
-                    </div>
-                    <div class="card-body">
-                        <h2 class="price-title" id="client-price-display">$1.15M</h2>
-                        <p class="price-subtitle">Total Project Quote · Last Updated <span id="current-date-display">Sep 30</span></p>
-                        
-                        <div class="financial-stats">
-                            <div class="stat-box">
-                                <span>Paid</span>
-                                <h4>$862K</h4>
-                            </div>
-                            <div class="stat-box">
-                                <span>Pending</span>
-                                <h4>$288K</h4>
-                            </div>
-                            <div class="stat-box">
-                                <span>Outstanding</span>
-                                <h4>$0</h4>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Top Right: Notes -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>RECENT NOTES</h3>
-                        <a href="#" class="view-all">View All</a>
-                    </div>
-                    <div class="card-body no-padding">
-                        <div class="note-item">
-                            <div class="note-icon"><i class="fa-regular fa-file-lines"></i></div>
-                            <div class="note-content">
-                                <h4>Material selection approved</h4>
-                                <p>Client chose the oak hardwood for the living room.</p>
-                                <span>Oct 1, 9:00 AM</span>
-                            </div>
-                        </div>
-                        <div class="note-item">
-                            <div class="note-icon"><i class="fa-regular fa-comment"></i></div>
-                            <div class="note-content">
-                                <h4>Client text message</h4>
-                                <p>"Can we add an extra outlet in the kitchen island?"</p>
-                                <span>Sep 29, 2:30 PM</span>
-                            </div>
-                        </div>
-                        <div class="note-item">
-                            <div class="note-icon"><i class="fa-regular fa-calendar"></i></div>
-                            <div class="note-content">
-                                <h4>Site visit summary</h4>
-                                <p>Foundation poured successfully. Curing in progress.</p>
-                                <span>Sep 28, 11:00 AM</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bottom Left: Calendar -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>UPCOMING EVENTS</h3>
-                        <button class="btn btn-outline btn-small"><i class="fa-solid fa-plus"></i></button>
-                    </div>
-                    <div class="card-body no-padding">
-                        <div class="calendar-list">
-                            <div class="cal-item">
-                                <div class="cal-date">
-                                    <span class="day">OCT</span>
-                                    <span class="num">05</span>
-                                </div>
-                                <div class="cal-details">
-                                    <h4>Plumbing Inspection</h4>
-                                    <p>City inspector coming at 10 AM.</p>
-                                </div>
-                            </div>
-                            <div class="cal-item">
-                                <div class="cal-date">
-                                    <span class="day">OCT</span>
-                                    <span class="num">12</span>
-                                </div>
-                                <div class="cal-details">
-                                    <h4>Drywall Installation</h4>
-                                    <p>Starting early morning.</p>
-                                </div>
-                            </div>
-                            <div class="cal-item">
-                                <div class="cal-date" style="background:#f0f0f0;">
-                                    <span class="day" style="color:#aaa;">OCT</span>
-                                    <span class="num" style="color:#aaa;">15</span>
-                                </div>
-                                <div class="cal-details">
-                                    <h4 style="color:#888;">Client Walkthrough</h4>
-                                    <p>Pending confirmation.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bottom Middle: Project Files -->
-                <div class="card">
-                    <div class="card-header">
-                        <h3>PROJECT FILES</h3>
-                        <a href="#" class="view-all">All 12</a>
-                    </div>
-                    <div class="card-body">
-                        <div class="file-list">
-                            <div class="file-item">
-                                <div class="file-icon pdf-icon"><i class="fa-solid fa-file-pdf"></i></div>
-                                <div class="file-info">
-                                    <h4>Floorplan_v2.pdf</h4>
-                                    <span>2.4 MB · Uploaded Sep 28</span>
-                                </div>
-                                <button class="btn-icon-small"><i class="fa-solid fa-download"></i></button>
-                            </div>
-                            <div class="file-item">
-                                <div class="file-icon doc-icon"><i class="fa-solid fa-file-word"></i></div>
-                                <div class="file-info">
-                                    <h4>Contract_Signed.docx</h4>
-                                    <span>1.1 MB · Uploaded Sep 15</span>
-                                </div>
-                                <button class="btn-icon-small"><i class="fa-solid fa-download"></i></button>
-                            </div>
-                            <div class="file-item">
-                                <div class="file-icon img-icon"><i class="fa-solid fa-file-image"></i></div>
-                                <div class="file-info">
-                                    <h4>Site_Survey.png</h4>
-                                    <span>4.8 MB · Uploaded Sep 10</span>
-                                </div>
-                                <button class="btn-icon-small"><i class="fa-solid fa-download"></i></button>
-                            </div>
-                        </div>
-                        <button class="btn btn-outline" style="width: 100%; margin-top: 16px;"><i class="fa-solid fa-arrow-up-from-bracket" style="margin-right: 8px;"></i> Upload New File</button>
-                    </div>
-                </div>
-
-                <section class="card"><div class="card-header"><h3>PROJECT PROCEDURE</h3><span id="project-task-count"></span></div><div class="project-checklist"><p id="project-task-message" role="status">Loading tasks…</p><div id="project-task-list"></div><button type="button" class="btn btn-outline" id="apply-project-defaults" hidden>Apply current defaults</button><p class="project-procedure-settings"><a id="edit-project-procedure" class="btn btn-outline" hidden>Edit procedure</a></p></div></section>
-
-                <!-- Client Address -->
-                <div class="card" style="grid-column: 1 / -1;">
-                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                        <h3>ADDRESS</h3>
-                        <button id="btn-open-map" class="btn btn-outline" style="font-size: 12px; padding: 4px 12px;"><i class="fa-solid fa-map-location-dot" style="margin-right: 4px;"></i> Open in Maps</button>
-                    </div>
-                    <div class="card-body">
+                    <div class="card-body" id="project-address-fields" hidden>
                         <div style="display: flex; flex-direction: column; gap: 12px;">
                             <div style="position: relative;">
                                 <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Street Address</label>
-                                <input type="text" id="client-address-street" placeholder="123 Main St" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;" autocomplete="off">
+                                <input type="text" id="client-address-street" placeholder="Street address" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;" autocomplete="off">
                                 <div id="address-suggestions" style="position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border-color); border-radius: 8px; max-height: 200px; overflow-y: auto; z-index: 1000; display: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"></div>
                             </div>
                             <div>
@@ -327,24 +169,35 @@
                     </div>
                 </div>
 
-                <!-- Client Notes -->
-                <div class="card" style="grid-column: 1 / -1;">
+            </div>
+
+<section id="consultation-stage" hidden></section>
+<div class="project-priority-grid"><section class="card procedure-focus"><div class="card-header"><h3>Project procedure</h3><span id="project-task-count"></span></div><div class="project-checklist"><p id="project-task-message" role="status">Loading tasks…</p><div id="project-task-list"></div><button type="button" class="btn btn-outline" id="apply-project-defaults" hidden>Apply current defaults</button><p class="project-procedure-settings"><a id="edit-project-procedure" class="btn btn-outline" hidden>Edit procedure</a></p></div></section><div class="project-side-panels"><section class="card project-meetings" aria-labelledby="project-meetings-title"><div class="card-header"><h2 id="project-meetings-title">Completed meetings</h2><button type="button" id="project-meetings-refresh" class="btn btn-outline">Refresh</button></div><div class="project-panel-content" id="project-meetings-list" aria-live="polite">Loading completed meetings…</div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-meetings-list">View all meetings</button></div></section><section class="card project-files" aria-labelledby="project-files-title"><div class="card-header"><h3 id="project-files-title">Files & media</h3><button class="btn btn-outline" type="button" id="project-files-refresh">Refresh</button></div><div class="card-body project-panel-content" id="project-files-content"><p id="project-files-status" role="status">Loading files…</p><div id="project-files-list"></div></div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-files-content">View all files & media</button></div></section></div>
+</div>
+<section class="project-secondary-grid" aria-label="Project notes">
+                                <!-- Client Notes -->
+                <div class="card" >
                     <div class="card-header">
                         <h3>NOTES</h3>
                     </div>
                     <div class="card-body">
-                        <textarea id="client-notes" placeholder="Add notes about this client here..." style="width: 100%; height: 200px; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; resize: vertical; font-family: inherit;"></textarea>
+                        <textarea id="client-notes" placeholder="Add project notes..." style="width: 100%; height: 130px; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; resize: vertical; font-family: inherit;"></textarea>
                     </div>
                 </div>
 
-            </div>
+
+</section>
+<section id="activity-panel" aria-labelledby="activity-title"><header class="activity-header"><div><h2 id="activity-title">History</h2><p>Meetings, tasks, messages, and uploaded attachments for this project.</p></div><div class="activity-controls"><select id="activity-filter" aria-label="Filter history"><option value="">All activity</option><option value="meeting_completed">Completed meetings</option><option value="task_completed">Completed tasks</option><option value="file_uploaded">Uploads</option><option value="message_sent">Messages</option></select><button type="button" id="activity-refresh" class="btn btn-outline">Refresh</button></div></header><ol id="activity-list" aria-live="polite"></ol><div class="activity-footer"><p id="activity-status" role="status">Loading history…</p><button type="button" id="activity-more" class="btn btn-outline" hidden>Show more</button></div></section>
         </main>
     </div>
     <!-- Auth Check & Core Scripts -->
     <script src="project-template.js?v=1"></script>
-    <script src="supabase.js?v=20261111-live-1"></script>
-    <script src="project-checklist.js?v=20261111-previous-step-1"></script>
-    <script src="project.js?v=local-3"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase.js?v=20261111-fast-1"></script>
+    <script src="task-assignment.js?v=2"></script>
+    <script src="project-checklist.js?v=unified-handoff-1"></script>
+    <script src="project.js?v=unified-handoff-1"></script>
+    <script src="consultation-stage.js?v=unified-handoff-1"></script>
 
     <script>
         document.addEventListener('app:init', () => {
@@ -364,17 +217,25 @@
             }
         });
     </script>
+    <script src="history-links.js?v=3"></script>
+    <script src="project-meetings.js?v=1"></script>
+    <script src="project-files.js?v=3"></script>
+    <script src="project-panels.js?v=1"></script>
+    <script src="project-history.js?v=6"></script>
     <script src="push.js"></script>
 <script>document.dispatchEvent(new Event('app:init'));</script>
 
     <!-- Floating navigation -->
-    <nav class="home-floating-nav" aria-label="Main navigation">
+    <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+    <nav id="main-navigation" class="home-floating-nav" aria-label="Main navigation">
         <a href="messages.html" class="home-compose new-chat-btn" aria-label="New Chat" title="New Chat" onclick="event.preventDefault(); window.Turbo ? window.Turbo.visit('messages.html') : window.location.href='messages.html'"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></a>
         <div class="home-nav-pill">
             <a href="index.html" aria-label="Home" title="Home"><i class="fa-solid fa-house" aria-hidden="true"></i></a>
             <a href="clients.html" class="is-active" aria-current="page" aria-label="Projects" title="Projects"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></a>
             <a href="leads.html" aria-label="Leads" title="Leads"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></a>
-            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-bars" aria-hidden="true"></i></a>
+            <a href="messages.html" class="home-desktop-link" aria-label="Messages" title="Messages"><i class="fa-regular fa-message" aria-hidden="true"></i></a>
+            <a href="calendar.html" class="home-desktop-link" aria-label="Calendar" title="Calendar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
+            <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></a>
         </div>
     </nav>
 
@@ -447,6 +308,7 @@
         });
     </script>
 
+    <script src="navigation.js?v=1"></script>
 </body>
 
 </html>

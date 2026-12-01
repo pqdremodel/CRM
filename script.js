@@ -11,6 +11,10 @@ document.addEventListener('app:init', async () => {
         document.getElementById('profile-email').textContent = currentUser.getDisplayName();
         document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
         await fetchClients();
+        if (new URLSearchParams(location.search).get('create') === '1') {
+            openModal();
+            history.replaceState(null, '', 'clients.html');
+        }
     }
 
 
@@ -21,7 +25,7 @@ const tbody = document.getElementById('clients-body');
 async function fetchClients() {
     const { data, error } = await supabaseClient
         .from('clients')
-        .select('*')
+        .select('id,name,project_name,client_name,location,price,status,project_steps,created_at').eq('awaiting_consultation',false)
         .order('created_at', { ascending: false });
         
     if (!error && data) {
@@ -45,6 +49,7 @@ function renderClients() {
     
     paginatedClients.forEach((client) => {
         const tr = document.createElement('tr');
+        const overview = projectOverview(client);
         
         const statusClass = (client.status || 'Ongoing').toLowerCase() === 'ongoing' ? 'status-ongoing' : 'status-complete';
         
@@ -55,19 +60,25 @@ function renderClients() {
                     <div class="client-icon">
                         <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(client.project_name || client.name || 'Project')}&background=edf7fc&color=46819c&size=64&font-size=0.4" width="44" height="44" alt="">
                     </div>
-                    <span>${escapeHTML(client.project_name || client.name)}</span>
+                    <a class="project-name-link" href="project.html?id=${encodeURIComponent(client.id)}">${escapeHTML(client.project_name || client.name)} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
                 </div>
             </td>
             <td class="client-card-type" data-label="Client" style="cursor: pointer;">${escapeHTML(client.client_name || client.name)}</td>
             <td class="client-card-location" data-label="Address" style="cursor: pointer;">${escapeHTML(client.location)}</td>
             <td class="client-card-price" data-label="Project value" style="cursor: pointer;">${escapeHTML(client.price || 'Not set')}</td>
             <td class="client-card-status" style="cursor: pointer;"><span class="status-badge ${statusClass}">${escapeHTML(client.status)}</span></td>
+            <td class="client-card-progress">
+                <div class="project-progress-heading"><span class="project-step-value"><small>${overview.step ? `CURRENT STEP · ${overview.index + 1}` : 'PROCEDURE'}</small><span>${escapeHTML(overview.step?.title || 'No procedure assigned')}</span></span><strong>${overview.tasks.length ? overview.percent + '%' : '—'}</strong></div>
+                <div class="progress-track" role="progressbar" aria-label="Procedure completion" aria-valuenow="${overview.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${overview.percent}%"></span></div>
+                <div class="project-progress-count">${overview.done} of ${overview.tasks.length} tasks complete</div>
+            </td>
             <td class="col-actions"><button type="button" class="client-delete delete-btn" data-id="${client.id}" aria-label="Delete project"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></td>
         `;
         
         // Add click listener to row cells except checkbox and actions
         tr.querySelectorAll('td:not(.col-checkbox):not(.col-actions)').forEach(td => {
-            td.addEventListener('click', () => {
+            td.addEventListener('click', (event) => {
+                if (event.target.closest('a')) return;
                 window.location.href = `project.html?id=${client.id}`;
             });
         });
@@ -80,11 +91,15 @@ function renderClients() {
         btn.addEventListener('click', async function(e) {
             e.stopPropagation(); // prevent row click
             const id = this.getAttribute('data-id');
+            const project = clients.find(item => item.id === id);
+            if (!window.confirm(`Delete ${project?.project_name || project?.name || 'this project'}?\n\nThis permanently deletes the project and its history. This cannot be undone. Choose Cancel to keep it.`)) return;
+            this.disabled = true;
             const { error } = await supabaseClient.from('clients').delete().eq('id', id);
             if (!error) {
                 clients = clients.filter(c => c.id !== id);
                 renderClients();
             } else {
+                this.disabled = false;
                 console.error("Delete error:", error);
                 alert("Failed to delete project.");
             }
@@ -167,17 +182,53 @@ const btnAddClient = document.getElementById('btn-add-client');
 const btnCloseModal = document.getElementById('close-modal');
 const btnCancelModal = document.getElementById('cancel-modal');
 const addClientForm = document.getElementById('add-client-form');
+let createdUploadProject = null, projectUploadBusy = false;
+let projectUploadQueue = [];
+const uploadInput=document.getElementById('project-upload-input');
+function renderProjectUploads(){
+    const list=document.getElementById('project-upload-list');list.replaceChildren();
+    projectUploadQueue.forEach((entry,index)=>{
+        const row=document.createElement('li');const text=document.createElement('span');
+        text.textContent=entry.file.name+' · '+(entry.file.size/1024/1024).toFixed(1)+' MB'+(entry.done?' · Uploaded':'');
+        row.append(text);
+        if(!entry.done){const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.disabled=projectUploadBusy;remove.addEventListener('click',()=>{projectUploadQueue.splice(index,1);renderProjectUploads();});row.append(remove);}
+        list.append(row);
+    });
+}
+uploadInput.addEventListener('change',()=>{
+    projectUploadQueue.push(...Array.from(uploadInput.files).map(file=>({file})));uploadInput.value='';renderProjectUploads();
+});
+async function finishProjectUploads(btn){
+    projectUploadBusy=true;btn.disabled=true;uploadInput.disabled=true;renderProjectUploads();
+    try{
+        for(const [index,entry] of projectUploadQueue.entries()){
+            if(entry.done)continue;
+            document.getElementById('project-upload-status').textContent=`Uploading ${index+1} of ${projectUploadQueue.length}: ${entry.file.name}`;
+            await uploadProjectAttachment(createdUploadProject.id,entry,currentUser.id);entry.done=true;renderProjectUploads();
+        }
+        projectUploadBusy=false;const pending=createdUploadProject.awaiting_consultation;closeModal();if(pending)location.assign('leads.html');
+    }catch(error){
+        formError.textContent='Project created. Some files could not be uploaded: '+error.message+' Retry to finish uploading without creating another project.';formError.hidden=false;
+        document.getElementById('project-upload-status').textContent='Your selected files are kept here for retry.';
+    }finally{projectUploadBusy=false;btn.disabled=false;uploadInput.disabled=false;btn.textContent=createdUploadProject?'Retry uploads':'Create project';renderProjectUploads();}
+}
+
 
 function openModal() {
     modal.classList.add('active');
     loadClientChoices();
-    document.getElementById('project-name').focus();
+    clientChoice.value = 'new'; toggleNewClient();
+    document.getElementById('client-name').focus();
 }
 
 function closeModal() {
+    if(projectUploadBusy)return;
+    createdUploadProject=null;projectUploadQueue=[];renderProjectUploads();
+    document.getElementById('project-upload-status').textContent='';
+    addClientForm.querySelectorAll('input,select,textarea').forEach(field=>field.disabled=false);
+    addClientForm.querySelector('button[type=submit]').textContent='Create project';
     modal.classList.remove('active');
     addClientForm.reset();
-    document.getElementById('project-additional').open = false;
     toggleNewClient();
     formError.hidden = true;
 }
@@ -215,14 +266,16 @@ async function loadClientChoices() {
         formError.hidden = false;
         return;
     }
-    clientChoice.replaceChildren(new Option(data.length ? 'Choose an existing client' : 'No clients yet — create one below', ''), new Option('+ Create new client', 'new'));
-    data.forEach(contact => clientChoice.append(new Option(contact.name + (contact.email ? ` — ${contact.email}` : ''), contact.id)));
+    clientChoice.replaceChildren(new Option('+ Create new client', 'new', true, true));
+    const existingGroup = document.createElement('optgroup'); existingGroup.label = 'Existing clients'; clientChoice.append(existingGroup);
+    data.forEach(contact => existingGroup.append(new Option(contact.name + (contact.email ? ` — ${contact.email}` : ''), contact.id)));
     contactsReady = true;
     toggleNewClient();
 }
 
 addClientForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if(createdUploadProject){await finishProjectUploads(addClientForm.querySelector('button[type=submit]'));return;}
     if (!contactsReady || !addClientForm.reportValidity()) return;
     const btn = e.target.querySelector('button[type="submit"]');
     if (btn.disabled) return;
@@ -231,20 +284,36 @@ addClientForm.addEventListener('submit', async (e) => {
     const name = document.getElementById('project-name').value.trim();
     const address = Object.fromEntries(['street', 'unit', 'city', 'state', 'zip'].map(part => [part, document.getElementById(`project-address-${part}`).value.trim()]));
     const clientName = document.getElementById('client-name').value.trim();
-    if (!name || ['street', 'city', 'state', 'zip'].some(part => !address[part]) || (clientChoice.value === 'new' && !clientName)) {
-        formError.textContent = 'Enter a project name, address, and client name.';
+    if (['street', 'city', 'state', 'zip'].some(part => !address[part]) || (clientChoice.value === 'new' && !clientName)) {
+        formError.textContent = 'Enter an address and client name.';
         formError.hidden = false;
         return;
+    }
+    const meetingDate = document.getElementById('project-meeting-date').value;
+    const rawTime = document.getElementById('project-meeting-time').value.trim();
+    const meetingTime = parseProjectTime(rawTime);
+    if (rawTime && meetingTime === null) {
+        formError.textContent='Enter a valid time, such as 10:30 AM or 14:15.';formError.hidden=false;return;
+    }
+    if (!!meetingDate !== !!meetingTime) {
+        formError.textContent='Choose both a date and time, or leave both blank to schedule later.';
+        formError.hidden=false; return;
+    }
+    const meetingStart = meetingDate ? new Date(meetingDate+'T'+meetingTime) : null;
+    if (meetingStart && !Number.isFinite(meetingStart.getTime())) {
+        formError.textContent='Enter a valid consultation date and time.'; formError.hidden=false; return;
     }
     btn.textContent = 'Saving...'; btn.disabled = true;
     // A new client and its first project are committed together by the local adapter.
     const project = {
         name, project_name: name,
+        notes: document.getElementById('project-notes').value.trim(),
+        ...(meetingStart ? { consultation_start: meetingStart.toISOString() } : {}),
         type: document.getElementById('project-type').value,
         location: [address.street, address.unit, address.city, `${address.state} ${address.zip}`].filter(Boolean).join(', '),
         address: JSON.stringify(address),
-        price: document.getElementById('project-price').value === '' ? '' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(document.getElementById('project-price').value)),
-        status: document.getElementById('project-status').value,
+        price: document.getElementById('project-price').value === '' ? '' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(document.getElementById('project-price').value)),
+        status: 'Ongoing',
         ...(clientChoice.value === 'new' ? { new_client: {
             name: clientName,
             email: document.getElementById('client-email').value.trim(),
@@ -256,15 +325,29 @@ addClientForm.addEventListener('submit', async (e) => {
             ? await supabaseClient.from('clients').insert([project]).select()
             : await supabaseClient.rpc('crm_create_project', { project });
         if (error || !data?.length) throw new Error(error?.message || 'The project could not be saved.');
-        clients.unshift(data[0]); currentClientPage = 1;
-        renderClients(); closeModal();
+        if(!data[0].awaiting_consultation)clients.unshift(data[0]); currentClientPage = 1;
+        renderClients();
+        if(projectUploadQueue.length){
+            createdUploadProject=data[0];
+            addClientForm.querySelectorAll('input,select,textarea').forEach(field=>field.disabled=true);
+            await finishProjectUploads(btn);
+        }else {closeModal();if(data[0].awaiting_consultation)location.assign('leads.html');}
     } catch (error) {
         formError.textContent = 'Could not save the project. ' + error.message;
         formError.hidden = false;
-    } finally { btn.textContent = originalText; btn.disabled = false; }
+    } finally { btn.textContent = createdUploadProject ? 'Retry uploads' : originalText; btn.disabled = false; }
 });
 
-// Reveal an optional field if its entered value needs correction.
-addClientForm.addEventListener('invalid', event => {
-    if (event.target.closest('#project-additional')) document.getElementById('project-additional').open = true;
-}, true);
+
+
+const meetingTimeInput = document.getElementById('project-meeting-time');
+meetingTimeInput.addEventListener('input', (event) => {
+    if (event.isComposing || event.inputType?.startsWith('delete')) return;
+    const original = meetingTimeInput.value;
+    const formatted = formatProjectTimeInput(original);
+    if (formatted === original) return;
+    const cursor = meetingTimeInput.selectionStart;
+    meetingTimeInput.value = formatted;
+    const nextCursor = cursor + (formatted.length - original.length);
+    meetingTimeInput.setSelectionRange(nextCursor, nextCursor);
+});

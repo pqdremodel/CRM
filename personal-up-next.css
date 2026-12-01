@@ -1,0 +1,59 @@
+.personal-up-next{margin:24px 0 30px;border:1px solid #dce5ea;border-radius:18px;background:#fff;overflow:hidden}.personal-up-next>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;border-bottom:1px solid #dce5ea}.personal-up-next h2{font-size:22px;margin:0;color:#203744}.personal-up-next header p{font-size:13px;color:#697d88;margin-top:6px}.personal-up-next button{padding:10px 15px;min-height:44px;border:1px solid #9fb7c4;border-radius:10px;color:#205f7c;background:#fff;cursor:pointer}.personal-up-next button:disabled{opacity:.5;cursor:wait}.up-next-columns{display:grid;grid-template-columns:1fr 1fr}.up-next-columns>section{padding:22px 24px;min-width:0}.up-next-columns>section+section{border-left:1px solid #dce5ea}.up-next-columns h3{font-size:14px;margin:0 0 16px;color:#3d505b}.home-page .up-next-item{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid #b8cbd5;border-radius:12px;margin-top:10px;text-decoration:none;color:#203744;overflow-wrap:anywhere}.home-page .up-next-item:hover{background:#f0f7fa;border-color:#397b99}.up-next-project{font-size:16px;color:#205f7c;font-weight:600;text-decoration:underline;text-underline-offset:3px}.up-next-item strong{font-size:14px;font-weight:500}.up-next-item small,.up-next-empty{font-size:12px;color:#697d88;line-height:1.6}.up-next-preview{font-size:13px;color:#697d88;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.task-assignment{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px 20px;border-top:1px solid #dce5ea;font-size:13px;color:#697d88}.task-assignment select{max-width:100%;padding:10px;border:1px solid #9fb7c4;border-radius:10px;background:#fff;color:#203744;min-height:44px}.task-assignment-status{font-size:12px}.task-assignee{display:block;font-size:11px;font-weight:400;color:#697d88;margin-top:5px}@media(max-width:650px){.up-next-columns{grid-template-columns:1fr}.up-next-columns>section+section{border-left:0;border-top:1px solid #dce5ea}.personal-up-next>header,.up-next-columns>section{padding:18px}}
+
+
+/* Compact unread cards keep message text distinct from task cards. */
+.home-page .up-next-message {
+    display:grid; grid-template-columns:minmax(0,1fr) auto;
+    align-items:start; gap:4px 8px; padding:12px 14px;
+    background:#eff8fc; border:1px solid #b5d9e8; border-left:3px solid #267c9e;
+}
+.home-page .up-next-message:hover {background:#e5f3fa; border-color:#267c9e;}
+.home-page .up-next-message:focus-visible {outline:3px solid #267c9e; outline-offset:3px;}
+.up-next-message .up-next-project {grid-column:1; color:#183f52; font-size:14px; font-weight:700; text-decoration:none;}
+.up-next-message .up-next-sender {grid-column:1; font-size:12px; color:#425d6b;}
+.up-next-message .up-next-unread {
+    grid-column:2; grid-row:1; padding:3px 7px; border-radius:5px;
+    background:#d4ebf5; color:#17506a; font-size:10px; font-weight:700; line-height:1.4;
+}
+.up-next-message .up-next-preview {
+    grid-column:1 / -1; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3;
+    overflow:hidden; margin:4px 0 2px; padding:9px 10px;
+    border:1px solid #d7e6ed; border-radius:7px; background:#fff;
+    font-size:14px; line-height:1.45; font-weight:400; color:#203744; white-space:normal;
+}
+.up-next-message small {grid-column:1 / -1; color:#245d77; font-size:11px; line-height:1.4;}
+
+.up-next-columns[hidden], #up-next-meetings[hidden] {display:none;}
+#up-next-meetings {padding:18px 24px; border-bottom:1px solid #dce5ea;}
+.meeting-priority-note {margin:0 0 12px;font-size:13px;color:#78500e;}
+.meeting-reminder {padding:16px;margin:10px 0;border:2px solid #be831d;border-radius:12px;background:#fff5d9;display:grid;gap:8px;}
+.meeting-reminder-title {font-size:18px;font-weight:700;color:#62420e;text-decoration:underline;text-underline-offset:3px;}
+.meeting-reminder-label {font-size:12px;color:#78500e;}
+.meeting-reminder p {margin:0;font-size:13px;color:#62420e;}
+.meeting-reminder button {justify-self:start;}
+.meeting-reminder.is-acknowledged {border-color:#d7ab56;background:#fff9e9;}
+
+/* Keep other work accessible while a meeting needs acknowledgment. */
+.up-next-columns.is-compact > section {padding:14px 24px;}
+.up-next-columns.is-compact h3 {font-size:12px;margin-bottom:8px;}
+.home-page .up-next-columns.is-compact .up-next-item {padding:9px 12px;gap:3px;margin-top:6px;border-radius:9px;}
+.up-next-columns.is-compact .up-next-project {font-size:13px;}
+.up-next-columns.is-compact .up-next-item strong {font-size:12px;}
+.up-next-columns.is-compact .up-next-item small {font-size:11px;}
+.up-next-columns.is-compact .up-next-preview {font-size:12px;line-height:1.4;-webkit-line-clamp:1;padding:4px 6px;margin:2px 0;}
+@media(max-width:650px){.up-next-columns.is-compact > section {padding:12px 18px;}}
+
+.meeting-reminder-address {justify-self:start;font-size:14px;font-weight:600;color:#62420e;text-decoration:underline;text-underline-offset:3px;padding:5px 0;}
+.meeting-reminder-address:hover {color:#203744;}
+.meeting-reminder-address:focus-visible {outline:2px solid #78500e;outline-offset:3px;}
+
+.meeting-start-button {justify-self:start;display:inline-block;padding:12px 18px;background:#203744;color:white!important;border-radius:9px;font-size:14px;font-weight:600;text-decoration:none;min-height:44px;box-sizing:border-box;}.meeting-start-button:hover{background:#30566b;}
+
+.task-tool{margin:10px 16px;border:1px solid #b2c8d6;border-radius:8px;background:#fff}
+.task-tool>summary{cursor:pointer;padding:9px 12px;color:#206d92;font-size:12px;font-weight:600;list-style:revert}
+.task-tool[open]>summary{background:#e6f3fa;border-bottom:1px solid #b2c8d6}
+.task-tool .task-assignment{border-top:0;padding:12px}
+.task-notes-body{padding:12px;display:grid;gap:10px}
+.task-notes-body label{font-size:12px;color:#425e6e;display:grid;gap:7px}
+.task-notes-body textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:90px;padding:10px;font:inherit;line-height:1.5;border:1px solid #8ba8b8;border-radius:7px}
+.task-notes-body button{justify-self:start}
