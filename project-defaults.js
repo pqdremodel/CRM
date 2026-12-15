@@ -1,9 +1,13 @@
 document.addEventListener('app:init', async () => {
     const projectId = window.location?.search ? new URLSearchParams(window.location.search).get('project') : null;
+    const completionDefaults = document.body?.dataset?.procedure === 'completion';
     const leadDefaults = document.body?.dataset?.procedure === 'lead';
-    const projectMode = !leadDefaults && projectId !== null;
-    const projectField = new URLSearchParams(window.location.search).get('phase') === 'sales' ? 'sales_steps' : 'project_steps';
-    const defaultsSelect = leadDefaults ? 'steps:lead_steps,revision:lead_revision' : 'steps, revision';
+    const projectMode = projectId !== null;
+    const phase = new URLSearchParams(window.location.search).get('phase');
+    const projectField = completionDefaults || phase==='completion' ? 'completion_steps' : phase==='sales' ? 'sales_steps' : 'project_steps';
+    const revisionField = completionDefaults ? 'completion_revision' : leadDefaults ? 'lead_revision' : 'revision';
+    const stepsField = completionDefaults ? 'completion_steps' : leadDefaults ? 'lead_steps' : 'steps';
+    const defaultsSelect = `steps:${stepsField},revision:${revisionField}`;
     const message = document.getElementById('workflow-message');
     const form = document.getElementById('workflow-form');
     const container = document.getElementById('workflow-steps');
@@ -207,12 +211,17 @@ document.addEventListener('app:init', async () => {
         steps.forEach((step, i) => {
             const section = document.createElement('section'); section.className = 'workflow-step';
             const header = document.createElement('header');
-            const number = document.createElement('h3'); number.className = 'workflow-number'; number.textContent = `${i + 1}.`;
+            const number = document.createElement('h3'); number.className = 'workflow-number'; number.textContent = step.kind === "shared" ? "" : `${i + 1}.`;
             header.append(number, tools(steps, i, `step ${i + 1}`, false));
             const name = input(step.title, `Step ${i + 1} name`, value => step.title = value);
             name.className = 'workflow-step-name';
             header.append(name);
             section.append(header);
+            if(step.kind==='shared' || step.kind==='consultation') {
+                const help=document.createElement('p');help.className='workflow-empty';
+                help.textContent=step.kind==='shared'?'Available during Intake, Consultation, Handoff, and in Projects.':'Use the meeting workspace and shared Job information checklist. Completing the meeting advances to Handoff.';
+                section.append(help);
+            }
             step.tasks.forEach((task, j) => {
                 if (editing) section.append(dropZone(step, task));
                 const block = document.createElement('details'); block.className = 'workflow-task-block'; block.dataset.taskId = task.id;
@@ -300,9 +309,9 @@ document.addEventListener('app:init', async () => {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (!editing || save.disabled || !form.reportValidity()) return;
-        const snapshot = steps.map(step => ({ ...(projectMode ? step : {}), id: step.id, title: step.title.trim(), tasks: step.tasks.map(task => ({ ...(projectMode ? task : {}), id: task.id, title: task.title.trim(), description: task.description || '', template: task.template || '' })) }));
-        if (leadDefaults && (!snapshot.length || snapshot.some(step=>!step.tasks.length))) {
-            status('Each lead stage needs at least one task, and the procedure needs at least one stage.',true); return;
+        const snapshot = steps.map(step => ({ ...(projectMode ? step : {}), id: step.id, ...(step.kind ? {kind:step.kind} : {}), title: step.title.trim(), tasks: step.tasks.map(task => ({ ...(projectMode ? task : {}), id: task.id, title: task.title.trim(), description: task.description || '', template: task.template || '' })) }));
+        if (leadDefaults && (!snapshot.length || snapshot.some(step=>!step.tasks.length && !["consultation","shared"].includes(step.kind)))) {
+            status('Each action stage needs a task. Consultation uses the meeting workspace.',true); return;
         }
         if (snapshot.some(step => !step.title || step.tasks.some(task => !task.title))) {
             status('Give every step and task a name before saving.', true); return;
@@ -315,7 +324,7 @@ document.addEventListener('app:init', async () => {
         try {
             const query = projectMode
                 ? supabaseClient.from('clients').update({ [projectField]: snapshot }).eq('id', projectId).eq(projectField, JSON.stringify(savedSteps)).select(projectField)
-                : supabaseClient.from('project_defaults').update(leadDefaults ? { lead_steps: snapshot, lead_revision: revision + 1 } : { steps: snapshot, revision: revision + 1 }).eq('id', true).eq(leadDefaults ? 'lead_revision' : 'revision', revision).select(leadDefaults ? 'revision:lead_revision' : 'revision');
+                : supabaseClient.from('project_defaults').update({ [stepsField]: snapshot, [revisionField]: revision + 1 }).eq('id', true).eq(revisionField, revision).select(`revision:${revisionField}`);
             const { data, error } = await query.single();
             if (error || !data) throw new Error(error?.code === 'PGRST116'
                 ? 'Another teammate changed the procedure. Reload this page before editing again; your changes have not been saved.'
@@ -324,7 +333,7 @@ document.addEventListener('app:init', async () => {
             savedSteps = JSON.parse(JSON.stringify(steps));
             render();
             document.getElementById('workflow-dirty').textContent = 'All changes saved';
-            status(projectMode ? 'Project procedure saved. The default procedure and other projects are unchanged.' : (leadDefaults ? 'Defaults saved. New leads will receive this checklist. Existing leads are unchanged.' : 'Defaults saved. New projects will receive this checklist.'));
+            status(projectMode ? 'Project procedure saved. The default procedure and other projects are unchanged.' : (leadDefaults ? 'Defaults saved. New leads will receive this checklist. Existing leads are unchanged.' : completionDefaults ? 'Defaults saved. Projects entering completion will receive this procedure. Existing copies are unchanged.' : 'Defaults saved. New projects will receive this checklist.'));
         } catch (error) { status(`Could not save ${projectMode ? "project procedure" : "defaults"}. ${error.message}`, true); }
         finally { controls.forEach((control, i) => control.disabled = disabled[i]); }
     });

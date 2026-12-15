@@ -104,3 +104,62 @@
 .page-project .project-address-actions .btn{border:0!important;box-shadow:none;background:transparent;color:#285f7b;border-radius:5px;text-decoration:underline;text-underline-offset:3px;padding:6px 9px}
 .page-project .project-address-actions .btn:hover{background:#edf3f7}
 @media(max-width:650px){.project-address-actions{margin-left:50px}.project-address-row{gap:8px}}
+
+/* Completed preparation has its own status panel, rather than a task container. */
+.project-ongoing-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 28px;
+    border: 2px solid #26729d;
+    border-radius: 18px;
+    background: #f3f8fc;
+    color: #203b4b;
+}
+.project-ongoing-panel h3 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; }
+.project-ongoing-panel p { margin: 0; max-width: 55ch; color: #496374; font-size: 15px; line-height: 1.6; }
+.project-ongoing-panel .btn { margin: 4px 0 0; white-space: normal; text-align: center; min-height: 44px; }
+#project-task-message:not(:empty) { margin-bottom: 16px; }
+@media (max-width: 600px) {
+    .project-ongoing-panel { padding: 20px; gap: 14px; }
+    .project-ongoing-panel h3 { font-size: 20px; }
+    .project-ongoing-panel .btn { width: 100%; }
+}
+
+/* Keep a complete preview visible even when the procedure beside it is short. */
+.page-project .project-side-panels {
+    contain: none;
+    grid-template-rows: repeat(2, minmax(360px, auto));
+    align-self: start;
+}
+.page-project .project-side-panels .card-header { padding: 12px 16px; }
+.page-project .project-side-panels .card-header .btn,
+.page-project .project-panel-footer .btn { font-size: 13px; padding: 8px 12px; min-height: 40px; }
+.page-project .project-side-panels .project-panel-content {
+    flex: 1 1 auto;
+    min-height: 240px;
+    max-height: 320px;
+    padding: 12px;
+}
+.page-project .project-side-panels .is-expanded .project-panel-content { max-height: none; }
+.page-project .project-panel-footer { padding: 8px 12px; }
+.page-project .completed-meeting { padding: 12px; gap: 6px; }
+.page-project .completed-meeting strong { font-size: 15px; line-height: 1.4; }
+.page-project .completed-meeting > span { font-size: 12px; line-height: 1.4; }
+.page-project .completed-meeting p { font-size: 13px; line-height: 1.45; margin: 0; }
+.page-project .completed-meeting strong,
+.page-project .completed-meeting p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.page-project .project-file { padding: 10px; }
+.page-project .project-file a { font-size: 14px; line-height: 1.4; }
+.page-project .project-file img,.page-project .project-file video { height: 72px; margin-bottom: 8px; }
+.page-project #project-files-status { margin-bottom: 8px; }
+@media(max-width:600px) {
+    .page-project .project-side-panels { grid-template-rows: auto auto; }
+    .page-project .project-side-panels .project-panel-content { min-height: 260px; }
+}

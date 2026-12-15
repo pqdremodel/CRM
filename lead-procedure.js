@@ -70,16 +70,38 @@ function createLeadProcedure() {
         ]
     ]
 ];
-    return stages.map(([key,title,tasks])=>({
+    const procedure = stages.map(([key,title,tasks])=>({
         id:'lead-'+key, phase:'lead', title, advanced:false,
         tasks:tasks.map(([id,title,description])=>({id:'lead-'+key+'-'+id,title,description,template:'',completed:false}))
     }));
+    const shared = [];
+    procedure.forEach((step,index)=>{
+        step.title=['Intake','Consultation','Handoff'][index];
+        if(index===1)step.kind='consultation';
+        step.tasks=step.tasks.filter(task=>{
+            if(index===1 || ['lead-intake-client-information','lead-intake-project-details'].includes(task.id)){
+                if(task.id==='lead-intake-client-information')task.description += ' Verify the client’s first name, last name, email address, and phone number whenever these details become available.';
+                shared.push(task);return false;
+            }
+            return true;
+        });
+    });
+    const details=shared.find(t=>t.id==='lead-intake-project-details');
+    const scope=shared.find(t=>t.id==='lead-onsite-scope');
+    details.title='Project Details & Scope';
+    details.description += '\n\n' + scope.description;
+    shared.splice(shared.indexOf(scope),1);
+    return [...procedure,{id:'sales-job-information',kind:'shared',title:'Job information',tasks:shared}];
 }
 
 function leadProcedureReady(steps) {
-    return Array.isArray(steps) && steps.length > 0 &&
-        steps.every((step,index)=>Array.isArray(step.tasks) && step.tasks.length > 0 &&
-            step.tasks.every(task=>task.completed===true) && (index===steps.length-1 || step.advanced===true));
+    if(!Array.isArray(steps))return false;
+    const stages=steps.filter(step=>step.kind!=='shared');
+    return stages.length>0 && stages.every((step,index)=>
+        Array.isArray(step.tasks) && (step.tasks.length>0 || step.kind==='consultation') &&
+        step.tasks.every(task=>task.completed===true) &&
+        (index===stages.length-1 || step.advanced===true));
+
 }
 window.loadLeadProcedure = function(lead) {
     const host=document.getElementById('lead-procedure');

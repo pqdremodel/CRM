@@ -7,15 +7,19 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync('project-progress.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('dashboard.js','utf8'),context);
 vm.runInContext(fs.readFileSync('personal-up-next.js','utf8'),context);
-test('personal queue includes multiple ready tasks only for the signed-in user',()=>{
+test('personal queue shows one assigned task per job in saved order',()=>{
  const projects=[{id:'p1',status:'Ongoing',project_steps:[{advanced:false,tasks:[
   {id:'mine1',assigned_to:'me'}, {id:'mine2',assigned_to:'me'},
   {id:'other',assigned_to:'other'},{id:'none'},{id:'done',assigned_to:'me',completed:true}
  ]},{tasks:[{id:'future',assigned_to:'me'}]}]},
  {id:'p2',status:'Complete',project_steps:[{tasks:[{assigned_to:'me'}]}]}];
  const items=context.assignedReadyTasks(projects,'me');
- assert.deepEqual(Array.from(items,x=>x.task.id),['mine1','mine2']);
+ assert.deepEqual(Array.from(items,x=>x.task.id),['mine1']);
  assert.equal(context.assignedReadyTasks(projects,'unknown').length,0);
+ projects[0].project_steps[0].tasks[0].completed=true;
+ assert.deepEqual(Array.from(context.assignedReadyTasks(projects,'me'),x=>x.task.id),['mine2']);
+ const another={id:'p3',project_steps:[{tasks:[{id:'another',assigned_to:'me'},{id:'later',assigned_to:'me'}]}]};
+ assert.deepEqual(Array.from(context.assignedReadyTasks([...projects,another],'me'),x=>x.task.id),['mine2','another']);
  projects[0].project_steps[0].advanced=true;
  projects[0].project_steps[0].tasks.forEach(t=>t.completed=true);
  assert.deepEqual(Array.from(context.assignedReadyTasks(projects,'me'),x=>x.task.id),['future']);
@@ -31,7 +35,7 @@ test('unread conversations exclude other recipients and read messages, grouping 
 });
 test('lead jobs queue assigned sales tasks instead of future project tasks',()=>{
  const jobs=[{id:'lead-job',awaiting_consultation:true,status:'Ongoing',
- sales_steps:[{tasks:[{id:'sales-mine',assigned_to:'me'}]}],
+ sales_steps:[{tasks:[{id:'sales-mine',assigned_to:'me'},{id:'sales-later',assigned_to:'me'}]}],
  project_steps:[{tasks:[{id:'not-started',assigned_to:'me'}]}]}];
  assert.deepEqual(Array.from(context.assignedReadyTasks(jobs,'me'),x=>x.task.id),['sales-mine']);
  jobs[0].awaiting_consultation=false;

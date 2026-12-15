@@ -22,6 +22,12 @@ document.addEventListener('app:init', async () => {
 
         if (client && !error) {
             window.loadProjectChecklist(client);
+            document.getElementById('lead-source-display').textContent = client.lead_source || 'Not set';
+            if (client.lead_source === 'Referral' && client.referred_by_client_id) {
+                supabaseClient.from('client_contacts').select('name').eq('id',client.referred_by_client_id).single().then(({data:referrer})=>{
+                    if(referrer) document.getElementById('lead-source-display').textContent = 'Referral — ' + referrer.name;
+                });
+            }
             if(client.awaiting_consultation && client.client_id) {
                 supabaseClient.from('client_contacts').select('email,phone').eq('id',client.client_id).single().then(({data:contact,error})=>{
                     if(error || !contact)return;

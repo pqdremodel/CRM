@@ -28,7 +28,7 @@ document.addEventListener('app:init', async () => {
             const projects = [];
             for (let offset = 0; ; offset += 500) {
                 const { data, error } = await supabaseClient.from('clients')
-                    .select('id,project_name,name,client_name,location,status,project_steps,sales_steps,awaiting_consultation,created_at')
+                    .select('id,project_name,name,client_name,location,status,completion_steps,project_steps,sales_steps,awaiting_consultation,created_at')
                     .order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + 499);
                 if (error) throw error;
                 projects.push(...data);
@@ -45,12 +45,12 @@ document.addEventListener('app:init', async () => {
                 name.append(dashboardNode('h3', project.project_name || project.name || 'Untitled project'), dashboardNode('p', [project.client_name, project.location].filter(Boolean).join(' · ') || 'No client details added'));
                 top.append(name, dashboardNode('span', '↗', 'project-arrow'));
                 const step = dashboardNode('div', undefined, 'project-step');
-                step.append(dashboardNode('span', overview.step ? `Step ${overview.index + 1} · ${overview.step.title}` : 'No procedure assigned', 'step-label'), dashboardNode('span', overview.tasks.length ? `${overview.percent}%` : '—'));
+                step.append(dashboardNode('span', overview.ongoingProject ? overview.phaseLabel : overview.step ? `Step ${overview.index + 1} · ${overview.step.title}` : 'No procedure assigned', 'step-label'), dashboardNode('span', overview.tasks.length ? `${overview.percent}%` : '—'));
                 const track = dashboardNode('div', undefined, 'progress-track');
                 track.setAttribute('role', 'progressbar'); track.setAttribute('aria-label', 'Procedure completion'); track.setAttribute('aria-valuenow', overview.percent); track.setAttribute('aria-valuemin', 0); track.setAttribute('aria-valuemax', 100);
                 const fill = dashboardNode('span'); fill.style.width = `${overview.percent}%`; track.append(fill);
                 const foot = dashboardNode('div', undefined, 'project-foot');
-                foot.append(dashboardNode('span', `${overview.done} of ${overview.tasks.length} tasks complete`), dashboardNode('span', project.status || 'Ongoing', 'status-pill'));
+                foot.append(dashboardNode('span', `${overview.done} of ${overview.tasks.length} tasks complete`), dashboardNode('span', overview.ongoingProject ? overview.phaseLabel : project.status || 'Ongoing', 'status-pill'));
                 link.append(top, step, track, foot); list.append(link);
             }
             if (!active.length) list.append(dashboardNode('p', projects.length ? 'No active projects. View all projects to revisit completed work, or start a new project.' : 'No projects yet. Create your first project to get started.', 'empty'));

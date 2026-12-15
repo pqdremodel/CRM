@@ -34,6 +34,9 @@
     <link rel="stylesheet" href="ui-consistency.css?v=2">
 <link rel="stylesheet" href="activity-colors.css?v=1">
 <link rel="stylesheet" href="consultation-stage.css?v=1">
+<link rel="stylesheet" href="project-cards.css?v=1">
+<link rel="stylesheet" href="lead-cards.css?v=1">
+<link rel="stylesheet" href="project-create.css?v=clear-sections-1">
 </head>
 <body class="crm-page page-leads">
     <div class="dashboard-container">
@@ -114,7 +117,8 @@
 
         <!-- Main Content -->
         <main class="main-content">
-            <header class="top-bar">
+            <div class="screen-section-heading"><h2>Your leads</h2><p>Client details, consultations, and sales progress in one place.</p></div>
+            <header class="top-bar clients-toolbar">
                 <div class="search-bar">
                     <i class="fa-solid fa-magnifying-glass icon"></i>
                     <input type="text" placeholder="Search..">
@@ -127,7 +131,7 @@
                 </div>
             </header>
 
-            <section id="consultation-leads" aria-label="Jobs in sales"><h2>Sales & consultation</h2><p>Open a job to follow its sales procedure. Jobs move to Projects after the handoff.</p><div id="consultation-lead-list" aria-live="polite">Loading…</div></section>
+            <section id="consultation-leads" aria-label="Jobs in sales"><div id="consultation-lead-list" aria-live="polite">Loading…</div></section>
             <div class="table-container">
                 <table class="clients-table">
                     <thead>
@@ -152,41 +156,99 @@
     </div>
 
     <!-- Add Lead Modal -->
-    <div id="add-lead-modal" class="modal-overlay">
+    <div id="add-client-modal" class="modal-overlay">
         <div class="modal-content">
             <div class="modal-header">
-                <h2>Add New Lead</h2>
-                <button id="close-modal" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+                <div><h2>Add new lead</h2><p class="lead-form-intro">Start with the client and jobsite. Add the rest when you’re ready.</p></div>
+                <button id="close-modal" class="close-btn" aria-label="Close new lead"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form id="add-lead-form">
+            <form id="add-client-form">
+                <fieldset class="project-client-section">
+                    <legend>Client</legend>
+                    <div class="form-group">
+                        <label for="client-choice">Who is this project for?</label>
+                        <select id="client-choice" required><option value="new" selected>+ Create new client</option><option value="" disabled>Or select an existing client</option></select>
+                    </div>
+                    <div id="new-client-fields" hidden>
+                        <div class="form-group"><label for="client-name">Client name</label><input id="client-name" type="text" maxlength="200" autocomplete="name" disabled></div>
+                        <div class="form-group"><label for="client-email">Email (optional)</label><input id="client-email" type="email" autocomplete="email" disabled></div>
+                        <div class="form-group"><label for="client-phone">Phone (optional)</label><input id="client-phone" type="tel" autocomplete="tel" disabled></div>
+                    </div>
+                </fieldset>
+
+                <section class="lead-job-section" aria-label="Project and consultation">
                 <div class="form-group">
-                    <label>Lead Name</label>
-                    <input type="text" id="lead-name" required>
+                    <label for="project-name">Project name <span>(optional)</span></label>
+                    <input type="text" id="project-name" placeholder="Uses client name if left blank" maxlength="200">
                 </div>
+                <fieldset class="project-schedule-section">
+                    <legend>Schedule consultation <span>(optional)</span></legend>
+                    <div class="project-schedule-grid">
+                        <div class="form-group"><label for="project-meeting-date">Date</label><input type="date" id="project-meeting-date"></div>
+                        <div class="form-group"><label for="project-meeting-time">Time</label><input type="text" id="project-meeting-time" list="project-time-options" placeholder="Select or type, e.g. 10:30 AM" autocomplete="off"><datalist id="project-time-options"><option value="12:00 AM"></option><option value="12:30 AM"></option><option value="1:00 AM"></option><option value="1:30 AM"></option><option value="2:00 AM"></option><option value="2:30 AM"></option><option value="3:00 AM"></option><option value="3:30 AM"></option><option value="4:00 AM"></option><option value="4:30 AM"></option><option value="5:00 AM"></option><option value="5:30 AM"></option><option value="6:00 AM"></option><option value="6:30 AM"></option><option value="7:00 AM"></option><option value="7:30 AM"></option><option value="8:00 AM"></option><option value="8:30 AM"></option><option value="9:00 AM"></option><option value="9:30 AM"></option><option value="10:00 AM"></option><option value="10:30 AM"></option><option value="11:00 AM"></option><option value="11:30 AM"></option><option value="12:00 PM"></option><option value="12:30 PM"></option><option value="1:00 PM"></option><option value="1:30 PM"></option><option value="2:00 PM"></option><option value="2:30 PM"></option><option value="3:00 PM"></option><option value="3:30 PM"></option><option value="4:00 PM"></option><option value="4:30 PM"></option><option value="5:00 PM"></option><option value="5:30 PM"></option><option value="6:00 PM"></option><option value="6:30 PM"></option><option value="7:00 PM"></option><option value="7:30 PM"></option><option value="8:00 PM"></option><option value="8:30 PM"></option><option value="9:00 PM"></option><option value="9:30 PM"></option><option value="10:00 PM"></option><option value="10:30 PM"></option><option value="11:00 PM"></option><option value="11:30 PM"></option></datalist></div>
+                    </div>
+                    <p class="project-schedule-help">Leave the date and time blank to schedule later.</p>
+                </fieldset>
+                </section>
+                <fieldset class="project-address-section">
+                    <legend>Project address</legend>
+                    <div class="project-address-grid">
+                        <div class="form-group address-street"><label for="project-address-street">Street address</label><input type="text" id="project-address-street" autocomplete="address-line1" placeholder="123 Main St" required></div>
+                        <div class="form-group address-unit"><label for="project-address-unit">Unit / Suite <span>(optional)</span></label><input type="text" id="project-address-unit" autocomplete="address-line2" placeholder="Unit or suite"></div>
+                        <div class="form-group address-city"><label for="project-address-city">City</label><input type="text" id="project-address-city" autocomplete="address-level2" required></div>
+                        <div class="form-group address-state"><label for="project-address-state">State</label><input type="text" id="project-address-state" autocomplete="address-level1" required></div>
+                        <div class="form-group address-zip"><label for="project-address-zip">ZIP code</label><input type="text" id="project-address-zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?" title="Enter a 5-digit ZIP code or ZIP+4 (12345-6789)" required></div>
+                    </div>
+                </fieldset>
+                <section id="project-additional" class="project-additional">
+                    <h3 class="project-details-heading">Additional details</h3>
+                    <div class="project-additional-fields">
                 <div class="form-group">
-                    <label>Service Type</label>
-                    <input type="text" id="lead-service" required>
-                </div>
-                <div class="form-group">
-                    <label>Phone</label>
-                    <input type="text" id="lead-phone" required>
-                </div>
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="email" id="lead-email" required>
-                </div>
-                <div class="form-group">
-                    <label>Status</label>
-                    <select id="lead-status" required>
-                        <option value="New">New</option>
-                        <option value="Contacted">Contacted</option>
-                        <option value="Qualified">Qualified</option>
-                        <option value="Lost">Lost</option>
+                    <label for="lead-source">Source <span>(optional)</span></label>
+                    <select id="lead-source">
+                        <option value="">Select source</option>
+                        <option>Google Ads</option>
+                        <option>Facebook Ads</option>
+                        <option>Instagram</option>
+                        <option>Google Search</option>
+                        <option>Website</option>
+                        <option>Referral</option>
+                        <option>Returning Client</option>
+                        <option>Natural Lead</option>
+                        <option>Other</option>
                     </select>
                 </div>
+
+                <div class="form-group" id="referring-client-field" hidden>
+                    <label for="referring-client">Referred by <span>(previous client)</span></label>
+                    <select id="referring-client" disabled><option value="">Select previous client</option></select>
+                </div>
+                        <div class="form-group"><label for="project-price">Estimated cost ($) <span>(optional)</span></label><input type="number" id="project-price" min="0" step="1" placeholder="Not set"></div>
+                <div class="form-group">
+                    <label for="project-type">Project type (optional)</label>
+                    <select id="project-type">
+                        <option value="">Select project type</option>
+                        <option>Kitchen</option>
+                        <option>Bathroom</option>
+                        <option>Addition</option>
+                        <option>Full-home</option>
+                        <option>Basement</option>
+                        <option>Deck/patio</option>
+                        <option>Roof</option>
+                        <option>Exterior</option>
+                        <option>Shed</option>
+                        <option>Handyman work</option>
+                        <option>Miscellaneous</option>
+                    </select>
+                </div>
+                    </div>
+                </section>
+                <div class="form-group project-notes-field"><label for="project-notes">Notes <span>(optional)</span></label><textarea id="project-notes" rows="3" placeholder="Project requests, site details, or anything the team should know"></textarea></div>
+                <section class="project-upload-section"><label for="project-upload-input">Files & media <span>(optional)</span></label><p>Attach photos, videos, plans, or documents. Files upload after the lead is created.</p><input id="project-upload-input" type="file" multiple><ul id="project-upload-list" aria-live="polite"></ul><p id="project-upload-status" role="status"></p></section>
+                <p id="project-form-error" role="alert" style="color:#b42318" hidden></p>
                 <div class="modal-actions">
                     <button type="button" id="cancel-modal" class="btn btn-outline">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Lead</button>
+                    <button type="submit" class="btn btn-primary">Create lead</button>
                 </div>
             </form>
         </div>
@@ -195,8 +257,12 @@
     <!-- Auth Check & Core Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase.js?v=20261111-fast-1"></script>
-    <script src="leads.js?v=unified-handoff-1"></script>
-    <script src="consultation-stage.js?v=unified-handoff-1"></script>
+    <script src="leads.js?v=shared-lead-form-1"></script>
+    <script src="project-time.js?v=3"></script>
+    <script src="project-uploads.js?v=1"></script>
+    <script src="lead-create.js?v=referral-1"></script>
+    <script src="project-progress.js?v=shared-1"></script>
+    <script src="consultation-stage.js?v=lead-cards-1"></script>
 
     <script>
         document.addEventListener('app:init', () => {
@@ -302,7 +368,7 @@
         });
     </script>
 
-    <script src="navigation.js?v=1"></script>
+    <script src="navigation.js?v=20261201-auto-close-1"></script>
 </body>
 
 </html>

@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="ui-consistency.css?v=2">
     <link rel="stylesheet" href="personal-up-next.css?v=task-notes-1">
     <link rel="stylesheet" href="history-links.css?v=1">
-    <link rel="stylesheet" href="project-dashboard.css?v=6">
+    <link rel="stylesheet" href="project-dashboard.css?v=8">
 <link rel="stylesheet" href="activity-colors.css?v=1">
 <link rel="stylesheet" href="consultation-stage.css?v=1">
 <link rel="stylesheet" href="job-handoff.css?v=1">
@@ -133,6 +133,7 @@
                 <div class="project-overview-facts">
                     <div><span class="project-overview-label">Client</span><p id="project-client-display">—</p></div>
                     <div><span class="project-overview-label">Project type</span><p id="client-type-display">—</p></div>
+                    <div><span class="project-overview-label">Source</span><p id="lead-source-display">Not set</p></div>
                 </div>
                 <span id="save-indicator" role="status" style="opacity:0">Saved</span>
 <div class="card project-address-card">
@@ -172,7 +173,7 @@
             </div>
 
 <section id="consultation-stage" hidden></section>
-<div class="project-priority-grid"><section class="card procedure-focus"><div class="card-header"><h3>Project procedure</h3><span id="project-task-count"></span></div><div class="project-checklist"><p id="project-task-message" role="status">Loading tasks…</p><div id="project-task-list"></div><button type="button" class="btn btn-outline" id="apply-project-defaults" hidden>Apply current defaults</button><p class="project-procedure-settings"><a id="edit-project-procedure" class="btn btn-outline" hidden>Edit procedure</a></p></div></section><div class="project-side-panels"><section class="card project-meetings" aria-labelledby="project-meetings-title"><div class="card-header"><h2 id="project-meetings-title">Completed meetings</h2><button type="button" id="project-meetings-refresh" class="btn btn-outline">Refresh</button></div><div class="project-panel-content" id="project-meetings-list" aria-live="polite">Loading completed meetings…</div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-meetings-list">View all meetings</button></div></section><section class="card project-files" aria-labelledby="project-files-title"><div class="card-header"><h3 id="project-files-title">Files & media</h3><button class="btn btn-outline" type="button" id="project-files-refresh">Refresh</button></div><div class="card-body project-panel-content" id="project-files-content"><p id="project-files-status" role="status">Loading files…</p><div id="project-files-list"></div></div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-files-content">View all files & media</button></div></section></div>
+<div class="project-priority-grid"><section class="card procedure-focus"><div class="card-header"><h3>Project procedure</h3><span id="project-task-count"></span></div><div class="project-checklist"><p id="project-task-message" role="status">Loading tasks…</p><div id="project-task-list"></div><button type="button" class="btn btn-outline" id="apply-project-defaults" hidden>Apply current defaults</button><p class="project-procedure-settings"><a id="edit-project-procedure" class="btn btn-outline" hidden>Edit procedure</a></p></div></section><div class="project-side-panels"><section id="sales-information" class="sales-information" hidden></section><section class="card project-meetings" aria-labelledby="project-meetings-title"><div class="card-header"><h2 id="project-meetings-title">Completed meetings</h2><button type="button" id="project-meetings-refresh" class="btn btn-outline">Refresh</button></div><div class="project-panel-content" id="project-meetings-list" aria-live="polite">Loading completed meetings…</div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-meetings-list">View all meetings</button></div></section><section class="card project-files" aria-labelledby="project-files-title"><div class="card-header"><h3 id="project-files-title">Files & media</h3><button class="btn btn-outline" type="button" id="project-files-refresh">Refresh</button></div><div class="card-body project-panel-content" id="project-files-content"><p id="project-files-status" role="status">Loading files…</p><div id="project-files-list"></div></div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-files-content">View all files & media</button></div></section></div>
 </div>
 <section class="project-secondary-grid" aria-label="Project notes">
                                 <!-- Client Notes -->
@@ -195,8 +196,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase.js?v=20261111-fast-1"></script>
     <script src="task-assignment.js?v=2"></script>
-    <script src="project-checklist.js?v=unified-handoff-1"></script>
-    <script src="project.js?v=unified-handoff-1"></script>
+    <link rel="stylesheet" href="sales-information.css?v=6"><script src="sales-information.js?v=9"></script>
+<script src="project-checklist.js?v=completion-5"></script>
+    <script src="project.js?v=referral-1"></script>
     <script src="consultation-stage.js?v=unified-handoff-1"></script>
 
     <script>
@@ -308,7 +310,7 @@
         });
     </script>
 
-    <script src="navigation.js?v=1"></script>
+    <script src="navigation.js?v=20261201-auto-close-1"></script>
 </body>
 
 </html>

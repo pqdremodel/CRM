@@ -167,13 +167,13 @@ window.CRM_PRECONSTRUCTION_DEFAULTS = {
           "id": "precon-step-6-task-5",
           "title": "Updated Estimate Follow-Up #2",
           "description": "Send 4-5 business days after Updated Estimate Follow-Up #1 if the client has not responded. If everything is approved, the project can move toward the agreement. If the client has additional changes or questions, address them before proceeding.",
-          "template": "Subject: Checking In On Updated Estimate\n\nHello [[FirstName]],\n\nI wanted to follow up on the updated estimate and see where things stand on your end.\n\nIf everything looks good, we can move forward with the agreement and get things lined up. If there’s anything you’d still like to adjust or go over, I’m happy to help. Just let me know what you’re thinking.\n\nAlex & Pro Quality Designs Team"
+          "template": "Subject: Checking In On Updated Estimate\n\nHello [[FirstName]],\n\nI wanted to follow up on the updated estimate and see where things stand on your end.\n\nIf everything looks good, we can move forward with the agreement and get things lined up. If there’s anything you’d still like to adjust or go over, I’m happy to help. Just let me know what you’re thinking.\n\nAlex & PQD Remodels Team"
         },
         {
           "id": "precon-step-6-task-6",
           "title": "Updated Estimate Follow-Up #3",
           "description": "Send 5-7 business days after Updated Estimate Follow-Up #2 if the client has not responded. This is the final standard follow-up for the revised estimate. If there is still no response, consider the project on hold until the client reconnects.",
-          "template": "Subject: Final Updated Estimate Follow-Up\n\nHello [[FirstName]],\n\nI wanted to reach out one last time regarding your updated estimate.\n\nWe haven’t heard back, so I’ll assume things are on hold for now. If that changes and you’d like to revisit the project, feel free to reach out anytime.\n\nAppreciate the opportunity to take a look at this with you.\n\nAlex & Pro Quality Designs Team"
+          "template": "Subject: Final Updated Estimate Follow-Up\n\nHello [[FirstName]],\n\nI wanted to reach out one last time regarding your updated estimate.\n\nWe haven’t heard back, so I’ll assume things are on hold for now. If that changes and you’d like to revisit the project, feel free to reach out anytime.\n\nAppreciate the opportunity to take a look at this with you.\n\nAlex & PQD Remodels Team"
         }
       ]
     },

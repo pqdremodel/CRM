@@ -47,3 +47,81 @@
 #project-upload-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 #project-upload-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;overflow-wrap:anywhere}
 #project-upload-list button{border:1px solid #aa8542;background:#fff;color:#72521c;border-radius:6px;padding:5px 8px;cursor:pointer}
+
+/* A shared, clearly grouped intake form on Leads and Projects. */
+.crm-page #add-client-modal .modal-content {
+    width:min(100%, 760px) !important;
+    padding:0 !important;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    background:#f2f5f7;
+}
+#add-client-modal .modal-header {
+    flex-shrink:0;
+    margin:0;
+    padding:22px 28px 18px;
+    background:#fff;
+    border-bottom:1px solid #bdcbd4;
+    align-items:flex-start;
+}
+#add-client-modal .modal-header h2 {font-size:24px;color:#203744;margin:0;}
+.lead-form-intro {font-size:13px;line-height:1.5;color:#526674;margin:6px 24px 0 0;}
+#add-client-modal .close-btn {min-width:36px;min-height:36px;border:1px solid #c4d0d8;border-radius:8px;}
+#add-client-form {overflow-y:auto;padding:22px 28px 0;min-height:0;}
+#add-client-form .project-client-section,
+#add-client-form .project-address-section,
+#add-client-form .lead-job-section,
+#add-client-form .project-additional,
+#add-client-form .project-notes-field,
+#add-client-form .project-upload-section {
+    display:block;
+    margin:0 0 22px;
+    padding:20px;
+    border:1px solid #bdcbd4;
+    border-radius:12px;
+    background:#fff;
+}
+#add-client-form legend {
+    float:left;width:100%;padding:0;margin:0 0 16px;
+    font-size:15px;font-weight:700;color:#203744;
+}
+#add-client-form legend + * {clear:both;}
+#add-client-form .project-client-section legend {padding:0;margin:0 0 16px;}
+#add-client-form label {display:block;font-size:13px;font-weight:600;color:#344b59;margin-bottom:7px;}
+#add-client-form label span {color:#687985;}
+#add-client-form input,#add-client-form select,#add-client-form textarea {
+    border:1px solid #9eafbb;background:#fff;color:#203744;
+    border-radius:7px;box-sizing:border-box;min-height:44px;
+}
+#add-client-form input:focus,#add-client-form select:focus,#add-client-form textarea:focus {
+    outline:2px solid #2699c4;outline-offset:2px;
+}
+#add-client-form .project-schedule-section {
+    margin:20px 0 0;padding:18px 0 0;border:0;border-top:1px solid #d6dfe5;
+}
+#add-client-form .project-schedule-section legend {float:none;width:auto;margin:0 0 12px;font-size:14px;}
+#add-client-form .project-schedule-section legend span {font-weight:400;color:#687985;}
+#add-client-form .project-details-heading {font-size:15px;font-weight:700;}
+#add-client-form .project-additional-fields {padding-top:16px;gap:18px;}
+#add-client-form .project-notes-field > label,
+#add-client-form .project-upload-section > label {font-size:15px;font-weight:700;margin-bottom:12px;}
+#add-client-form .project-upload-section {border-color:#b59964;background:#fffdf8;}
+#add-client-form .project-upload-section input {padding:8px;border-style:dashed;border-color:#b59964;}
+#add-client-form .project-upload-section input::file-selector-button {
+    border:1px solid #aa8542;background:#fff4d9;color:#684b1c;border-radius:5px;padding:7px 10px;margin-right:10px;cursor:pointer;
+}
+#add-client-form .modal-actions {
+    position:sticky;bottom:0;margin:0 -28px;padding:16px 28px;
+    background:#fff;border-top:1px solid #bdcbd4;box-shadow:0 -4px 14px #20374408;
+}
+#add-client-form [hidden] {display:none!important;}
+@media(max-width:520px) {
+    #add-client-modal .modal-header {padding:18px;}
+    #add-client-form {padding:18px 16px 0;}
+    #add-client-form .project-client-section,#add-client-form .project-address-section,
+    #add-client-form .lead-job-section,#add-client-form .project-additional,
+    #add-client-form .project-notes-field,#add-client-form .project-upload-section {padding:16px;margin-bottom:18px;}
+    #add-client-form .modal-actions {margin:0 -16px;padding:14px 16px;}
+    .project-schedule-grid {grid-template-columns:1fr;}
+}

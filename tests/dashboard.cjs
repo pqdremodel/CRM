@@ -25,3 +25,19 @@ test('missing procedures and completed projects do not invent tasks', () => {
     assert.equal(blank.step, undefined);
     assert.equal(overview({ status: 'Complete' }).complete, true);
 });
+test('finished project procedure enters ongoing phase without invented tasks',()=>{
+ const project={project_steps:[{advanced:true,tasks:[{completed:true}]},{tasks:[{completed:true}]}]};
+ assert.equal(overview(project).ongoingProject,true);
+ assert.equal(overview(project).complete,false);
+ assert.equal(overview(project).nextTask,undefined);
+ project.project_steps[1].tasks[0].completed=false;assert.equal(overview(project).ongoingProject,false);
+ project.project_steps[1].tasks[0].completed=true;project.awaiting_consultation=true;assert.equal(overview(project).ongoingProject,false);
+});
+test('completion phase remains active rather than marking the entire project completed',()=>{
+ const result=overview({status:'Project Completion',project_steps:[{tasks:[{completed:true}]}]});
+ assert.equal(result.phaseLabel,'PROJECT COMPLETION');assert.equal(result.complete,false);
+});
+test('completion progress uses completion tasks without replacing original procedure',()=>{
+ const project={status:'Project Completion',project_steps:[{tasks:[{completed:true}]}],completion_steps:[{title:'Prepare',tasks:[{title:'Gift',completed:false}]}]};
+ const result=overview(project);assert.equal(result.percent,0);assert.equal(result.nextTask.title,'Gift');assert.equal(result.ongoingProject,false);
+});

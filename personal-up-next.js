@@ -2,8 +2,8 @@ function assignedReadyTasks(projects, userId) {
     return projects.flatMap(project => {
         const overview = projectOverview(project.awaiting_consultation ? {...project,project_steps:project.sales_steps} : project);
         if (overview.complete) return [];
-        return (overview.step?.tasks || []).filter(task => !task.completed && task.assigned_to === userId)
-            .map(task => ({ project, task, step: overview.step, stepNumber: overview.index + 1 }));
+        const task = (overview.step?.tasks || []).find(task => !task.completed && task.assigned_to === userId);
+        return task ? [{ project, task, step: overview.step, stepNumber: overview.index + 1 }] : [];
     });
 }
 function unreadConversations(messages, userId) {

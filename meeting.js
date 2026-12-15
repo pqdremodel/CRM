@@ -4,13 +4,14 @@
     if (!user) return;
     const id = new URLSearchParams(location.search).get('id');
     let event, original, draftKey, started, dirty = false, saving = false;
+    let individualNotes;
     let db, stream, recorder, recording = false, mediaBusy = false;
     const urls = [];
     const fields = ['visit-notes-input','visit-measurements-input','visit-followup-input'];
     const checks = ['check-scope','check-measurements','check-next'];
     const status = text => { $('save-status').textContent = text; };
     function snapshot(completed = original?.completed_at || null) {
-        return { notes: $(fields[0]).value, measurements: $(fields[1]).value, followup: $(fields[2]).value,
+        return { individual_notes: individualNotes?.snapshot() || [], notes: $(fields[0]).value, measurements: $(fields[1]).value, followup: $(fields[2]).value,
             checks: checks.map(key => $(key).checked), started_at: started, completed_at: completed, updated_by: user.id };
     }
     function saveDraft() {
@@ -21,6 +22,10 @@
     async function save(finish) {
         if (saving) return;
         if (finish && (recording || mediaBusy)) { status('Stop recording and wait for files to save before finishing.'); return; }
+        const info=$('sales-information');
+        if(info?.savePendingNotes && !await info.savePendingNotes()) {
+            status('Job information notes could not be saved. Open Job info to review and retry.');return;
+        }
         saving = true;
         let returnToWorkspace = false;
         $('save-meeting').disabled = $('finish-meeting').disabled = true;
@@ -116,6 +121,7 @@
         draftKey='pqd-meeting-draft:'+user.id+':'+id;
         let draft;try {draft=JSON.parse(localStorage.getItem(draftKey));} catch(_) {}
         const value=draft || original || {};
+        individualNotes=window.mountMeetingNotes($('individual-notes'),value.individual_notes || [],saveDraft);
         started=value.started_at || new Date().toISOString();
         $(fields[0]).value=value.notes||'';$(fields[1]).value=value.measurements||'';$(fields[2]).value=value.followup||'';
         checks.forEach((key,i)=>$(key).checked=!!value.checks?.[i]);
@@ -124,6 +130,11 @@
         $('meeting-state').textContent=original?.completed_at?'Meeting finished':'In progress';
         const jobUrl=event.project_id?'project.html?id='+encodeURIComponent(event.project_id):event.lead_id?'lead-details.html?id='+encodeURIComponent(event.lead_id):'calendar.html';
         $('meeting-job').href=jobUrl;
+        if(event.project_id) {
+            supabaseClient.from('clients').select('id,sales_steps').eq('id',event.project_id).single().then(({data,error})=>{
+                if(data && !error)window.mountSalesInformation?.(data,$('sales-information'));
+            });
+        }
         if(event.project_id || event.lead_id) {
             const {data,error}=await supabaseClient.from(event.project_id?'clients':'leads').select(event.project_id?'address,location':'address').eq('id',event.project_id||event.lead_id).single();
             if(error) throw error;
@@ -134,6 +145,10 @@
         $('meeting-content').hidden=false;$('meeting-status').hidden=true;
         if(draft){dirty=true;status('Recovered your device draft. Save notes to sync.');}else status(original?'Saved meeting notes loaded.':'Drafts save on this device as you type.');
         [...fields,...checks].forEach(key=>$(key).addEventListener('input',saveDraft));
+        fields.slice(0,2).forEach(key=>{
+            const input=$(key),card=input.parentElement;
+            window.addNoteDelete(card,Array.from(card.children),()=>{input.value='';saveDraft();});
+        });
         document.querySelectorAll('[data-note]').forEach(button=>button.addEventListener('click',()=>{$(fields[0]).value+=($(fields[0]).value?'\n\n':'')+button.dataset.note+':\n';$(fields[0]).focus();saveDraft();}));
         $('save-meeting').addEventListener('click',()=>save(false));$('finish-meeting').addEventListener('click',()=>save(true));
         document.querySelectorAll('.capture-button').forEach(label=>label.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();label.querySelector('input').click();}}));
@@ -181,7 +196,7 @@
         $('camera-close').addEventListener('click',closeCamera);
         $('camera-dialog').addEventListener('cancel',e=>{e.preventDefault();closeCamera();});
         const timer=setInterval(()=>{$('meeting-duration').textContent=original?.completed_at?'Visit saved':Math.max(0,Math.floor((Date.now()-Date.parse(started))/60000))+' min in meeting';},1000);
-        window.addEventListener('beforeunload',e=>{if(dirty||saving||recording||mediaBusy){e.preventDefault();e.returnValue='';}});
+        window.addEventListener('beforeunload',e=>{if(dirty||saving||recording||mediaBusy||$('sales-information')?.hasPendingNotes?.()){e.preventDefault();e.returnValue='';}});
         window.addEventListener('pagehide',()=>{clearInterval(timer);if(recording)recorder.stop();stream?.getTracks().forEach(t=>t.stop());urls.forEach(url=>URL.revokeObjectURL(url));});
     } catch(error) { $('meeting-status').textContent='Could not open meeting: '+error.message; }
 })();

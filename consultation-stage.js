@@ -5,10 +5,33 @@ document.addEventListener('app:init',async()=>{
  if(list){
   try{
    const jobs=[];
-   for(let offset=0;;offset+=500){const {data,error}=await supabaseClient.from('clients').select('id,project_name,client_name,location,address,sales_steps').eq('awaiting_consultation',true).order('created_at',{ascending:false}).order('id').range(offset,offset+499);if(error)throw error;jobs.push(...data);if(data.length<500)break;}
+   for(let offset=0;;offset+=500){const {data,error}=await supabaseClient.from('clients').select('id,project_name,client_name,location,address,price,sales_steps').eq('awaiting_consultation',true).order('created_at',{ascending:false}).order('id').range(offset,offset+499);if(error)throw error;jobs.push(...data);if(data.length<500)break;}
    list.replaceChildren();
    if(!jobs.length)list.append(node('p','No jobs in the sales procedure.'));
-   for(const job of jobs){const card=node('article');card.className='consultation-lead-card';const link=node('a','Open lead details →');link.href='project.html?id='+encodeURIComponent(job.id);card.append(node('h3',job.project_name),node('p',job.client_name),node('p',job.location || (()=>{try{const a=JSON.parse(job.address||'{}');return [a.street,a.unit,a.city,a.state,a.zip].filter(Boolean).join(', ');}catch(_){return job.address;}})() || 'Address not set'),node('p',(job.sales_steps || []).find(s=>!s.advanced || s.tasks.some(t=>!t.completed))?.title || 'Sales & consultation'),link);list.append(card);}
+   for(const job of jobs){
+    const overview=projectOverview({project_steps:job.sales_steps});
+    const card=node('article');card.className='consultation-lead-card';
+    const header=node('div');header.className='lead-card-heading';
+    const initials=node('span',(job.project_name||'Lead').split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase());initials.className='lead-card-avatar';initials.setAttribute('aria-hidden','true');
+    const heading=node('h3'),link=node('a',job.project_name||'Untitled lead');link.href='project.html?id='+encodeURIComponent(job.id);link.className='lead-name-link';
+    const arrow=node('i');arrow.className='fa-solid fa-arrow-up-right-from-square';arrow.setAttribute('aria-hidden','true');link.append(arrow);heading.append(link);header.append(initials,heading);card.append(header);
+    const facts=node('div');facts.className='lead-card-facts';
+    const fact=(label,value,extra='')=>{const field=node('div');field.className='lead-card-field '+extra;const caption=node('span',label);caption.className='lead-card-label';field.append(caption,node('strong',value));return field;};
+    let address=job.location;
+    if(!address){try{const a=JSON.parse(job.address||'{}');address=[a.street,a.unit,a.city,a.state,a.zip].filter(Boolean).join(', ');}catch(_){address=job.address;}}
+    const numeric=Number(String(job.price??'').replace(/[$,]/g,''));
+    const price=job.price!==null && job.price!==undefined && String(job.price).trim()!=='' && Number.isFinite(numeric) ? new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(numeric) : job.price||'Not set';
+    facts.append(fact('Client',job.client_name||'Not set'),fact('Address',address||'Address not set'),fact('Estimated cost',price,'lead-card-cost'));
+    const status=node('span','Lead');status.className='lead-card-status';facts.append(status);card.append(facts);
+    const progress=node('div');progress.className='lead-card-progress';
+    const progressHeading=node('div');progressHeading.className='project-progress-heading';
+    const step=node('span');step.className='project-step-value';step.append(node('small',overview.step?'CURRENT STEP · '+(overview.index+1):'SALES PROCEDURE'),node('span',overview.step?.title||'No procedure assigned'));
+    progressHeading.append(step,node('strong',overview.tasks.length?overview.percent+'%':'—'));
+    const track=node('div');track.className='progress-track';track.setAttribute('role','progressbar');track.setAttribute('aria-label','Sales procedure completion');track.setAttribute('aria-valuenow',overview.percent);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');
+    const fill=node('span');fill.style.width=overview.percent+'%';track.append(fill);
+    const count=node('p',overview.done+' of '+overview.tasks.length+' tasks complete');count.className='project-progress-count';progress.append(progressHeading,track,count);card.append(progress);
+    list.append(card);
+   }
   }catch(_){list.textContent='Unable to load sales jobs. Refresh to try again.';}
  }
  const panel=document.getElementById('consultation-stage');

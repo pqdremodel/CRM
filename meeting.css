@@ -31,3 +31,99 @@
 .visit-gallery:empty::after {content:'No items yet';font-size:13px;color:#697d88;padding:8px 0;}
 .visit-gallery input,.visit-gallery select {width:100%;box-sizing:border-box;padding:9px;border:1px solid #afc2cc;border-radius:7px;font:inherit;font-size:13px;margin-top:5px;}
 .visit-gallery small {display:block;color:#536d7a;font-size:12px;margin:8px 0;}
+
+/* One clear working area, with a consistent shortcut strip. */
+.meeting-page .crm-header {padding:12px 24px;border-bottom:1px solid #cbd5de;}
+.meeting-page .crm-header .crm-brand-logo {width:100px;max-height:48px;object-fit:contain;}
+.meeting-page .crm-header h1 {font-size:18px;}
+.meeting-layout {max-width:1000px;padding-top:20px;}
+.meeting-page .visit-summary {background:#fff;color:#263b4b;border:1px solid #b8a4cf;border-left:5px solid #79549c;padding:18px 22px;border-radius:12px;align-items:center;}
+.meeting-page .visit-summary h2 {font-size:23px;margin:4px 0 10px;}
+.meeting-page .visit-summary p {font-size:13px;margin:6px 0;}
+.meeting-page .visit-summary a {color:#653e86;font-size:14px;}
+.meeting-page .meeting-eyebrow {color:#79549c;font-weight:700;}
+.meeting-page #meeting-state {background:#f0e8f8;border:1px solid #b8a4cf;color:#653e86;}
+#meeting-duration {color:#627181;font-size:12px;}
+.meeting-page .meeting-shortcuts {position:sticky;top:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex-wrap:nowrap;margin:18px 0;padding:8px;background:#e8eef3;border:1px solid #b6c5d0;border-radius:12px;box-shadow:0 3px 10px #20374409;}
+.meeting-page .meeting-shortcuts a {display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 8px;min-height:48px;box-sizing:border-box;background:transparent;border:1px solid transparent;border-radius:7px;text-decoration:none;font-size:13px;font-weight:600;color:#40586b;}
+.meeting-shortcuts svg {width:20px;height:20px;flex:none;}
+.meeting-page .meeting-shortcuts a:hover {background:#fff;}
+.meeting-page .meeting-shortcuts a[aria-current] {background:#fff;border-color:#7f9aaf;color:#163c58;box-shadow:0 2px 4px #20374412;}
+.meeting-page .meeting-shortcuts a:focus-visible {outline:3px solid #4391c4;outline-offset:1px;}
+.meeting-page .visit-grid {display:block;}
+.meeting-page .meeting-panel {display:none;}
+.meeting-page .meeting-panel[data-active="true"]:not([hidden]) {display:block;}
+.meeting-page .visit-card,.meeting-page .sales-information {border:1px solid #9fb6ca;border-top:4px solid #477ba5;border-radius:12px;padding:24px;margin:0;background:#fff;min-height:320px;}
+.meeting-page .visit-card h2,.meeting-page .sales-info-heading h2 {font-size:21px;color:#214d70;margin-bottom:8px;}
+.meeting-page .visit-card>p {margin:0 0 18px;}
+.meeting-page .visit-card label {font-weight:600;color:#344e61;}
+.meeting-page textarea {background:#fff;border-color:#93a9bc;font-size:16px;min-height:100px;}
+.meeting-page textarea:focus {outline:2px solid #3d8fbd;outline-offset:2px;}
+.meeting-page #visit-attachments {border-color:#b5904b;border-top-color:#ac771c;}
+.meeting-page #visit-attachments h2 {color:#7c571b;}
+.meeting-page #add-attachment {background:#7c571b;border-color:#7c571b;color:white;}
+.meeting-page #visit-followup {border-color:#ad95c7;border-top-color:#79549c;}
+.meeting-page #visit-followup h2 {color:#653e86;}
+.meeting-page .visit-check {padding:12px;border:1px solid #c5b4d7;border-radius:8px;background:#fcf9ff;margin:10px 0;}
+.meeting-page .visit-check input {flex:none;accent-color:#79549c;}
+.meeting-page .meeting-savebar {max-width:952px;border-radius:10px;padding:12px 16px;border-color:#a4b4c0;}
+.meeting-page #finish-meeting {background:#653e86;border-color:#653e86;}
+.meeting-page .note-prompts button {border-style:dashed;color:#45647a;}
+.meeting-page .storage-note {border-left:3px solid #b5904b;padding:8px 12px;background:#fff9ec;}
+@media(max-width:700px){
+ .meeting-page .crm-header{padding:10px 12px;}
+ .meeting-page .crm-header .crm-brand-logo{width:72px;max-height:36px;}
+ .meeting-page .crm-header h1{font-size:15px;}
+ .meeting-page .visit-summary{padding:14px 16px;align-items:flex-start;}
+ .visit-summary>div:last-child{display:flex;align-items:center;gap:12px;}
+ .meeting-page .visit-summary h2{font-size:20px;}
+ .meeting-page .meeting-shortcuts{gap:3px;padding:5px;margin:12px 0;}
+ .meeting-page .meeting-shortcuts a{flex-direction:column;gap:5px;font-size:10px;line-height:1.2;padding:8px 2px;min-height:58px;text-align:center;}
+ .meeting-shortcuts svg{width:19px;height:19px;}
+ .meeting-page .visit-card,.meeting-page .sales-information{padding:16px;min-height:300px;}
+ .meeting-page .attachments-heading{align-items:stretch;flex-direction:column;}
+ .meeting-page .meeting-savebar{padding:10px;}
+}
+@media(prefers-reduced-motion:no-preference){.meeting-panel[data-active="true"]{animation:meeting-panel-in .15s ease-out;}@keyframes meeting-panel-in{from{opacity:.6}to{opacity:1}}}
+.meeting-page .meeting-shortcuts a[data-meeting-section="visit-attachments"]{color:#7c571b;}
+.meeting-page .meeting-shortcuts a[data-meeting-section="visit-attachments"][aria-current]{border-color:#b5904b;background:#fff9ec;}
+.meeting-page .meeting-shortcuts a[data-meeting-section="visit-followup"]{color:#653e86;}
+.meeting-page .meeting-shortcuts a[data-meeting-section="visit-followup"][aria-current]{border-color:#ad95c7;background:#faf5ff;}
+
+/* Phone-first consultation tools: four large shortcuts and one working column. */
+.meeting-page .meeting-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.measurement-block{margin-top:24px;padding-top:20px;border-top:2px solid #c1d3e1}
+.measurement-block h3{font-size:17px;color:#214d70;margin:0 0 12px}
+.meeting-page .meeting-panel{scroll-margin-top:90px}
+@media(max-width:700px){
+ .meeting-page .crm-header{gap:8px;padding:8px 12px!important;min-height:0}
+ .meeting-page .crm-header-brand{gap:10px}
+ .meeting-page .crm-header h1{font-size:14px}
+ .meeting-page .crm-header .crm-brand-logo{width:52px;max-height:30px}
+ .meeting-page .meeting-link{font-size:12px;max-width:86px;text-align:right}
+ .meeting-layout{padding:12px 10px calc(130px + env(safe-area-inset-bottom))}
+ .meeting-page .visit-summary{gap:10px;padding:12px 14px}
+ .meeting-page .visit-summary h2{font-size:18px;line-height:1.3}
+ .meeting-page .meeting-eyebrow{font-size:10px}
+ .meeting-page .visit-summary a{display:inline-block;min-height:24px;font-size:13px}
+ .meeting-page .visit-summary>div:last-child{width:100%;justify-content:space-between;border-top:1px solid #e3d9eb;padding-top:8px}
+ .meeting-page #meeting-state{padding:4px 8px;font-size:12px}
+ .meeting-page .meeting-shortcuts{top:0;margin:10px -2px;padding:5px;gap:3px;border-radius:10px}
+ .meeting-page .meeting-shortcuts a{font-size:11px;font-weight:700;min-height:60px;padding:8px 2px}
+ .meeting-page .meeting-shortcuts a[aria-current]{box-shadow:inset 0 -3px #477ba5}
+ .meeting-page .meeting-shortcuts a[data-meeting-section="visit-attachments"][aria-current]{box-shadow:inset 0 -3px #ac771c}
+ .meeting-page .meeting-shortcuts a[data-meeting-section="visit-followup"][aria-current]{box-shadow:inset 0 -3px #79549c}
+ .meeting-page .visit-card,.meeting-page .sales-information{padding:16px 14px;border-radius:10px}
+ .meeting-page .visit-card h2,.meeting-page .sales-info-heading h2{font-size:19px}
+ .meeting-page .sales-info-heading{align-items:center;gap:8px}
+ .meeting-page .sales-info-heading span{font-size:12px;white-space:nowrap}
+ .meeting-page .sales-info-task>summary{padding:12px 10px;gap:10px;flex-direction:row;align-items:center}
+ .meeting-page .sales-info-body{padding:12px}
+ .meeting-page .note-prompts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .meeting-page .note-prompts button{font-size:12px;min-height:44px}
+ .meeting-page textarea{font-size:16px}
+ .meeting-page .measurement-block{margin-top:20px;padding-top:18px}
+ .meeting-page .meeting-savebar{bottom:0;width:100%;border-radius:12px 12px 0 0;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+ .meeting-page .meeting-savebar span{font-size:11px;line-height:1.3}
+ .meeting-page .meeting-savebar button{min-height:48px;font-weight:600}
+}
