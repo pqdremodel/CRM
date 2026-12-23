@@ -22,7 +22,7 @@ function unreadConversations(messages, userId) {
     }
     return [...groups.values()].sort((a,b) => b.latest.created_at.localeCompare(a.latest.created_at));
 }
-function assignedProjectCard({project, phase, step, stepNumber, tasks}) {
+function assignedProjectCard({project, phase, step, stepNumber, tasks}, completeTask) {
     const card = dashboardNode('article', undefined, 'up-next-item assigned-project');
     const projectUrl = `project.html?id=${encodeURIComponent(project.id)}`;
     const heading = dashboardNode('h4');
@@ -33,30 +33,86 @@ function assignedProjectCard({project, phase, step, stepNumber, tasks}) {
 
     const context = [phase.name, `Step ${stepNumber}`, step.title].filter(Boolean).join(' · ');
     const list = dashboardNode('ul');
+    const status = dashboardNode('p', '', 'assigned-save-status');
+    status.setAttribute('role', 'status');
     for (const task of tasks) {
         const row = dashboardNode('li');
+        const targetArea = dashboardNode('label', undefined, 'assigned-check');
+        const checkbox = dashboardNode('input');
+        checkbox.type = 'checkbox';
+        checkbox.setAttribute('aria-label', `Mark ${task.title || 'Untitled task'} complete for ${name.textContent}`);
+        checkbox.addEventListener('change', () => {
+            if (checkbox.checked) return completeTask({project, phase, step, task, checkbox, card, status});
+        });
+        targetArea.append(checkbox);
         const link = dashboardNode('a', task.title || 'Untitled task');
         const target = task.id == null ? '' : `&task=${encodeURIComponent(task.id)}`;
         link.href = `${projectUrl}${target}#project-task-list`;
-        row.append(link);
+        row.append(targetArea, link);
         list.append(row);
     }
-    card.append(heading, dashboardNode('small', context), list);
+    card.append(heading, dashboardNode('small', context), list, status);
     return card;
 }
-function startPersonalUpNext(user) {
+function startPersonalUpNext(user, onSaved) {
     const tasks = document.getElementById('up-next-tasks');
     const messages = document.getElementById('up-next-messages');
+    const refresh = document.getElementById('up-next-refresh');
+    const pending = new Set();
+    function emptyQueue() {
+        tasks.append(dashboardNode('p', 'You’re caught up on tasks in the current steps.', 'up-next-empty'));
+    }
+    function projectCard(project) {
+        const ready = assignedReadyTasks([project], user.id, user.email);
+        if (!ready.length) return null;
+        return assignedProjectCard({...ready[0], tasks: ready.map(row => row.task)}, completeTask);
+    }
+    async function completeTask({project, phase, step, task, checkbox, card, status}) {
+        if (pending.has(project.id)) return;
+        pending.add(project.id);
+        refresh.disabled = true;
+        const inputs = [...card.querySelectorAll('input')];
+        const index = inputs.indexOf(checkbox);
+        const focused = document.activeElement === checkbox;
+        inputs.forEach(input => input.disabled = true);
+        status.textContent = 'Saving…';
+        try {
+            // Use the stored indexes: Lead can have a shared information step before the visible steps.
+            const steps = project[phase.field];
+            const next = checklistWithCompletion(steps, phase, steps.indexOf(step), step.tasks.indexOf(task), true);
+            await saveChecklistChanges(project, phase.field, {[phase.field]: next});
+        } catch (error) {
+            checkbox.checked = false;
+            inputs.forEach(input => input.disabled = false);
+            status.textContent = error?.code === 'PGRST116'
+                ? 'This project changed. Select Refresh to see the latest tasks.'
+                : 'Couldn’t save this task. Check your connection and try again.';
+            if (focused) checkbox.focus({preventScroll: true});
+            return;
+        } finally {
+            pending.delete(project.id);
+            refresh.disabled = pending.size > 0;
+        }
+
+        const updated = projectCard(project);
+        const neighbor = card.nextElementSibling || card.previousElementSibling;
+        if (updated) card.replaceWith(updated);
+        else card.remove();
+        if (!tasks.children.length) emptyQueue();
+        if (focused && document.activeElement === document.body) {
+            const remaining = updated?.querySelectorAll('input');
+            (remaining?.[index] || remaining?.[index - 1] || neighbor?.querySelector('input') || refresh).focus();
+        }
+        onSaved?.();
+    }
     function taskError() { tasks.replaceChildren(dashboardNode('p', 'Assigned tasks couldn’t be loaded. Refresh to try again.', 'up-next-empty')); }
     function setProjects(projects) {
         tasks.replaceChildren();
-        const groups = new Map();
-        for (const {project, task, phase, step, stepNumber} of assignedReadyTasks(projects, user.id, user.email)) {
-            if (!groups.has(project.id)) groups.set(project.id, {project, phase, step, stepNumber, tasks: []});
-            groups.get(project.id).tasks.push(task);
+        for (const project of projects) {
+            const card = projectCard(project);
+            if (card) tasks.append(card);
         }
-        for (const group of groups.values()) tasks.append(assignedProjectCard(group));
-        if (!groups.size) tasks.append(dashboardNode('p', 'You’re caught up on tasks in the current steps.', 'up-next-empty'));
+        if (!tasks.children.length) emptyQueue();
     }
     async function loadMessages() {
         messages.replaceChildren(dashboardNode('p', 'Loading unread messages…', 'up-next-empty'));
@@ -114,5 +170,5 @@ function startPersonalUpNext(user) {
         }
     }
     window.addEventListener('pageshow',event=>{ if(event.persisted) loadMessages(); });
-    return {setProjects,taskError,loadMessages};
+    return {setProjects,taskError,loadMessages,isSaving: () => pending.size > 0};
 }

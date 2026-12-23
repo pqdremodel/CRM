@@ -59,9 +59,12 @@
 #recent-activity-list .recent-activity-icon{color:var(--activity-color);background:var(--activity-tint);border-radius:9px;width:34px;height:34px;font-size:15px}
 .recent-activity-body{min-width:0;flex:1}
 .recent-activity-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.recent-activity-footer{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+#recent-activity-undo{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:13px;font-weight:600}
+#recent-activity-status{overflow-wrap:anywhere}
 .recent-activity-type{display:inline-block;color:var(--activity-color);background:var(--activity-tint);border-radius:5px;padding:3px 7px;font-size:11px;font-weight:600;line-height:1.5}
 </style>    <link rel="stylesheet" href="ui-consistency.css?v=3">
-    <link rel="stylesheet" href="personal-up-next.css?v=project-groups-2">
+    <link rel="stylesheet" href="personal-up-next.css?v=task-save-1">
     <link rel="stylesheet" href="history-links.css?v=1">
 <link rel="stylesheet" href="activity-colors.css?v=1">
 <link rel="stylesheet" href="project-cards.css?v=1">
@@ -147,12 +150,12 @@
     <script src="project-template.js?v=1"></script>
     <script src="supabase.js?v=20261111-fast-1"></script>
     <script src="history-links.js?v=3"></script>
-    <script src="workspace-activity.js?v=6"></script>
+    <script src="workspace-activity.js?v=task-undo-1"></script>
     <script src="demo-conversations.js?v=1"></script>
     <script src="meeting-up-next.js?v=5"></script>
-    <script src="personal-up-next.js?v=project-groups-1"></script>
-    <script src="project-progress.js?v=phases-3"></script>
-    <script src="dashboard.js?v=phases-3"></script>
+    <script src="personal-up-next.js?v=task-save-1"></script>
+    <script src="project-progress.js?v=task-save-1"></script>
+    <script src="dashboard.js?v=task-undo-1"></script>
     <script src="push.js"></script>
     <script>
         document.addEventListener('app:init', () => {

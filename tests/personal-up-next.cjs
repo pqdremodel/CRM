@@ -24,24 +24,47 @@ test('personal queue shows all ready tasks per job in saved order',()=>{
  projects[0].project_steps[0].tasks.forEach(t=>t.completed=true);
  assert.deepEqual(Array.from(context.assignedReadyTasks(projects,'me'),x=>x.task.id),['future']);
 });
-test('Assigned to you groups by project ID with ordered links and refreshes the task counts', () => {
+function taskView(save, onSaved) {
     const element = tag => ({
-        tag, children: [],
-        append(...nodes) { this.children.push(...nodes); },
-        replaceChildren(...nodes) { this.children = nodes; }
+        tag, children: [], attributes: {}, listeners: {},
+        setAttribute(key, value) { this.attributes[key] = value; },
+        addEventListener(event, handler) { this.listeners[event] = handler; },
+        append(...nodes) { for (const node of nodes) { node.parent = this; this.children.push(node); } },
+        replaceChildren(...nodes) { this.children = []; this.append(...nodes); },
+        replaceWith(node) { node.parent = this.parent; this.parent.children.splice(this.parent.children.indexOf(this), 1, node); },
+        remove() { this.parent.children.splice(this.parent.children.indexOf(this), 1); },
+        querySelectorAll(tag) {
+            return this.children.flatMap(child => child.tag === tag ? [child] : child.querySelectorAll(tag));
+        }
     });
     const container = element('div');
+    const refresh = element('button');
+    const calls = [];
     const page = vm.createContext({
         document: {
             addEventListener() {}, createElement: element,
-            getElementById: id => id === 'up-next-tasks' ? container : element('div')
+            getElementById: id => id === 'up-next-tasks' ? container : id === 'up-next-refresh' ? refresh : element('div')
         },
+        supabaseClient: { from(table) {
+            const call = {table, filters: []};
+            calls.push(call);
+            return {
+                update(changes) { call.changes = changes; return this; },
+                eq(key, value) { call.filters.push([key, value]); return this; },
+                select(columns) { call.columns = columns; return this; },
+                single() { return save(call); }
+            };
+        } },
         window: { addEventListener() {} }
     });
     for (const file of ['project-progress.js', 'dashboard.js', 'personal-up-next.js']) {
         vm.runInContext(fs.readFileSync(file, 'utf8'), page);
     }
-    const queue = page.startPersonalUpNext({id:'me', email:'alex@pqdremodels.com'});
+    const queue = page.startPersonalUpNext({id:'me', email:'alex@pqdremodels.com'}, onSaved);
+    return {queue, container, refresh, calls};
+}
+test('Assigned to you groups by project ID with ordered links and refreshes the task counts', () => {
+    const {queue, container} = taskView();
     const tasks = [
         {id:'scope & cost', title:'Review scope'},
         {id:'other', title:'Call supplier', assigned_to:'other'},
@@ -63,7 +86,7 @@ test('Assigned to you groups by project ID with ordered links and refreshes the 
     assert.equal(heading.children[1].textContent, '2 tasks');
     assert.equal(step.textContent, 'Pre-Construction · Step 1 · Planning');
     assert.equal(list.tag, 'ul');
-    const links = list.children.map(row => row.children[0]);
+    const links = list.children.map(row => row.children[1]);
     assert.deepEqual(links.map(link => link.textContent), ['Review scope', 'Schedule visit']);
     assert.deepEqual(links.map(link => link.href), [
         'project.html?id=a%2Fb&task=scope%20%26%20cost#project-task-list',
@@ -76,6 +99,76 @@ test('Assigned to you groups by project ID with ordered links and refreshes the 
     assert.equal(container.children[0].children[0].children[0].href, 'project.html?id=second');
     queue.setProjects([]);
     assert.equal(container.children[0].className, 'up-next-empty');
+});
+test('dashboard checks only the selected task, keeps hidden steps and saves the latest revision', async () => {
+    const job = {id:'k', project_name:'Kitchen', checklist_revision:4, awaiting_consultation:true,
+        sales_steps:[
+            {kind:'shared', tasks:[{id:'info', project_notes:'Keep'}]},
+            {title:'Intake', assigned_to:'me', tasks:[
+                {id:'other', assigned_to:'someone'}, {id:'call', title:'Call', project_notes:'Keep this too'},
+                {id:'visit', title:'Visit'}
+            ]},
+            {tasks:[{id:'future', assigned_to:'me'}]}
+        ]};
+    const saved = [];
+    const {container, queue, refresh, calls} = taskView(
+        call => ({data:{...call.changes, checklist_revision:job.checklist_revision + 1}}),
+        () => saved.push(context.projectOverview(job).done)
+    );
+    queue.setProjects([job]);
+    const [call, visit] = container.querySelectorAll('input');
+    assert.equal(call.type, 'checkbox');
+    assert.equal(call.attributes['aria-label'], 'Mark Call complete for Kitchen');
+    call.checked = true;
+    const saving = call.listeners.change();
+    assert.ok(refresh.disabled && visit.disabled);
+    assert.equal(job.sales_steps[1].tasks[1].completed, undefined);
+    await saving;
+    assert.equal(calls[0].table, 'clients');
+    assert.deepEqual(calls[0].filters, [['id','k'],['checklist_revision',4]]);
+    assert.equal(calls[0].columns, 'sales_steps,checklist_revision');
+    assert.deepEqual(Object.keys(calls[0].changes), ['sales_steps']);
+    assert.equal(job.sales_steps[0].tasks[0].project_notes, 'Keep');
+    assert.equal(job.sales_steps[1].tasks[0].completed, undefined);
+    assert.equal(job.sales_steps[1].tasks[1].project_notes, 'Keep this too');
+    assert.equal(job.sales_steps[1].tasks[1].completed, true);
+    assert.equal(container.querySelectorAll('input').length, 1);
+    assert.equal(container.querySelectorAll('span')[0].textContent, '1 task');
+    const next = container.querySelectorAll('input')[0];
+    next.checked = true;
+    await next.listeners.change();
+    assert.deepEqual(calls[1].filters[1], ['checklist_revision',5]);
+    assert.deepEqual(saved, [1,2]);
+    assert.equal(job.sales_steps[1].advanced, undefined);
+    assert.equal(container.children[0].className, 'up-next-empty');
+    assert.equal(refresh.disabled, false);
+});
+test('dashboard restores failed checks and can retry without reverting other checklist fields', async () => {
+    const job = {id:'j', status:'Project Completion', checklist_revision:7,
+        completion_steps:[{tasks:[{title:'Final walkthrough', assigned_to:'me', completed:false}]}]};
+    let attempts = 0;
+    const {queue,container,refresh} = taskView(call => {
+        attempts++;
+        if (attempts === 1) throw new Error('offline');
+        if (attempts === 2) return {error:{code:'PGRST116'}};
+        return {data:{...call.changes, checklist_revision:8}};
+    });
+    queue.setProjects([job]);
+    const box = container.querySelectorAll('input')[0];
+    for (const expected of [/connection/, /Refresh/]) {
+        box.checked = true;
+        await box.listeners.change();
+        assert.equal(box.checked, false);
+        assert.equal(box.disabled, false);
+        assert.equal(refresh.disabled, false);
+        assert.match(container.querySelectorAll('p')[0].textContent, expected);
+        assert.equal(job.completion_steps[0].tasks[0].completed, false);
+    }
+    box.checked = true;
+    await box.listeners.change();
+    assert.equal(job.completion_steps[0].tasks[0].not_applicable, false);
+    assert.equal(job.completion_steps[0].tasks[0].completed, true);
+    assert.equal(job.status, 'Project Completion');
 });
 test('unread conversations exclude other recipients and read messages, grouping latest per sender',()=>{
  const groups=context.unreadConversations([

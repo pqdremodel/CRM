@@ -23,7 +23,30 @@
 }
 .assigned-project small { color: #425d6b; }
 .assigned-project ul { list-style: none; margin: 5px 0 0; padding: 0; }
-.assigned-project li { border-top: 1px solid #bfd8e5; }
+.assigned-project li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: stretch;
+    border-top: 1px solid #bfd8e5;
+}
+.assigned-check {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.assigned-check input {
+    width: 21px;
+    height: 21px;
+    margin: 0;
+    accent-color: var(--category-task);
+    cursor: pointer;
+}
+.assigned-check:has(:disabled), .assigned-check input:disabled { cursor: wait; }
+.assigned-check:has(:checked) + a { text-decoration: line-through; color: #425d6b; }
+.assigned-project .assigned-save-status { margin: 0; padding: 8px 0; color: #425d6b; font-size: 13px; line-height: 1.45; }
+.assigned-save-status:empty { display: none; }
 .assigned-project li a {
     display: flex;
     align-items: center;
@@ -33,14 +56,6 @@
     font-size: 14px;
     font-weight: 500;
     line-height: 1.45;
-}
-.assigned-project li a::before {
-    content: '';
-    flex: none;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--category-task);
 }
 .assigned-project li a::after {
     content: '';

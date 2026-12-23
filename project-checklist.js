@@ -163,10 +163,7 @@ window.loadProjectChecklist = function(client) {
                 });
                 noteLabel.append(noteInput); notesBody.append(noteLabel,saveNote); notes.append(notesToggle,notesBody); card.append(notes);
                 checkbox.addEventListener('change', () => {
-                    const next = JSON.parse(JSON.stringify(steps));
-                    next[i].tasks[j].completed = checkbox.checked;
-                    if (completionMode) next[i].tasks[j].not_applicable = false;
-                    persist(next);
+                    persist(checklistWithCompletion(steps, phase, i, j, checkbox.checked));
                 });
                 if(completionMode && !preview) {
                     const skip=document.createElement('button');skip.type='button';skip.className='btn btn-outline';
@@ -257,17 +254,7 @@ window.loadProjectChecklist = function(client) {
         list.querySelectorAll('input, button, select, textarea').forEach(input => input.disabled = true);
         message.textContent = 'Saving checklist…';
         try {
-            let query = supabaseClient.from('clients').update(changes).eq('id', client.id);
-            // Refuse to overwrite progress changed by another teammate.
-            if (client.checklist_revision != null) query = query.eq('checklist_revision', client.checklist_revision);
-            else query = steps === null ? query.is(field, null) : query.eq(field, JSON.stringify(steps));
-            const columns = Object.keys(changes);
-            if (client.checklist_revision != null) columns.push('checklist_revision');
-            const { data, error } = await query.select(columns.join(',')).single();
-            if (error || !data) throw new Error(error?.code === 'PGRST116'
-                ? 'This checklist changed elsewhere. Reload the page before trying again.'
-                : 'Unable to save. Check your connection and try again.');
-            Object.assign(client, data);
+            const data = await saveChecklistChanges(client, field, changes);
             if (window.dispatchEvent && (data.sales_steps || data.phase_assignments)) {
                 window.dispatchEvent(new CustomEvent('sales-checklist-saved', {detail:{id:client.id,steps:client.sales_steps,refreshAssignments:!!data.phase_assignments}}));
             }

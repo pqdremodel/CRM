@@ -85,3 +85,33 @@ function assignmentChanges(project, phase, stepIndex, taskIndex, id, name, repla
     }
     return changes;
 }
+
+// Keep the displayed snapshot intact until the database accepts the change.
+function checklistWithCompletion(steps, phase, stepIndex, taskIndex, completed) {
+    const next = steps.slice();
+    const tasks = steps[stepIndex].tasks.slice();
+    tasks[taskIndex] = {...tasks[taskIndex], completed};
+    if (phase.key === 'completion') tasks[taskIndex].not_applicable = false;
+    next[stepIndex] = {...steps[stepIndex], tasks};
+    return next;
+}
+
+async function saveChecklistChanges(client, field, changes) {
+    const steps = client[field];
+    let query = supabaseClient.from('clients').update(changes).eq('id', client.id);
+    // Refuse to overwrite progress changed by another teammate.
+    if (client.checklist_revision != null) query = query.eq('checklist_revision', client.checklist_revision);
+    else query = steps === null ? query.is(field, null) : query.eq(field, JSON.stringify(steps));
+    const columns = Object.keys(changes);
+    if (client.checklist_revision != null) columns.push('checklist_revision');
+    const { data, error } = await query.select(columns.join(',')).single();
+    if (error || !data) {
+        const failure = new Error(error?.code === 'PGRST116'
+            ? 'This checklist changed elsewhere. Reload the page before trying again.'
+            : 'Unable to save. Check your connection and try again.');
+        failure.code = error?.code;
+        throw failure;
+    }
+    Object.assign(client, data);
+    return data;
+}
