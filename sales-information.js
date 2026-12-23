@@ -97,6 +97,8 @@ window.mountSalesInformation = function(job, host) {
                 mark.type='button';mark.setAttribute('aria-label',(task.completed?'Reopen ':'Complete ')+task.title);mark.setAttribute('aria-pressed',String(!!task.completed));
                 mark.addEventListener('click',event=>{
                     event.preventDefault();event.stopPropagation();
+                    if (busy) return;
+                    mark.setAttribute('aria-pressed', String(!task.completed));
                     return save(i,j,{completed:!task.completed,information_status:task.completed?'not_started':'complete'});
                 });
                 const name=node('span',undefined,'sales-info-name');name.append(node('strong',task.title),node('span',status,'sales-info-status '+(task.completed?'is-complete':'')));

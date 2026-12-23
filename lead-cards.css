@@ -14,7 +14,7 @@
 .lead-card-status{align-self:end;justify-self:end;border:1px solid #8ba8b8;border-radius:20px;padding:5px 12px;color:#264c62;background:#edf4f8;font-size:12px;font-weight:600}
 .lead-card-progress{background:#f1f6fa;border:1px solid #b2c8d6;border-radius:10px;padding:14px}
 .page-leads .progress-track{height:7px;border-radius:8px;background:#d1dfe8;margin-top:10px;overflow:hidden}
-.page-leads .progress-track span{display:block;height:100%;background:var(--category-task,#206d92);border-radius:8px}
+.page-leads .progress-track span{display:block;height:100%;background:var(--project-color,#206d92);border-radius:8px}
 .page-leads .lead-card-progress .project-progress-count{margin:9px 0 0;font-size:12px;color:#425e6e}
 @media(max-width:900px){.page-leads #consultation-lead-list{grid-template-columns:1fr;gap:17px}.page-leads .consultation-lead-card{padding:20px}}
 @media(max-width:600px){.page-leads .lead-card-heading .lead-name-link{font-size:18px}}

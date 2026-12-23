@@ -1,39 +1,178 @@
-/* Shared semantic colors across workspace, project history, and detail pages. */
-:root{--category-task:#206d92;--category-task-tint:#e6f3fa;--category-message:#287359;--category-message-tint:#e7f4ec;--category-meeting:#7450a0;--category-meeting-tint:#f0eaf8;--category-file:#8c611b;--category-file-tint:#faf0dc}
-#recent-activity-list .activity-procedure,#activity-list .activity-procedure{--activity-color:var(--category-task);--activity-tint:var(--category-task-tint)}
-#recent-activity-list .activity-message,#activity-list .activity-message{--activity-color:var(--category-message);--activity-tint:var(--category-message-tint)}
-#recent-activity-list .activity-meeting,#activity-list .activity-meeting{--activity-color:var(--category-meeting);--activity-tint:var(--category-meeting-tint)}
-#recent-activity-list .activity-file,#activity-list .activity-file{--activity-color:var(--category-file);--activity-tint:var(--category-file-tint)}
-#recent-activity-list .recent-activity-item,#activity-list li{border:1px solid var(--activity-color,#697d88);border-left-width:4px;border-radius:10px;padding:14px;margin:12px 0;background:#fff}
-#activity-list .activity-marker{color:var(--activity-color);background:var(--activity-tint)}
-#recent-activity-list .recent-activity-type{border:1px solid var(--activity-color)}
-.home-page .up-next-item:not(.up-next-message){border:1px solid var(--category-task);border-left-width:4px;background:var(--category-task-tint)}
-.home-page .up-next-message,.home-page .up-next-message:hover{border:1px solid var(--category-message);border-left-width:4px;background:var(--category-message-tint)}
-.home-page .up-next-message :is(.up-next-project,.up-next-sender,small){color:var(--category-message)}
-.home-page .up-next-message .up-next-unread{background:var(--category-message);color:#fff}
-.home-page .up-next-message:focus-visible{outline-color:var(--category-message)}
-.meeting-reminder,.meeting-reminder.is-acknowledged,.completed-meeting{border:2px solid var(--category-meeting);background:var(--category-meeting-tint);color:var(--category-meeting)}
-.meeting-reminder :is(p,a:not(.meeting-start-button)),.meeting-reminder-label,.meeting-priority-note{color:var(--category-meeting)}
-.meeting-reminder.is-acknowledged{background:#faf7fd;border-width:1px;border-left-width:4px}
-.meeting-start-button,.meeting-start-button:hover{background:var(--category-meeting)}
-.workflow-step,.project-procedure-step,.workflow-task-block,.project-procedure-task{border-color:var(--category-task)}
-.workflow-step header,.project-procedure-header{background:#203f55;border-bottom-color:var(--category-task)}
-.workflow-task-summary{color:var(--category-task)}
-.workflow-task-block[open]>.workflow-task-summary{background:var(--category-task-tint)}
-.workflow-task-block input[type=checkbox]{accent-color:var(--category-task)}
-.crm-page.page-messages .contact-item.active{background:var(--category-message-tint)!important;border-left:4px solid var(--category-message)}
-.page-messages .unread-badge{background:var(--category-message);color:#fff}
-.page-messages .message-row .message-bubble{border:1px solid var(--category-message);background:#fff;color:#203b30}
-.page-messages .message-row.sent .message-bubble{background:var(--category-message-tint)}
-.page-messages .message-time{color:#4c6d5e}
-.page-messages .message-attachment,.visit-gallery figure{border:1px solid var(--category-file);border-left-width:4px;background:var(--category-file-tint)}
-.page-messages .message-attachment :is(a,i){color:var(--category-file)!important}
-.meeting-page .visit-summary{background:#4f386c;border:2px solid var(--category-meeting)}
-.meeting-page .visit-summary a,.meeting-page .meeting-eyebrow{color:#e8d9fb}
-.meeting-page #visit-attachments{border-color:var(--category-file)}
-.meeting-page #add-attachment{background:var(--category-file);border-color:var(--category-file);color:white}
-.meeting-page #finish-meeting{background:var(--category-meeting);border-color:var(--category-meeting);color:white}
-.fc .fc-event{background-color:var(--category-meeting);border-color:var(--category-meeting);color:white}
+/* Unlinked work has no project accent. Recompute shades at each project boundary. */
+:root { --project-color: #536575; }
+:root, [data-color-project] {
+    --project-tint: var(--project-fill, #edf1f5);
+    --project-line: color-mix(in srgb, var(--project-color) 36%, white);
+    --project-pale: color-mix(in srgb, var(--project-tint) 54%, white);
+}
 
-.page-messages .message-attachment{background:var(--category-file-tint)!important}
-#recent-activity-list .recent-activity-item:last-child{border-bottom:1px solid var(--activity-color);padding-bottom:14px}
+/* Dashboard and project history retain the activity icons and type labels. */
+#recent-activity-list .recent-activity-item, #activity-list li {
+    border: 1px solid var(--project-line);
+    border-left: 4px solid var(--project-color);
+    border-radius: 10px;
+    padding: 14px;
+    margin: 12px 0;
+    background: var(--project-pale);
+}
+#recent-activity-list .recent-activity-item:last-child { border-bottom: 1px solid var(--project-line); padding-bottom: 14px; }
+#recent-activity-list .recent-activity-type { border: 1px solid var(--project-line); }
+#activity-list .activity-marker, #recent-activity-list .recent-activity-icon, #recent-activity-list .recent-activity-type {
+    color: var(--project-color);
+    background: var(--project-tint);
+}
+:is(#recent-activity-list, #activity-list) .history-item-link { color: var(--project-color) !important; }
+.home-page .personal-up-next .up-next-item, .meeting-reminder, .meeting-reminder.is-acknowledged, .completed-meeting {
+    border: 1px solid var(--project-line);
+    border-left: 4px solid var(--project-color);
+    background: var(--project-tint);
+}
+.home-page .personal-up-next .up-next-item:hover { border-color: var(--project-color); }
+.home-page .assigned-project li { border-color: color-mix(in srgb, var(--project-color) 22%, white); }
+.home-page .up-next-item :is(.up-next-sender, small),
+.meeting-reminder :is(p, a:not(.meeting-start-button)), .meeting-reminder-label, .completed-meeting {
+    color: var(--project-color);
+}
+.meeting-start-button, .meeting-start-button:hover {
+    background: var(--project-color);
+    color: white;
+}
+.home-page .up-next-item:focus-visible { outline-color: var(--project-color); }
+.meeting-priority-note { color: var(--ui-ink); }
+.meeting-reminder.is-acknowledged { background: var(--project-pale); }
+
+/* Project and lead lists, individual job checklists, and related files. */
+.page-clients .client-card-list tr, .page-leads .consultation-lead-card,
+.page-project .project-header {
+    background: var(--project-tint);
+    border-color: var(--project-line);
+    border-top-color: var(--project-color);
+}
+.page-clients .client-card-list tr:hover, .page-leads .consultation-lead-card:hover {
+    border-color: var(--project-color);
+    background: var(--project-tint);
+}
+.page-clients .client-card-list td.client-card-progress, .page-leads .lead-card-progress,
+.page-leads .lead-card-avatar, .page-leads .lead-card-status, .page-clients .client-card-list .status-badge {
+    background: white;
+    color: var(--project-color);
+    border-color: var(--project-line);
+}
+.workflow-step, .project-procedure-step, .workflow-task-block, .project-procedure-task, .sales-information {
+    border-color: var(--project-line);
+}
+.workflow-step header, .project-procedure-header {
+    background: #203f55;
+    border-bottom-color: var(--project-color);
+}
+.workflow-task-summary, .project-file a { color: var(--project-color); }
+.workflow-task-block[open] > .workflow-task-summary, .task-tool[open] > summary,
+.sales-info-task[data-status=complete] > summary { background: var(--project-tint); }
+.page-project .project-side-panels > .card { border-color: var(--project-line); }
+.page-project .project-side-panels .card-header, .project-file { background: var(--project-pale); }
+.home-page .assigned-check input[type=checkbox]:checked,
+.crm-page :is(.project-procedure-task, .replace-assignments, .visit-check) input[type=checkbox]:checked,
+.crm-page .sales-info-mark[aria-pressed=true]::before {
+    background-color: var(--project-color);
+    border-color: var(--project-color);
+}
+
+/* A conversation can contain messages for several projects. */
+.crm-page.page-messages .contact-item.active {
+    background: var(--project-tint) !important;
+    border-left: 4px solid var(--project-color) !important;
+}
+.crm-page.page-messages .unread-badge { background: var(--project-color) !important; color: white; }
+.page-messages .message-row .message-bubble {
+    border: 1px solid var(--project-line);
+    border-inline-start: 4px solid var(--project-color);
+    background: var(--project-pale);
+    color: var(--ui-ink);
+}
+.page-messages .message-row.sent .message-bubble { background: var(--project-tint); }
+.page-messages .message-project-label {
+    display: block;
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    margin-bottom: 5px;
+    color: var(--project-color);
+}
+.page-messages .demo-contact p:first-of-type { color: var(--project-color); }
+.page-messages #message-project[data-color-project] {
+    border-color: var(--project-line);
+    background: var(--project-tint);
+    color: var(--project-color);
+}
+.page-messages .message-time { color: #526473; }
+.page-messages .message-attachment, .visit-gallery figure {
+    border: 1px solid var(--project-line);
+    background: var(--project-pale) !important;
+}
+.page-messages .message-attachment :is(a,i) { color: var(--project-color) !important; }
+.meeting-page .visit-summary { background: var(--project-tint); }
+.meeting-page .visit-card, .meeting-page .sales-information { border-top-color: var(--project-color); }
+
+/* Keep project initials next to the name, even when the name wraps. */
+:is(.home-page .project-top h3, .home-page .up-next-project, .meeting-reminder-title,
+    .page-messages .message-project-label, .page-project #client-name-display) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+:is(.home-page .project-top h3, .home-page .up-next-project, .meeting-reminder-title,
+    .page-messages .message-project-label, .page-project #client-name-display,
+    .page-clients .client-icon, .page-leads .lead-card-avatar)::before {
+    content: var(--project-badge, none);
+}
+:is(.home-page .project-top h3, .home-page .up-next-project, .meeting-reminder-title,
+    .page-messages .message-project-label, .page-project #client-name-display)::before,
+.page-clients .client-card-list .client-icon, .page-leads .lead-card-heading .lead-card-avatar,
+#recent-activity-list .recent-activity-icon.project-initials {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    box-sizing: border-box;
+    min-width: var(--badge-size, 26px);
+    height: var(--badge-size, 26px);
+    padding: 0 4px;
+    border-radius: 7px;
+    border: 0;
+    background: var(--project-color);
+    color: white;
+    font: 700 var(--badge-font, 11px)/1 system-ui, sans-serif;
+    white-space: nowrap;
+    letter-spacing: .02em;
+}
+.home-page .project-top h3, .page-project #client-name-display,
+.page-clients .client-icon, .page-leads .lead-card-avatar {
+    --badge-size: 34px;
+    --badge-font: 13px;
+}
+.page-messages .message-project-label { --badge-size: 22px; --badge-font: 10px; }
+.home-page .project-top h3, .home-page .up-next-item .up-next-project {
+    color: #17394e;
+    text-decoration: none;
+}
+.home-page .up-next-item :is(.assigned-count, .up-next-unread) {
+    margin-top: 2px;
+    color: #294459;
+    background: rgb(255 255 255 / 75%);
+}
+.home-page .project-top > div { min-width: 0; }
+.home-page .project-top .project-arrow { align-self: flex-start; }
+#recent-activity-list .recent-activity-icon.project-initials { --badge-size: 34px; width: auto; }
+#recent-activity-list .recent-activity-type i { margin-right: 6px; }
+@media (max-width: 480px) {
+    .home-page .project-top h3 {
+        --badge-size: 28px;
+        --badge-font: 11px;
+        font-size: 17px;
+        line-height: 1.35;
+    }
+    .home-page .project-top { gap: 6px; }
+    .home-page .project-top .project-arrow { width: 28px; height: 28px; }
+    .home-page :is(.project-top h3, .up-next-project)::before { align-self: flex-start; }
+}

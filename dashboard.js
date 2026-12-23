@@ -27,7 +27,7 @@ document.addEventListener('app:init', async () => {
     function refreshActivity(notice) {
         return loadWorkspaceActivity({userId: user.id, projects, undo: undoTask}, notice);
     }
-    async function undoTask(entry, button) {
+    async function undoTask(entry, button, oldRow) {
         if (queue.inert || personal.isSaving()) {
             activityStatus.textContent = 'Wait for the current tasks to finish saving or loading, then try again.';
             return;
@@ -46,8 +46,9 @@ document.addEventListener('app:init', async () => {
             }
             renderActiveProjects();
             personal.setProjects(projects);
-            button.closest('li').remove();
+            // Keep the row in place until the refreshed list is ready.
             await refreshActivity(`Reopened “${entry.item_name}”.`);
+            oldRow.remove();
         } catch (error) {
             activityStatus.textContent = error?.code === 'PGRST116' ? changed
                 : 'Couldn’t undo this task. Check your connection and try again.';
@@ -55,21 +56,30 @@ document.addEventListener('app:init', async () => {
             queue.inert = false;
             controls.forEach(control => control.disabled = false);
             if (focused && document.activeElement === document.body) {
-                (button.isConnected ? button : activityRefresh).focus({preventScroll:true});
+                (button.hidden ? activityRefresh : button).focus({preventScroll:true});
             }
         }
     }
     function renderActiveProjects() {
+        const previousWidths = new Map();
+        if (window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) {
+            for (const link of list.querySelectorAll('.project-item')) {
+                previousWidths.set(link.href, link.querySelector('.progress-track span')?.style.width);
+            }
+        }
         const active = projects.map(project => ({project, overview: projectOverview(project)}))
             .filter(({overview}) => !overview.complete);
         list.replaceChildren();
         for (const {project, overview} of active) {
             const link = dashboardNode('a', undefined, 'project-item');
+            globalThis.projectColors?.paint(link, project.id);
             link.href = `project.html?id=${encodeURIComponent(project.id)}`;
             const top = dashboardNode('div', undefined, 'project-top');
             const name = dashboardNode('div');
             name.append(dashboardNode('h3', project.project_name || project.name || 'Untitled project'), dashboardNode('p', [project.client_name, project.location].filter(Boolean).join(' · ') || 'No client details added'));
-            top.append(name, dashboardNode('span', '↗', 'project-arrow'));
+            const arrow = dashboardNode('span', undefined, 'project-arrow');
+            arrow.setAttribute('aria-hidden', 'true');
+            top.append(name, arrow);
             const phaseNumber = procedurePhases.indexOf(overview.phase) + 1;
             const phase = dashboardNode('p', `Phase ${phaseNumber} of ${procedurePhases.length} · ${overview.phase.name}`, 'project-phase');
             const step = dashboardNode('div', undefined, 'project-step');
@@ -86,6 +96,10 @@ document.addEventListener('app:init', async () => {
                 : overview.index < overview.steps.length - 1 ? 'Ready for the next step' : 'Phase tasks complete');
             link.append(dashboardNode('p', `${assignmentLabel(overview.owner)} · ${next}`, 'project-next-owner'));
             list.append(link);
+            const previous = previousWidths.get(link.href);
+            if (previous && overview.tasks.length && previous !== fill.style.width) {
+                fill.animate?.([{width: previous}, {width: fill.style.width}], {duration: 260, easing: 'ease-out'});
+            }
         }
         if (!active.length) list.append(dashboardNode('p', projects.length ? 'No active projects. View all projects to revisit completed work, or start a new project.' : 'No projects yet. Create your first project to get started.', 'empty'));
     }
@@ -108,6 +122,7 @@ document.addEventListener('app:init', async () => {
                 if (data.length < 500) break;
             }
             projects = loaded;
+            globalThis.projectColors?.buildDirectory(projects);
             renderActiveProjects();
             personal.setProjects(projects);
             status.textContent = 'Live project overview';

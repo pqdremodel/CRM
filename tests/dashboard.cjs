@@ -36,22 +36,27 @@ test('active projects shows the entire team across phases independently of the p
     let init;
     const elements = {};
     const element = () => ({
-        style:{},children:[],append(...items){this.children.push(...items);},
-        replaceChildren(){this.children=[];},setAttribute(){},addEventListener(){}
+        style:{setProperty(k,v){this[k]=v;}},dataset:{},children:[],append(...items){this.children.push(...items);},
+        replaceChildren(){this.children=[];},setAttribute(key,value){this[key]=value;},addEventListener(){}
     });
     const query = {select(){return this;},order(){return this;},range(){return {data:jobs};}};
     const messages = {...query,eq(){return this;},range(){return {data:[]};}};
     const page = vm.createContext({
-        document:{addEventListener(event,fn){if(event==='app:init')init=fn;},createElement:element,
+        document:{querySelectorAll(){return [];},addEventListener(event,fn){if(event==='app:init')init=fn;},createElement:element,
             getElementById(id){return elements[id] ||= element();}},
         window:{addEventListener(){}}, requireAuth:async()=>({id:'alex',email:'alex@pqdremodels.com',getDisplayName:()=> 'Alex'}),
         loadWorkspaceActivity(){},startMeetingReminders:()=>({refresh(){}}),
         loadDemoConversations:async()=>[],supabaseClient:{from:table=>table==='messages' ? messages : query},console
     });
-    for (const file of ['project-progress.js','personal-up-next.js','dashboard.js']) vm.runInContext(fs.readFileSync(file,'utf8'),page);
+    for (const file of ['project-progress.js','project-colors.js','personal-up-next.js','dashboard.js']) vm.runInContext(fs.readFileSync(file,'utf8'),page);
     await init();
     const cards = elements['project-list'].children;
     assert.equal(cards.length,8);
+    assert.equal(new Set(cards.map(card => card.style['--project-color'])).size,8);
+    for (const [i, task] of elements['up-next-tasks'].children.entries()) {
+        assert.equal(task.style['--project-color'], cards[i].style['--project-color']);
+    }
+    assert.equal(cards[0].children[0].children[1]['aria-hidden'],'true');
     assert.equal(elements['up-next-tasks'].children.length,6);
     assert.equal(cards[6].children.at(-1).textContent,'Val · Schedule visit');
     assert.equal(cards[7].children[1].textContent,'Phase 4 of 5 · Project Completion');

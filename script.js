@@ -10,6 +10,7 @@ document.addEventListener('app:init', async () => {
     if (currentUser) {
         document.getElementById('profile-email').textContent = currentUser.getDisplayName();
         document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
+        globalThis.projectColors?.load();
         await fetchClients();
 
     }
@@ -46,6 +47,7 @@ function renderClients() {
     
     paginatedClients.forEach((client) => {
         const tr = document.createElement('tr');
+        globalThis.projectColors?.paint(tr, client.id);
         const overview = projectOverview(client);
         
         const statusClass = overview.complete ? 'status-complete' : 'status-ongoing';
@@ -54,9 +56,7 @@ function renderClients() {
             <td class="col-checkbox"><input type="checkbox" aria-label="Select project"></td>
             <td class="client-card-name">
                 <div class="client-name" style="cursor: pointer;">
-                    <div class="client-icon">
-                        <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(client.project_name || client.name || 'Project')}&background=edf7fc&color=46819c&size=64&font-size=0.4" width="44" height="44" alt="">
-                    </div>
+                    <div class="client-icon" aria-hidden="true"></div>
                     <a class="project-name-link" href="project.html?id=${encodeURIComponent(client.id)}">${escapeHTML(client.project_name || client.name)} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
                 </div>
             </td>

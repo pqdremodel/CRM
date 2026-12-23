@@ -3,6 +3,7 @@ document.addEventListener('app:init',async()=>{
  const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
  const list=document.getElementById('consultation-lead-list');
  if(list){
+  globalThis.projectColors?.load();
   try{
    const jobs=[];
    for(let offset=0;;offset+=500){const {data,error}=await supabaseClient.from('clients').select('id,project_name,client_name,location,address,price,sales_steps').eq('awaiting_consultation',true).order('created_at',{ascending:false}).order('id').range(offset,offset+499);if(error)throw error;jobs.push(...data);if(data.length<500)break;}
@@ -11,8 +12,9 @@ document.addEventListener('app:init',async()=>{
    for(const job of jobs){
     const overview=projectOverview({project_steps:job.sales_steps});
     const card=node('article');card.className='consultation-lead-card';
+    globalThis.projectColors?.paint(card, job.id);
     const header=node('div');header.className='lead-card-heading';
-    const initials=node('span',(job.project_name||'Lead').split(/\s+/).filter(Boolean).slice(0,2).map(word=>word[0]).join('').toUpperCase());initials.className='lead-card-avatar';initials.setAttribute('aria-hidden','true');
+    const initials=node('span');initials.className='lead-card-avatar';initials.setAttribute('aria-hidden','true');
     const heading=node('h3'),link=node('a',job.project_name||'Untitled lead');link.href='project.html?id='+encodeURIComponent(job.id);link.className='lead-name-link';
     const arrow=node('i');arrow.className='fa-solid fa-arrow-up-right-from-square';arrow.setAttribute('aria-hidden','true');link.append(arrow);heading.append(link);header.append(initials,heading);card.append(header);
     const facts=node('div');facts.className='lead-card-facts';

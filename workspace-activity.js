@@ -37,10 +37,12 @@ async function loadWorkspaceActivity(context, notice) {
     const list=document.getElementById('recent-activity-list');
     const status=document.getElementById('recent-activity-status');
     const refresh=document.getElementById('recent-activity-refresh');
+    const undo=document.getElementById('recent-activity-undo');
     const toggle=document.getElementById('recent-activity-toggle');
     if(!list || !refresh)return;
     const request = ++workspaceActivityRequest;
     refresh.disabled=true;
+    undo.disabled=true;
     list.inert=true;
     if(toggle){toggle.disabled=true;toggle.onclick=()=>{workspaceActivityExpanded=!workspaceActivityExpanded;loadWorkspaceActivity(context);};}
     try {
@@ -57,6 +59,8 @@ async function loadWorkspaceActivity(context, notice) {
         for(let offset=0;offset<ids.length;offset+=100){const projects=await supabaseClient.from('clients').select('id,project_name,name').in('id',ids.slice(offset,offset+100));if(projects.error)throw projects.error;for(const p of projects.data||[])names.set(p.id,p.project_name||p.name);}
         if (request !== workspaceActivityRequest) return;
         const latest = data.find(row => row.kind === 'task_completed' && row.actor_id === context.userId);
+        undo.hidden = true;
+        undo.onclick = null;
         list.replaceChildren();
         for(const entry of data){
             const item=document.createElement('li');
@@ -69,9 +73,17 @@ async function loadWorkspaceActivity(context, notice) {
             };
             const type=types[entry.kind]||{category:'other',label:'Activity',icon:'fa-clock-rotate-left'};
             item.className='recent-activity-item activity-'+type.category;
+            globalThis.projectColors?.paint(item, entry.project_id);
             const icon=document.createElement('span');icon.className='recent-activity-icon';icon.setAttribute('aria-hidden','true');
-            const symbol=document.createElement('i');symbol.className='fa-solid '+type.icon;icon.append(symbol);
-            const badge=document.createElement('span');badge.className='recent-activity-type';badge.textContent=type.label;
+            const symbol=document.createElement('i');symbol.className='fa-solid '+type.icon;symbol.setAttribute('aria-hidden','true');
+            const badge=document.createElement('span');badge.className='recent-activity-type';
+            const initials=globalThis.projectColors?.badge(entry.project_id);
+            if (initials) {
+                icon.className+=' project-initials';
+                icon.textContent=initials;
+                badge.append(symbol);
+            } else icon.append(symbol);
+            badge.append(type.label);
             const body=document.createElement('div');
             const link=historyAction(entry,(names.get(entry.project_id)||'Project')+' ↗');
             const description=document.createElement('p');
@@ -83,35 +95,34 @@ async function loadWorkspaceActivity(context, notice) {
             body.append(heading,description);
             if(entry.detail){const detail=document.createElement('p');detail.textContent=entry.detail;detail.className="recent-message-preview";body.append(detail);}
             if (entry === latest && activityUndoTarget(entry, context.projects, context.userId)) {
-                const footer = document.createElement('div');
-                footer.className = 'recent-activity-footer';
-                const undo = document.createElement('button');
-                undo.type = 'button';
-                undo.id = 'recent-activity-undo';
-                const arrow = document.createElement('i');
-                arrow.className = 'fa-solid fa-rotate-left';
-                arrow.setAttribute('aria-hidden', 'true');
-                undo.append(arrow, 'Undo');
-                undo.setAttribute('aria-label', `Undo completion of ${entry.item_name} for ${names.get(entry.project_id) || 'this project'}`);
-                undo.onclick = () => context.undo(entry, undo);
-                footer.append(time, undo);
-                body.append(footer);
-            } else body.append(time);
+                const projectName = names.get(entry.project_id) || 'this project';
+                undo.title = `Undo completion of ${entry.item_name} for ${projectName}`;
+                undo.setAttribute('aria-label', undo.title);
+                undo.onclick = () => context.undo(entry, undo, item);
+                undo.hidden = false;
+            }
+            body.append(time);
             item.append(icon,body);list.append(item);
         }
         workspaceActivityRenderedExpanded=workspaceActivityExpanded;
         if(toggle){toggle.hidden=rows.length<=3;toggle.textContent=workspaceActivityExpanded?'Show less':'Show all';toggle.setAttribute('aria-expanded',String(workspaceActivityExpanded));}
-        if(status)status.textContent=notice || (data.length?(workspaceActivityExpanded?'All project activity.':'Latest project messages, meetings, and task completions.'):'No recent activity yet.');
+        if (status) {
+            const summary = workspaceActivityExpanded ? 'All project activity.' : 'Latest project messages, meetings, and task completions.';
+            const target = undo.hidden ? '' : `Your last checkoff · ${names.get(latest.project_id) || 'Project'} — ${latest.item_name}`;
+            status.textContent = [notice, target].filter(Boolean).join(' ') || (data.length ? summary : 'No recent activity yet.');
+        }
     } catch(error) {
         if (request !== workspaceActivityRequest) return;
         workspaceActivityExpanded=workspaceActivityRenderedExpanded;
-        document.getElementById('recent-activity-undo')?.remove();
+        undo.hidden = true;
+        undo.onclick = null;
         if(status)status.textContent=(notice ? notice + ' ' : '') + 'Recent activity could not be loaded. Select Refresh to try again.';
         console.error(error);
     } finally {
         if (request === workspaceActivityRequest) {
             list.inert=false;
             refresh.disabled=false;
+            undo.disabled=false;
             if(toggle)toggle.disabled=false;
         }
     }

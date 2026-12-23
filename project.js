@@ -13,6 +13,8 @@ document.addEventListener('app:init', async () => {
     const clientId = urlParams.get('id');
 
     if (clientId) {
+        globalThis.projectColors?.load();
+        globalThis.projectColors?.paint(document.body, clientId);
         // Fetch client from Supabase
         const { data: client, error } = await supabaseClient
             .from('clients')

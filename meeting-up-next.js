@@ -52,6 +52,7 @@ function startMeetingReminders(user) {
         for (const event of due) {
             const acknowledged = !!state.acknowledged[meetingReminderKey(event)];
             const card = dashboardNode('article', undefined, 'meeting-reminder' + (acknowledged ? ' is-acknowledged' : ''));
+            globalThis.projectColors?.paint(card, event.project_id);
             const link = dashboardNode('a', event.title || 'Meeting', 'meeting-reminder-title');
             link.href = event.project_id ? `project.html?id=${encodeURIComponent(event.project_id)}` : event.lead_id ? `lead-details.html?id=${encodeURIComponent(event.lead_id)}` : 'calendar.html';
             const start = new Date(event.start_time);

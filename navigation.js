@@ -46,17 +46,20 @@
         toggle.setAttribute('aria-label', collapsed ? 'Show side menu' : 'Hide side menu');
         toggle.title = collapsed ? 'Show side menu' : 'Hide side menu';
     }
-    function setCollapsed(value) {
-        collapsed = value;
-        try { localStorage.setItem('crm-sidebar-collapsed', String(collapsed)); } catch (_) {}
-        render();
+    function rememberCollapsed(value) {
+        try { localStorage.setItem('crm-sidebar-collapsed', String(value)); } catch (_) {}
     }
-    toggle.addEventListener('click', () => setCollapsed(!collapsed));
+    toggle.addEventListener('click', () => {
+        document.body.classList.add('menu-interacted');
+        collapsed = !collapsed;
+        rememberCollapsed(collapsed);
+        render();
+    });
     menu.addEventListener('click', event => {
         const link = event.target.closest('a[href]');
         if (!link || !menu.contains(link) || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank' || link.hasAttribute('download')) return;
         // Save before navigation so the destination keeps the sidebar closed.
-        if (desktop.matches) setCollapsed(true);
+        if (desktop.matches) rememberCollapsed(true);
     }, true);
     render();
 })();

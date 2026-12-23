@@ -1,0 +1,227 @@
+/* Keep the hit area and label still while the surface responds. */
+:root {
+    --control-ease: cubic-bezier(.22, .72, .24, 1);
+    --control-shadow: 0 1px 2px #173b5010, inset 0 1px 0 #ffffff24;
+    --control-ring: 0 0 0 3px #24789e1a;
+}
+:is(.home-page, .crm-page) :where(button, .btn, summary, .assigned-check, .home-nav-pill a, .home-compose, #mobile-drawer a):not(.workflow-drag-handle) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+:is(.home-page, .crm-page) :is(button, .btn, summary, .home-nav-pill a, .home-compose, .home-account-link,
+    .meeting-shortcuts a, .settings-procedures a, .project-item, .up-next-item, .assigned-project a, #mobile-drawer a) {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
+                box-shadow 160ms var(--control-ease), opacity 150ms ease;
+}
+:is(.home-page, .crm-page) :is(button, .btn)[hidden] { display: none !important; }
+.crm-page .btn, .home-page :is(#up-next-refresh, #recent-activity-refresh, #recent-activity-toggle, #recent-activity-undo) {
+    font-weight: 600 !important;
+    line-height: 1.35;
+    letter-spacing: -.01em;
+    text-align: center;
+    border-radius: 11px;
+    box-shadow: var(--control-shadow) !important;
+}
+.crm-page .btn:not(.btn-icon) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.crm-page :is(.btn-primary, .btn-dark) {
+    box-shadow: inset 0 1px 0 #ffffff21, 0 2px 4px #102d401c !important;
+}
+:is(.home-page, .crm-page) :is(button, .btn):disabled { cursor: default; opacity: .6; }
+:is(.home-page, .crm-page) :is(button, .btn, summary, input[type=checkbox], .home-nav-pill a):focus-visible {
+    outline: 3px solid #147eab;
+    outline-offset: 2px;
+}
+.crm-page details > summary:focus-visible { outline-offset: -3px; }
+
+@media (hover:hover) and (pointer:fine) {
+    .crm-page :is(.btn-outline, .crm-header button, .workflow-tools button):enabled:hover,
+    .crm-page a.btn-outline:hover,
+    .home-page :is(#up-next-refresh, #recent-activity-refresh, #recent-activity-toggle, #recent-activity-undo):enabled:hover,
+    #desktop-menu-toggle:hover, .home-account-link:hover {
+        color: var(--ui-link) !important;
+        background-color: #f2f9fc !important;
+        border-color: #6397b0 !important;
+        box-shadow: 0 2px 5px #153b4f12 !important;
+    }
+    .crm-page :is(.btn-primary, .btn-dark):enabled:hover, .crm-page a.btn-primary:hover {
+        background-color: #2c5268 !important;
+        border-color: #2c5268 !important;
+        box-shadow: 0 3px 7px #132f4224 !important;
+    }
+    .crm-page details:not([open]) > summary:hover,
+    .assigned-project li:has(.assigned-check:hover) { background-color: #f1f8fc; }
+}
+:is(.home-page, .crm-page) :is(button:enabled, a.btn, .home-nav-pill a, .home-compose, .home-account-link, .meeting-shortcuts a):active {
+    box-shadow: inset 0 1px 4px #0c324524, inset 0 0 0 100px #0c32450c !important;
+    transition-duration: 60ms;
+}
+
+/* Native inputs retain keyboard, label, and screen reader behavior. */
+@media (forced-colors: none) {
+    :is(.assigned-check, .project-procedure-task, .replace-assignments, .visit-check) input[type=checkbox] {
+        appearance: none;
+        display: inline-grid;
+        place-items: center;
+        width: 21px;
+        height: 21px;
+        flex: none;
+        margin: 0;
+        background-color: #fff;
+        border: 1.5px solid #7898aa;
+        border-radius: 6px;
+        box-shadow: inset 0 1px 2px #1236480d;
+        cursor: pointer;
+    }
+    :is(.assigned-check, .project-procedure-task, .replace-assignments, .visit-check) input[type=checkbox]::before {
+        content: "";
+        width: 10px;
+        height: 5px;
+        border: solid white;
+        border-width: 0 0 2px 2px;
+        opacity: 0;
+        transform: translateY(-1px) rotate(-45deg) scale(.65);
+        transition: opacity 100ms ease, transform 160ms var(--control-ease);
+    }
+    :is(.assigned-check, .project-procedure-task, .replace-assignments, .visit-check) input[type=checkbox]:checked {
+        border-color: #196c90;
+        background-color: #196c90;
+        box-shadow: 0 1px 3px #12436224;
+    }
+    :is(.assigned-check, .project-procedure-task, .replace-assignments, .visit-check) input[type=checkbox]:checked::before {
+        opacity: 1;
+        transform: translateY(-1px) rotate(-45deg);
+    }
+    @media (hover:hover) {
+        .assigned-check:hover input:enabled, .crm-page :is(.project-procedure-task, .replace-assignments, .visit-check) input[type=checkbox]:enabled:hover {
+            border-color: #24789e;
+            box-shadow: var(--control-ring);
+        }
+    }
+    .home-page .assigned-check input[type=checkbox] { border-radius: 50%; }
+    .project-procedure-task .workflow-task-summary input[type=checkbox] { position: relative; }
+    .project-procedure-task .workflow-task-summary input[type=checkbox]::after {
+        content: "";
+        position: absolute;
+        inset: -12px;
+    }
+    .crm-page .sales-info-task > summary .sales-info-mark {
+        background: transparent;
+        border: 0;
+        font-size: 0;
+        box-shadow: none !important;
+    }
+    .sales-info-mark::before {
+        content: "";
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 1.5px solid #7495a7;
+        background: white;
+        font-size: 16px;
+        transition: box-shadow 150ms ease;
+    }
+    [data-status=in_progress] .sales-info-mark[aria-pressed=false]::before { content: "◐"; color: #206d92; }
+    .sales-info-mark[aria-pressed=true]::before { content: "✓"; color: white; background: #196c90; border-color: #196c90; }
+    .sales-info-mark:active::before { box-shadow: var(--control-ring); }
+}
+.crm-page .sales-info-task[data-status] { border-width: 1px; }
+.crm-page .sales-info-message, .page-project #project-task-message {
+    display: block !important;
+    min-height: 1.45em;
+    line-height: 1.45;
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--ui-muted);
+}
+.home-page .assigned-project li { transition: background-color 140ms ease; }
+.assigned-save-status[data-saving=true] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.home-page #recent-activity-toggle { min-width: 108px; }
+.page-project [data-expand-panel] { min-width: min(100%, 176px); }
+
+/* Consistent disclosure indicators, including nested Notes and Assignment panels. */
+.crm-page :is(.workflow-task-block, .task-tool, .sales-info-task, .project-detail-drawer, .workflow-template, .project-task-details) > summary {
+    list-style: none;
+    position: relative;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding-right: 40px;
+}
+.crm-page .project-procedure-task .workflow-task-summary { padding-right: 40px; }
+.crm-page .project-procedure-task .task-assignee { display: inline-block; width: 100%; }
+.crm-page :is(.workflow-task-block, .task-tool, .sales-info-task, .project-detail-drawer, .workflow-template, .project-task-details) > summary::-webkit-details-marker { display: none; }
+.crm-page .workflow-task-arrow { display: none; }
+.crm-page :is(.workflow-task-block, .task-tool, .sales-info-task, .project-detail-drawer, .workflow-template, .project-task-details) > summary::after {
+    content: "";
+    position: absolute;
+    right: 17px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    margin-top: -5px;
+    border: solid #507588;
+    border-width: 0 1.75px 1.75px 0;
+    transform: rotate(45deg);
+    transition: transform 200ms var(--control-ease);
+}
+.crm-page details[open] > summary::after { transform: translateY(3px) rotate(225deg); }
+.crm-page :is(.workflow-task-block, .task-tool)[open] > summary {
+    border-bottom: none;
+    box-shadow: inset 0 -1px var(--ui-border);
+}
+@media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+        .crm-page details::details-content {
+            interpolate-size: allow-keywords;
+            block-size: 0;
+            overflow: clip;
+            opacity: 0;
+            transition: block-size 210ms var(--control-ease), opacity 150ms ease, content-visibility 210ms allow-discrete;
+        }
+        .crm-page details[open]::details-content { block-size: auto; opacity: 1; }
+    }
+}
+
+/* Enable sidebar motion only after an explicit toggle, never on page load. */
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+    .menu-interacted .home-floating-nav {
+        transition: transform 230ms var(--control-ease), visibility 230ms;
+    }
+    .menu-interacted :is(.home-dashboard, .dashboard-container) {
+        transition: margin-left 230ms var(--control-ease), width 230ms var(--control-ease);
+    }
+    .menu-interacted :is(.home-brand-header, .crm-header) {
+        transition: padding-left 230ms var(--control-ease);
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    #mobile-drawer {
+        transform: translateX(-100%);
+        transition: transform 220ms var(--control-ease), display 220ms allow-discrete, overlay 220ms allow-discrete;
+    }
+    #mobile-drawer[open] { transform: translateX(0); }
+    #mobile-drawer::backdrop {
+        opacity: 0;
+        transition: opacity 200ms ease, display 220ms allow-discrete, overlay 220ms allow-discrete;
+    }
+    #mobile-drawer[open]::backdrop { opacity: 1; }
+    @starting-style {
+        #mobile-drawer[open] { transform: translateX(-100%); }
+        #mobile-drawer[open]::backdrop { opacity: 0; }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html, body, body *, body *::before, body *::after, #mobile-drawer::backdrop {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+    }
+}

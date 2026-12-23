@@ -9,6 +9,7 @@ document.addEventListener('app:init', async () => {
 
 
 
+    const colorsReady = globalThis.projectColors?.load();
     // Initialize FullCalendar
     var calendarEl = document.getElementById('calendar');
     const isMobile = window.innerWidth < 768;
@@ -40,12 +41,14 @@ document.addEventListener('app:init', async () => {
 
                 if (error) throw error;
                 
+                await colorsReady;
                 const events = data.map(evt => ({
                     id: evt.id,
-                    title: evt.title,
+                    title: [projectColors.badge(evt.project_id), evt.title].filter(Boolean).join(' · '),
                     start: evt.start_time,
                     end: meetingEndTime(evt).toISOString(),
-                    color: '#7450a0',
+                    color: projectColors.color(evt.project_id),
+                    textColor: '#fff',
                     url: `meeting.html?id=${encodeURIComponent(evt.id)}`
                 }));
                 

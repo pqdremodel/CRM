@@ -61,7 +61,7 @@ function taskView(save, onSaved) {
         vm.runInContext(fs.readFileSync(file, 'utf8'), page);
     }
     const queue = page.startPersonalUpNext({id:'me', email:'alex@pqdremodels.com'}, onSaved);
-    return {queue, container, refresh, calls};
+    return {queue, container, refresh, calls, page};
 }
 test('Assigned to you groups by project ID with ordered links and refreshes the task counts', () => {
     const {queue, container} = taskView();
@@ -122,6 +122,7 @@ test('dashboard checks only the selected task, keeps hidden steps and saves the 
     call.checked = true;
     const saving = call.listeners.change();
     assert.ok(refresh.disabled && visit.disabled);
+    assert.equal(container.querySelectorAll('p')[0].attributes['data-saving'], 'true');
     assert.equal(job.sales_steps[1].tasks[1].completed, undefined);
     await saving;
     assert.equal(calls[0].table, 'clients');
@@ -161,6 +162,7 @@ test('dashboard restores failed checks and can retry without reverting other che
         assert.equal(box.checked, false);
         assert.equal(box.disabled, false);
         assert.equal(refresh.disabled, false);
+        assert.equal(container.querySelectorAll('p')[0].attributes['data-saving'], 'false');
         assert.match(container.querySelectorAll('p')[0].textContent, expected);
         assert.equal(job.completion_steps[0].tasks[0].completed, false);
     }
@@ -237,4 +239,38 @@ test('project, step and task exceptions apply in order and can be removed or rep
     assert.deepEqual(queue('alex'), ['a','b']);
     assert.equal(other.project_steps[0].tasks[0].assigned_to,'sam');
     assert.equal(other.phase_assignments, undefined);
+});
+
+test('a cancelled animation never rolls back a saved checkoff, and reduced motion skips it', async () => {
+    for (const reduced of [false, true]) {
+        const job = {id:'job', checklist_revision:1, project_steps:[{tasks:[{id:'task',title:'Call'}]}]};
+        let saved = 0, animations = 0;
+        const {queue, container, refresh, page} = taskView(
+            call => ({data:{...call.changes, checklist_revision:2}}), () => saved++
+        );
+        page.window.matchMedia = () => ({matches:!reduced});
+        page.document.removeEventListener = () => {};
+        queue.setProjects([job]);
+        container.children[0].animate = () => {
+            animations++;
+            return {finished:Promise.reject(new Error('Animation cancelled'))};
+        };
+        const box = container.querySelectorAll('input')[0];
+        box.checked = true;
+        await box.listeners.change();
+        assert.equal(animations, reduced ? 0 : 1);
+        assert.equal(saved, 1);
+        assert.equal(job.project_steps[0].tasks[0].completed, true);
+        assert.equal(container.children[0].className, 'up-next-empty');
+        assert.equal(refresh.disabled, false);
+    }
+});
+
+test('unread cards keep projects separate for the same sender, including general messages', () => {
+    const messages = ['A', 'B', null, 'A'].map((project_id,i) => ({
+        id:i, sender_id:'alex', receiver_id:'me', is_read:false, created_at:String(i), project_id
+    }));
+    const groups = context.unreadConversations(messages,'me');
+    assert.deepEqual(Array.from(groups, group => [group.latest.project_id,group.latest.id,group.count]),
+        [['A',3,2],[null,2,1],['B',1,1]]);
 });

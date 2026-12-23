@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
     <title>Project Details - PQD Remodels</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=11">
+    <link rel="stylesheet" href="style.css?v=controls-1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -28,26 +28,38 @@
             }, false);
         }
     </script>
-    <link rel="stylesheet" href="home.css?v=5">
+    <link rel="stylesheet" href="home.css?v=controls-1">
     <link rel="stylesheet" href="app-theme.css?v=3">
     <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="project-defaults.css?v=20261111-previous-step-1">
     <link rel="stylesheet" href="project-history.css?v=3">
-    <link rel="stylesheet" href="ui-consistency.css?v=3">
-    <link rel="stylesheet" href="personal-up-next.css?v=assignments-1">
+    <link rel="stylesheet" href="ui-consistency.css?v=banner-1">
+    <link rel="stylesheet" href="personal-up-next.css?v=project-colors-1">
     <link rel="stylesheet" href="history-links.css?v=1">
-    <link rel="stylesheet" href="project-dashboard.css?v=8">
-<link rel="stylesheet" href="activity-colors.css?v=1">
-<link rel="stylesheet" href="consultation-stage.css?v=1">
+    <link rel="stylesheet" href="project-dashboard.css?v=project-colors-1">
+
+<link rel="stylesheet" href="consultation-stage.css?v=project-colors-1">
 <link rel="stylesheet" href="job-handoff.css?v=1">
+    <link rel="stylesheet" href="controls.css?v=1">
+    <link rel="stylesheet" href="activity-colors.css?v=project-colors-2">
 </head>
 <body class="crm-page page-project">
     <div class="dashboard-container">
         
         <!-- Mobile Header -->
         <header class="mobile-header crm-header">
-            <div class="crm-header-brand"><a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a><h1>Job details</h1></div>
-            <div class="crm-header-actions"><button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button><button type="button" id="mobile-menu-btn" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-drawer" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
+            <div class="crm-header-actions">
+                <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                <button type="button" id="mobile-menu-btn" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-drawer" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                <button type="button" title="Go back" id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+            </div>
+            <div class="crm-header-brand">
+                <a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a>
+                <div class="crm-banner-copy">
+                    <h1>Job details</h1>
+                    <p>Project details, tasks, and activity.</p>
+                </div>
+            </div>
         </header>
     
         <dialog id="mobile-drawer" aria-label="Main menu">
@@ -131,24 +143,24 @@
     <!-- Auth Check & Core Scripts -->
     <script src="project-template.js?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="project-colors.js?v=2"></script>
     <script src="supabase.js?v=20261111-fast-1"></script>
     <script src="project-progress.js?v=task-save-1"></script>
     <script src="task-assignment.js?v=phases-3"></script>
-    <link rel="stylesheet" href="sales-information.css?v=6"><script src="sales-information.js?v=phases-3"></script>
-<script src="project-checklist.js?v=task-save-1"></script>
-    <script src="project.js?v=phases-3"></script>
-    <script src="consultation-stage.js?v=phases-3"></script>
+    <link rel="stylesheet" href="sales-information.css?v=6"><script src="sales-information.js?v=controls-1"></script>
+<script src="project-checklist.js?v=controls-1"></script>
+    <script src="project.js?v=project-colors-1"></script>
+    <script src="consultation-stage.js?v=project-colors-2"></script>
 
     <script src="history-links.js?v=3"></script>
     <script src="project-meetings.js?v=1"></script>
     <script src="project-files.js?v=3"></script>
-    <script src="project-panels.js?v=1"></script>
+    <script src="project-panels.js?v=controls-1"></script>
     <script src="project-history.js?v=6"></script>
     <script src="push.js"></script>
 <script>document.dispatchEvent(new Event('app:init'));</script>
 
     <!-- Floating navigation -->
-    <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
     <nav id="main-navigation" class="home-floating-nav" aria-label="Main navigation">
         <a href="messages.html" class="home-compose new-chat-btn" aria-label="New Chat" title="New Chat" onclick="event.preventDefault(); window.Turbo ? window.Turbo.visit('messages.html') : window.location.href='messages.html'"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i></a>
         <div class="home-nav-pill">
@@ -230,7 +242,7 @@
         });
     </script>
 
-    <script src="navigation.js?v=drawer-1"></script>
+    <script src="navigation.js?v=controls-1"></script>
 </body>
 
 </html>

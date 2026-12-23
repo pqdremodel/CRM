@@ -11,9 +11,15 @@ document.addEventListener('app:init', async () => {
 
     const projectChoice = document.getElementById('message-project');
     const projectStatus = document.getElementById('message-project-status');
-    supabaseClient.from('clients').select('id,project_name').order('project_name', { ascending: true }).then(({ data, error }) => {
-        if (error) { projectStatus.textContent = 'Projects unavailable; messages will be general.'; return; }
-        data.forEach(project => projectChoice.append(new Option(project.project_name, project.id)));
+    const highlightSelection = () => projectColors.paint(projectChoice, projectChoice.value);
+    projectChoice.addEventListener('change', highlightSelection);
+    projectColors.load().then(data => {
+        if (!data) { projectStatus.textContent = 'Projects unavailable. Messages will be general.'; return; }
+        const title = project => project.project_name || project.name || 'Untitled project';
+        data.sort((a,b) => title(a).localeCompare(title(b)));
+        data.forEach(project => projectChoice.append(new Option(title(project), project.id)));
+        if (activeUser?.isDemo) projectChoice.value = activeUser.id;
+        highlightSelection();
         projectStatus.textContent = 'Optional · adds messages and attachments to project history';
     });
 
@@ -42,6 +48,7 @@ document.addEventListener('app:init', async () => {
     function renderDemoContacts() {
         for (const demo of demoConversations) {
             const item=document.createElement('button'); item.type='button'; item.className='contact-item demo-contact';
+            projectColors.paint(item, demo.id);
             const info=document.createElement('div'); info.className='contact-info';
             const name=document.createElement('h4'); name.textContent=demo.name;
             const project=document.createElement('p'); project.textContent=demo.project;
@@ -57,12 +64,13 @@ document.addEventListener('app:init', async () => {
                 document.getElementById('active-chat-name').textContent=demo.name;
                 document.getElementById('active-chat-avatar').src='assets/pqd-logo.png';
                 document.getElementById('active-chat-status').textContent=demo.project+' · Demo conversation';
-                setDemoComposer(true); projectChoice.value=demo.id; chatHistory.replaceChildren();
+                setDemoComposer(true); projectChoice.value=demo.id; highlightSelection(); chatHistory.replaceChildren();
                 const notice=document.createElement('p'); notice.className='message-link-notice'; notice.textContent='Sample conversation · preview only'; chatHistory.append(notice);
                 const opening=document.createElement('div'); opening.className='message-row sent';
                 const bubble=document.createElement('div'); bubble.className='message-bubble'; bubble.textContent='Hi! Here is the latest update for '+demo.project.replace('DEMO — ','')+'. Please let us know if you have any questions or changes.';
+                projectColors.paint(opening, demo.id);
                 opening.append(bubble);chatHistory.append(opening);
-                for(const event of demo.messages) appendMessageToUI({id:'demo-'+event.id,sender_id:'demo',content:event.detail.replace(/^\[DEMO\]\s*/,''),created_at:event.created_at});
+                for(const event of demo.messages) appendMessageToUI({id:'demo-'+event.id,sender_id:'demo',project_id:demo.id,content:event.detail.replace(/^\[DEMO\]\s*/,''),created_at:event.created_at});
             });
             if (!requestedChatOpened && requestedDemo===demo.id) {requestedChatOpened=true;item.click();}
         }
@@ -140,6 +148,7 @@ document.addEventListener('app:init', async () => {
         const profilesWithUnread = profiles.map(p => ({
             ...p,
             unreadCount: unreadCounts[p.id] || 0,
+            lastProjectId: lastMessages[p.id]?.project_id,
             lastMessageText: lastMessages[p.id] ? lastMessages[p.id].content : 'Say hello...',
             lastMessageTime: lastMessages[p.id] ? formatTime(lastMessages[p.id].created_at) : '',
             lastMessageRawTime: lastMessages[p.id] ? new Date(lastMessages[p.id].created_at).getTime() : 0
@@ -160,6 +169,7 @@ document.addEventListener('app:init', async () => {
         users.forEach((user) => {
             const item = document.createElement('div');
             item.className = 'contact-item';
+            projectColors.paint(item, user.lastProjectId);
 
             // Assume offline by default since we haven't built presence yet
             const isOnline = false;
@@ -213,6 +223,10 @@ document.addEventListener('app:init', async () => {
     }
 
     async function setActiveChat(user, displayName, isOnline) {
+        if (activeUser?.isDemo) {
+            projectChoice.value = '';
+            highlightSelection();
+        }
         activeUser = user;
         setDemoComposer(false);
         document.getElementById('active-chat-name').textContent = displayName;
@@ -282,6 +296,7 @@ document.addEventListener('app:init', async () => {
         const row = document.createElement('div');
         row.className = `message-row ${isSent ? 'sent' : 'received'}`;
         row.dataset.messageId = String(msg.id);
+        projectColors.paint(row, msg.project_id);
 
         const timeStr = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -341,6 +356,12 @@ document.addEventListener('app:init', async () => {
             `;
         }
         row.querySelector('.message-bubble p').textContent = msg.content || '';
+        if (msg.project_id) {
+            const label = document.createElement('strong');
+            label.className = 'message-project-label';
+            projectColors.label(label, msg.project_id);
+            row.querySelector('.message-bubble').prepend(label);
+        }
         chatHistory.appendChild(row);
         chatHistory.scrollTop = chatHistory.scrollHeight;
     }

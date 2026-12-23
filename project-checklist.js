@@ -162,8 +162,15 @@ window.loadProjectChecklist = function(client) {
                     if(await persist(next)) noteDrafts.delete(task.id);
                 });
                 noteLabel.append(noteInput); notesBody.append(noteLabel,saveNote); notes.append(notesToggle,notesBody); card.append(notes);
-                checkbox.addEventListener('change', () => {
-                    persist(checklistWithCompletion(steps, phase, i, j, checkbox.checked));
+                checkbox.addEventListener('change', async () => {
+                    const focused = document.activeElement === checkbox;
+                    await persist(checklistWithCompletion(steps, phase, i, j, checkbox.checked));
+                    if (focused && document.activeElement === document.body) {
+                        const replacement = list.querySelectorAll('.workflow-task-summary input[type=checkbox]')[j];
+                        if (replacement?.getAttribute('aria-label') === checkbox.getAttribute('aria-label')) {
+                            replacement.focus({preventScroll: true});
+                        }
+                    }
                 });
                 if(completionMode && !preview) {
                     const skip=document.createElement('button');skip.type='button';skip.className='btn btn-outline';

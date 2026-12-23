@@ -100,15 +100,19 @@ test('only the latest personal completion has an Undo action, including when Sho
     const {context,elements} = setup([other,other,other,entry,{...entry,id:'old',task_id:'other'}]);
     let clicked;
     await context.loadWorkspaceActivity({userId:'me',projects:[sample()],undo:row=>clicked=row});
-    const items = elements['recent-activity-list'];
-    function buttons(node) {
-        if (node.id === 'recent-activity-undo') return [node];
-        return (node.children || []).flatMap(buttons);
-    }
-    assert.equal(buttons(items).length,0);
+    const undo = elements['recent-activity-undo'];
+    assert.equal(undo.hidden,true);
+    assert.equal(undo.onclick,null);
     elements['recent-activity-toggle'].onclick();
     await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(buttons(items).length,1);
-    buttons(items)[0].onclick();
+    assert.equal(undo.hidden,false);
+    assert.equal(undo.disabled,false);
+    assert.match(undo.title,/Undo completion of Inspect/);
+    assert.match(elements['recent-activity-status'].textContent,/Inspect/);
+    undo.onclick();
     assert.equal(clicked.id,'checkoff');
+    elements['recent-activity-toggle'].onclick();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(undo.hidden,true);
+    assert.equal(undo.onclick,null);
 });

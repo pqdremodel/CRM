@@ -45,7 +45,6 @@ document.addEventListener('app:init', async () => {
     document.title = title + ' - PQD Remodels';
     document.getElementById('procedure-page-title').textContent = title;
     if (!projectMode) {
-        document.getElementById('procedure-heading').textContent = 'Steps and tasks';
         document.getElementById('procedure-description').textContent = procedure.description +
             ' Default assignee · ' + assignmentLabel(defaultAssignment(procedurePhases.find(item => item.name === procedure.name)));
         status(`Loading ${title}…`);
@@ -405,6 +404,10 @@ document.addEventListener('app:init', async () => {
     try {
         const user = await requireAuth();
         if (!user) return;
+        if (projectMode) {
+            globalThis.projectColors?.load();
+            globalThis.projectColors?.paint(document.body, projectId);
+        }
         document.getElementById('profile-email').textContent = user.getDisplayName();
         document.getElementById('profile-avatar').src = user.getAvatarUrl();
         const { data, error } = await (projectMode
@@ -414,8 +417,9 @@ document.addEventListener('app:init', async () => {
         if (projectMode) {
             if (!Array.isArray(data[projectField])) throw new Error('This project has no procedure yet. Apply a procedure from its project page first.');
             steps = data[projectField]; projectRevision = data.checklist_revision; editing = true;
-            document.getElementById('procedure-heading').textContent = data.project_name || data.name || 'Job checklist';
-            document.getElementById('procedure-description').textContent = 'Adjust the steps and tasks for this job only. The default procedure and other projects stay unchanged.';
+            const jobName = data.project_name || data.name || 'this job';
+            document.getElementById('procedure-description').textContent =
+                `Changes apply only to ${jobName}. The default procedure and other projects stay unchanged.`;
             const back = document.getElementById('procedure-back');
             back.href = `project.html?id=${encodeURIComponent(projectId)}`; back.hidden = false;
         } else {

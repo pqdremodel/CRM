@@ -39,12 +39,65 @@
 .crm-header-brand{display:flex;align-items:center;gap:24px;min-width:0}
 .crm-page .crm-header .logo{position:static;transform:none;flex-shrink:0;margin:0}
 .crm-header-brand h1{font-size:22px;font-weight:600;letter-spacing:-.4px;color:var(--ui-ink);border-left:1px solid #ccd7dd;padding-left:24px;margin:0;line-height:1.3}
-.crm-header-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.crm-header-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+.crm-header-brand .crm-banner-copy {
+    min-width: 0;
+    padding-left: 24px;
+    border-left: 1px solid #ccd7dd;
+    overflow-wrap: anywhere;
+}
+.crm-header-brand .crm-banner-copy h1 { padding: 0; border: 0; margin: 0; }
+.crm-banner-copy :is(p, time) {
+    display: block;
+    margin: 4px 0 0;
+    color: #506675;
+    font-size: 14px;
+    line-height: 1.45;
+}
+.crm-banner-copy p:empty { display: none; }
+.home-page .home-overview { padding-block: 20px; }
+.home-page .home-brand-header { margin: 0; gap: 12px; }
+.home-page .home-brand-logo { width: 140px; }
+.home-brand-header .home-heading-actions { margin-left: auto; }
+.crm-page .crm-header .crm-header-actions button { width: 42px; height: 42px; }
+@media (min-width: 901px) {
+    .crm-header-actions { position: fixed; top: 18px; left: 18px; z-index: 1001; }
+    .crm-header-actions #desktop-menu-toggle { position: static; }
+    .home-page.desktop-menu-collapsed .home-brand-header {
+        padding-left: clamp(0px, 80px - (100vw - 976px) / 2, 48px);
+    }
+    /* Leave both controls clear when the desktop menu scrolls. */
+    .crm-page .home-floating-nav { border-top: 118px solid white; padding-top: 10px; }
+}
+@media (max-width: 900px) {
+    .crm-header-actions #desktop-menu-toggle { display: none !important; }
+    .crm-page .mobile-header { justify-content: flex-start; gap: 16px; }
+    .home-page .home-brand-header { flex-wrap: wrap; }
+    .home-brand-header .home-account-link { margin-left: auto; }
+    .home-brand-header .home-heading-actions { order: 1; width: 100%; margin: 0; }
+}
+@media (max-width: 600px) {
+    .crm-page .mobile-header .crm-header-brand {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 4px 12px;
+    }
+    .crm-page .mobile-header .crm-banner-copy { display: contents; }
+    .crm-page .mobile-header .crm-banner-copy h1 { padding-left: 12px; border-left: 1px solid #ccd7dd; }
+    .crm-banner-copy :is(p, time) { grid-column: 1 / -1; font-size: 12px; margin-top: 0; }
+    .home-page .crm-banner-copy { padding-left: 10px; }
+    .home-brand-header .home-heading-actions > a { flex: 1; justify-content: center; }
+    .home-page .home-brand-header { gap: 10px; }
+    .home-brand-header .crm-header-brand { flex: 1; }
+}
 .crm-page .crm-header .crm-brand-logo{width:140px;height:auto}
-.home-page .home-brand-caption{display:block;font-size:22px;letter-spacing:-.4px;font-weight:600;color:var(--ui-ink)}
 .crm-page.page-messages .main-content.chat-layout{height:calc(100dvh - 124px)}
 @media(min-width:901px){.crm-page .crm-header #mobile-menu-btn{display:none!important}.crm-page.desktop-menu-collapsed .crm-header{padding-left:max(80px,calc((100% - 976px)/2))}}
-@media(max-width:600px){.crm-page .crm-header{min-height:90px;padding:16px;gap:12px}.crm-header-brand{gap:12px}.crm-page .crm-header .crm-brand-logo{width:90px}.crm-header-brand h1{font-size:16px;padding-left:12px;overflow-wrap:anywhere}.crm-header-actions{gap:6px}.crm-page .crm-header button{width:32px;height:36px;font-size:14px!important}.home-page .home-brand-caption{font-size:18px;padding-left:16px}.crm-page.page-messages .main-content.chat-layout{height:auto}}
+@media (max-width: 600px) {
+    .crm-header-brand h1 { font-size: 18px; padding-left: 12px; overflow-wrap: anywhere; }
+    .crm-header-actions { gap: 6px; }
+    .crm-page.page-messages .main-content.chat-layout { height: auto; }
+}
 
 /* Keep the same actions in the same positions across phone screens. */
 @media (max-width: 900px) {
@@ -115,7 +168,6 @@
 @media (max-width: 600px) {
     .home-page .home-overview { padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 16px; }
     .home-brand-header h1, .crm-header-brand { gap: 10px; }
-    .home-page .home-brand-caption, .crm-header-brand h1 { padding-left: 10px; }
     .home-page .home-brand-logo, .crm-page .crm-header .crm-brand-logo { width: 84px; }
     .home-page .home-account-link, .crm-page .crm-header button { width: 40px; height: 40px; justify-content: center; }
     .crm-page .crm-header { padding: 12px 16px; gap: 8px; min-height: 76px; }
@@ -133,10 +185,6 @@
 }
 
 @media (max-width: 430px) {
-    /* Give longer procedure headings a full line below the brand and controls. */
-    .crm-page .crm-header:has(#procedure-page-title) { display: grid !important; grid-template-columns: 1fr auto; }
-    .crm-header-brand:has(#procedure-page-title) { display: contents; }
-    .crm-header-brand #procedure-page-title { grid-area: 2 / 1 / 3 / -1; border: 0; padding: 0; font-size: 18px; }
     .crm-page.page-messages .chat-header { padding-inline: 8px; }
     .page-messages #mobile-back-btn { margin-right: 6px !important; }
     .page-messages .chat-header-user { gap: 6px; }
@@ -193,7 +241,7 @@
     .crm-page .crm-header { min-height: 64px; padding: 8px 16px; }
     .home-page .home-brand-logo, .crm-page .crm-header .crm-brand-logo { width: 80px; }
     .home-page .home-overview { padding: 8px 16px 14px; }
-    .home-page .home-brand-header { margin-bottom: 10px; }
+
     .home-page .home-activity { padding-top: 12px; }
     .crm-page.page-messages .chat-header, .crm-page.page-messages .chat-input-area { padding: 6px 12px; }
     .crm-page.page-messages .message-project-context { display: flex; flex-wrap: nowrap; padding-block: 5px; }
@@ -201,10 +249,11 @@
     .page-messages .message-project-context span { max-width: 42%; }
 }
 @media (min-width: 769px) and (max-width: 900px) and (max-height: 480px) {
+    .crm-page.page-messages .dashboard-container { height: 100dvh; }
     .crm-page.page-messages .main-content.chat-layout {
         grid-template-columns: minmax(210px, 34%) minmax(0, 1fr);
+        flex: 1;
         min-height: 0;
-        height: calc(100dvh - 64px);
         padding: 8px !important;
         gap: 8px;
     }
