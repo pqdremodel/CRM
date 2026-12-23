@@ -23,17 +23,6 @@ document.addEventListener('app:init', async () => {
         projectStatus.textContent = 'Optional · adds messages and attachments to project history';
     });
 
-    // Mobile Chat Back Button
-    const mobileBackBtn = document.getElementById('mobile-back-btn');
-    if (mobileBackBtn) {
-        mobileBackBtn.addEventListener('click', () => {
-            document.querySelector('.chat-layout').classList.remove('chat-active');
-            document.body.classList.remove('mobile-chat-active');
-            // Unselect active user visually
-            document.querySelectorAll('.contact-item').forEach(el => el.classList.remove('active'));
-        });
-    }
-
     const contactList = document.getElementById('contact-list');
     const chatHistory = document.getElementById('chat-history');
     let activeUser = null;
@@ -42,12 +31,139 @@ document.addEventListener('app:init', async () => {
     let requestedUser = messageParams.get('user');
     let messageTargetFound = false;
     const requestedDemo = messageParams.get('demo');
+    const mobile = matchMedia('(max-width: 768px)');
+    const mobileBackBtn = document.getElementById('mobile-back-btn');
+    const messageInput = document.getElementById('message-input');
+    const emptyChat = chatHistory.firstElementChild.cloneNode(true);
+    const drafts = new Map();
+    let restoring = false;
+    let inboxY = 0;
+    let inboxContact;
+    let threadVersion = 0;
+
+    function rememberDraft() {
+        if (activeUser && !activeUser.isDemo) {
+            drafts.set(activeUser.id, {text:messageInput.value, project:projectChoice.value});
+        }
+    }
+    function openThread(item, type, id) {
+        rememberDraft();
+        threadVersion++;
+        resetReceipts();
+        const draft = type === 'user' && drafts.get(id);
+        messageInput.value = draft?.text || '';
+        messageInput.style.height = 'auto';
+        projectChoice.value = draft?.project || '';
+        highlightSelection();
+        if (mobile.matches && !activeUser) {
+            inboxY = window.scrollY;
+            window.crmNavigation?.save();
+            if (!restoring) history.pushState({thread:type, id}, '', 'messages.html?' + type + '=' + encodeURIComponent(id));
+        }
+        inboxContact = item;
+        for (const contact of contactList.children) contact.classList.toggle('active',contact === item);
+        document.querySelector('.chat-layout').classList.add('chat-active');
+        document.body.classList.add('mobile-chat-active');
+        window.crmNavigation?.focus('thread', mobile.matches);
+        if (mobile.matches) {
+            window.scrollTo({top:0,behavior:'instant'});
+            mobileBackBtn.focus({preventScroll:true});
+        }
+    }
+    function showInbox() {
+        rememberDraft();
+        threadVersion++;
+        resetReceipts();
+        activeUser = null;
+        messageInput.value = '';
+        projectChoice.value = '';
+        highlightSelection();
+        setDemoComposer(false);
+        document.querySelector('.chat-layout').classList.remove('chat-active');
+        document.body.classList.remove('mobile-chat-active');
+        window.crmNavigation?.focus('thread',false);
+        chatHistory.replaceChildren(emptyChat.cloneNode(true));
+        document.getElementById('active-chat-name').textContent = 'Select a conversation';
+        document.getElementById('active-chat-status').textContent = '';
+        document.getElementById('active-chat-avatar').removeAttribute('src');
+        const currentContact = contactList.querySelector('.active');
+        currentContact?.classList.remove('active');
+        (currentContact || inboxContact)?.focus({preventScroll:true});
+        window.scrollTo({top:inboxY,behavior:'instant'});
+    }
+    mobileBackBtn.addEventListener('click', () => {
+        if (history.state?.thread) history.back();
+        else {
+            history.replaceState(null,'','messages.html');
+            showInbox();
+        }
+    });
+    function restoreThread(item) {
+        restoring = true;
+        try { item.click(); } finally { restoring = false; }
+    }
+    window.addEventListener('popstate', event => {
+        const state = event.state;
+        const contact = state?.thread && [...contactList.children].find(item =>
+            item.dataset.thread === state.thread && item.dataset.id === state.id);
+        if (contact) restoreThread(contact);
+        else showInbox();
+    });
+
+    // Only acknowledge rendered rows inside a visible conversation. A failed
+    // write leaves the count intact for the next visibility change or visit.
+    const visible = new Set();
+    const pending = new Set();
+    let receiptFrame;
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+            const row = entry.target;
+            if (entry.isIntersecting && entry.intersectionRect.height > 0 && chatHistory.contains(row)) visible.add(row);
+            else visible.delete(row);
+        }
+        scheduleReceipts();
+    }); // The viewport also clips rows outside the chat scroll area.
+    function resetReceipts() {
+        observer.disconnect();
+        visible.clear();
+    }
+    function scheduleReceipts() {
+        cancelAnimationFrame(receiptFrame);
+        if (!document.hidden && visible.size) receiptFrame = requestAnimationFrame(acknowledge);
+    }
+    document.addEventListener('visibilitychange',scheduleReceipts);
+    async function acknowledge() {
+        if (!activeUser || activeUser.isDemo || document.hidden || !chatHistory.clientHeight) return;
+        const sender = activeUser.id;
+        const rows = [...visible].filter(row => !pending.has(row) && chatHistory.contains(row));
+        if (!rows.length) return;
+        rows.forEach(row => pending.add(row));
+        try {
+            const {error, data} = await supabaseClient.from('messages').update({is_read:true})
+                .eq('receiver_id',currentUser.id).eq('sender_id',sender).eq('is_read',false)
+                .in('id',rows.map(row => row.dataset.messageId)).select('id');
+            if (error) throw error;
+            rows.forEach(row => { observer.unobserve(row); visible.delete(row); });
+            const contact = [...contactList.children].find(item => item.dataset.thread === 'user' && item.dataset.id === sender);
+            const badge = contact?.querySelector('.unread-badge');
+            if (badge && data) {
+                const remaining = Number(badge.textContent) - data.length;
+                if (remaining > 0) badge.textContent = remaining;
+                else badge.remove();
+            }
+            window.updateGlobalUnreadCount?.(currentUser.id);
+        } catch (error) { console.warn('Message receipts unavailable',error); }
+        finally { rows.forEach(row => pending.delete(row)); }
+    }
+
     let demoConversations = [];
     try { demoConversations = await loadDemoConversations(); }
     catch (error) { console.error('Demo conversations unavailable:', error); }
     function renderDemoContacts() {
         for (const demo of demoConversations) {
             const item=document.createElement('button'); item.type='button'; item.className='contact-item demo-contact';
+            item.dataset.thread = 'demo'; item.dataset.id = demo.id;
+            if (activeUser?.isDemo && activeUser.id === demo.id) item.classList.add('active');
             projectColors.paint(item, demo.id);
             const info=document.createElement('div'); info.className='contact-info';
             const name=document.createElement('h4'); name.textContent=demo.name;
@@ -57,10 +173,9 @@ document.addEventListener('app:init', async () => {
             const unread=unreadDemoMessages(demo,currentUser.id);
             if(unread.length) { const badge=document.createElement('span'); badge.className='unread-badge'; badge.textContent=unread.length; item.append(badge); }
             item.addEventListener('click',()=>{
+                openThread(item,'demo',demo.id);
                 activeUser={id:demo.id,isDemo:true};
                 markDemoRead(demo,currentUser.id); item.querySelector('.unread-badge')?.remove();
-                document.querySelectorAll('.contact-item').forEach(el=>el.classList.remove('active')); item.classList.add('active');
-                document.querySelector('.chat-layout').classList.add('chat-active'); document.body.classList.add('mobile-chat-active');
                 document.getElementById('active-chat-name').textContent=demo.name;
                 document.getElementById('active-chat-avatar').src='assets/pqd-logo.png';
                 document.getElementById('active-chat-status').textContent=demo.project+' · Demo conversation';
@@ -72,7 +187,7 @@ document.addEventListener('app:init', async () => {
                 opening.append(bubble);chatHistory.append(opening);
                 for(const event of demo.messages) appendMessageToUI({id:'demo-'+event.id,sender_id:'demo',project_id:demo.id,content:event.detail.replace(/^\[DEMO\]\s*/,''),created_at:event.created_at});
             });
-            if (!requestedChatOpened && requestedDemo===demo.id) {requestedChatOpened=true;item.click();}
+            if (!requestedChatOpened && requestedDemo===demo.id) {requestedChatOpened=true;restoreThread(item);}
         }
     }
     function setDemoComposer(isDemo) {
@@ -158,6 +273,7 @@ document.addEventListener('app:init', async () => {
     }
 
     function renderContacts(users) {
+        const scroll = contactList.scrollTop;
         contactList.innerHTML = '';
 
         if (users.length === 0 && demoConversations.length === 0) {
@@ -167,8 +283,11 @@ document.addEventListener('app:init', async () => {
 
         renderDemoContacts();
         users.forEach((user) => {
-            const item = document.createElement('div');
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.dataset.thread = 'user'; item.dataset.id = user.id;
             item.className = 'contact-item';
+            if (activeUser?.id === user.id && !activeUser.isDemo) item.classList.add('active');
             projectColors.paint(item, user.lastProjectId);
 
             // Assume offline by default since we haven't built presence yet
@@ -184,49 +303,38 @@ document.addEventListener('app:init', async () => {
 
             item.innerHTML = `
                 <div class="contact-avatar">
-                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=f3e8f6&color=8a5094" alt="${displayName}">
+                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=f3e8f6&color=8a5094" alt="">
                     <div class="status-dot ${statusClass}" style="display:none;"></div>
                 </div>
                 <div class="contact-info">
                     <div class="contact-top">
-                        <h4>${displayName}</h4>
+                        <h4></h4>
                         <span class="time">${user.lastMessageTime}</span>
                     </div>
                     <div class="contact-bottom">
-                        <p>${user.lastMessageText}</p>
+                        <p></p>
                         ${badgeHtml}
                     </div>
                 </div>
             `;
 
+            item.querySelector('h4').textContent = displayName;
+            item.querySelector('.contact-bottom p').textContent = user.lastMessageText;
             item.addEventListener('click', () => {
-                document.querySelectorAll('.contact-item').forEach(el => el.classList.remove('active'));
-                item.classList.add('active');
-
-                // Optimistically remove badge
-                const badge = item.querySelector('.unread-badge');
-                if (badge) badge.remove();
-
-                // Show chat window on mobile
-                document.querySelector('.chat-layout').classList.add('chat-active');
-                document.body.classList.add('mobile-chat-active');
-
+                openThread(item, 'user', user.id);
                 setActiveChat(user, displayName, isOnline);
             });
 
             contactList.appendChild(item);
             if (!requestedChatOpened && requestedUser === user.id) {
                 requestedChatOpened = true;
-                item.click();
+                restoreThread(item);
             }
         });
+        contactList.scrollTop = scroll;
     }
 
     async function setActiveChat(user, displayName, isOnline) {
-        if (activeUser?.isDemo) {
-            projectChoice.value = '';
-            highlightSelection();
-        }
         activeUser = user;
         setDemoComposer(false);
         document.getElementById('active-chat-name').textContent = displayName;
@@ -244,19 +352,7 @@ document.addEventListener('app:init', async () => {
     }
 
     async function loadMessages(otherUserId) {
-        // Mark messages as read
-        await supabaseClient
-            .from('messages')
-            .update({ is_read: true })
-            .eq('sender_id', otherUserId)
-            .eq('receiver_id', currentUser.id)
-            .eq('is_read', false);
-
-        // Update global counter in sidebar
-        if (typeof updateGlobalUnreadCount === 'function') {
-            updateGlobalUnreadCount(currentUser.id);
-        }
-
+        const version = threadVersion;
         // Fetch messages between currentUser and otherUserId
         const { data: messages, error } = await supabaseClient
             .from('messages')
@@ -264,6 +360,7 @@ document.addEventListener('app:init', async () => {
             .or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${currentUser.id})`)
             .order('created_at', { ascending: true });
 
+        if (version !== threadVersion) return;
         if (error) {
             console.error("Error loading messages:", error);
             chatHistory.innerHTML = '<div style="text-align:center; color:#ef4444;">Error loading messages. Did you create the messages table?</div>';
@@ -363,16 +460,13 @@ document.addEventListener('app:init', async () => {
             row.querySelector('.message-bubble').prepend(label);
         }
         chatHistory.appendChild(row);
+        if (msg.receiver_id === currentUser.id && msg.is_read === false) observer.observe(row);
         chatHistory.scrollTop = chatHistory.scrollHeight;
     }
 
     // Call the function to load users
-    loadRealUsers();
-
-
-
+    loadRealUsers().then(() => window.crmNavigation?.restore());
     const sendBtn = document.getElementById('send-btn');
-    const messageInput = document.getElementById('message-input');
 
     async function sendMessage() {
         if (!activeUser || activeUser.isDemo) {
@@ -382,6 +476,9 @@ document.addEventListener('app:init', async () => {
 
         const text = messageInput.value.trim();
         if (!text) return;
+
+        const recipient = activeUser.id;
+        const project = projectChoice.value;
 
         // Clear input immediately for better UX
         messageInput.value = '';
@@ -393,8 +490,8 @@ document.addEventListener('app:init', async () => {
             .insert([
                 {
                     sender_id: currentUser.id,
-                    receiver_id: activeUser.id,
-                    project_id: projectChoice.value || null,
+                    receiver_id: recipient,
+                    project_id: project || null,
                     content: text
                 }
             ]);
@@ -402,7 +499,13 @@ document.addEventListener('app:init', async () => {
         if (error) {
             console.error("Error sending message:", error);
             alert("Failed to send message. Please ensure the messages table exists.");
-            messageInput.value = text; // restore text
+            if (activeUser?.id === recipient && !messageInput.value) {
+                messageInput.value = text;
+                projectChoice.value = project;
+                highlightSelection();
+            } else if (activeUser?.id !== recipient && !drafts.get(recipient)?.text) {
+                drafts.set(recipient, {text, project});
+            }
         }
     }
 
@@ -421,6 +524,10 @@ document.addEventListener('app:init', async () => {
     fileUploadInput.addEventListener('change', async (e) => {
         const file = e.target.files[0];
         if (!file || !activeUser || activeUser.isDemo) return;
+
+        // The user can navigate to a different thread while storage is uploading.
+        const recipient = activeUser.id;
+        const project = projectChoice.value || null;
 
         // Show loading state on button
         const originalHtml = attachBtn.innerHTML;
@@ -451,8 +558,8 @@ document.addEventListener('app:init', async () => {
                 .insert([
                     {
                         sender_id: currentUser.id,
-                        receiver_id: activeUser.id,
-                    project_id: projectChoice.value || null,
+                        receiver_id: recipient,
+                        project_id: project,
                         content: "Sent an attachment",
                         attachment_url: publicUrl,
                         attachment_name: file.name
@@ -484,18 +591,7 @@ document.addEventListener('app:init', async () => {
             )) {
                 appendMessageToUI(newMsg);
 
-                // If it's a received message in the active chat, instantly mark it as read
-                if (newMsg.receiver_id === currentUser.id) {
-                    supabaseClient
-                        .from('messages')
-                        .update({ is_read: true })
-                        .eq('id', newMsg.id)
-                        .then(() => {
-                            if (typeof updateGlobalUnreadCount === 'function') {
-                                updateGlobalUnreadCount(currentUser.id);
-                            }
-                        });
-                }
+                if (newMsg.receiver_id === currentUser.id && document.hidden) loadRealUsers();
             } else if (newMsg.receiver_id === currentUser.id) {
                 // Not the active chat, refresh contact list to show badge
                 loadRealUsers();
@@ -630,7 +726,7 @@ document.addEventListener('app:init', async () => {
                     {
                         sender_id: currentUser.id,
                         receiver_id: activeUser.id,
-                    project_id: projectChoice.value || null,
+                        project_id: projectChoice.value || null,
                         content: "", // No text for pure gif messages
                         attachment_url: url,
                         attachment_name: "gif.gif"

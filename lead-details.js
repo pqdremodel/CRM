@@ -111,10 +111,12 @@ document.addEventListener('app:init', async () => {
                     document.getElementById('edit-lead-status').value = lead.status;
 
                     editModal.style.display = 'flex';
+                    window.crmNavigation?.focus('editLead', true);
                 });
 
                 btnCloseEdit.addEventListener('click', () => {
                     editModal.style.display = 'none';
+                    window.crmNavigation?.focus('editLead', false);
                 });
 
                 btnSaveEdit.addEventListener('click', async () => {
@@ -162,6 +164,7 @@ document.addEventListener('app:init', async () => {
                         document.title = `${newName} - Lead Details`;
                         updateHeaderAddressDisplay();
                         editModal.style.display = 'none';
+                        window.crmNavigation?.focus('editLead', false);
                     } else {
                         alert('Error saving lead info');
                     }

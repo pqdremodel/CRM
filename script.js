@@ -28,7 +28,10 @@ async function fetchClients() {
         
     if (!error && data) {
         clients = data;
+        const page = window.crmNavigation?.state.page;
+        if (Number.isInteger(page)) currentClientPage = Math.max(1, Math.min(page, Math.ceil(data.length / itemsPerPage)));
         renderClients();
+        window.crmNavigation?.restore();
     } else {
         console.error("Error fetching clients:", error);
         const empty = document.getElementById('clients-empty');
@@ -38,6 +41,7 @@ async function fetchClients() {
 }
 
 function renderClients() {
+    if (window.crmNavigation) window.crmNavigation.state.page = currentClientPage;
     tbody.innerHTML = '';
     document.getElementById('clients-empty').hidden = clients.length > 0;
     

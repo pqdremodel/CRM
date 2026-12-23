@@ -6,6 +6,7 @@ document.addEventListener('app:init', async () => {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             await supabaseClient.auth.signOut();
+            window.crmNavigation?.clear();
             window.Turbo ? window.Turbo.visit('login.html') : window.location.href = 'login.html';
         });
     }
@@ -13,6 +14,7 @@ document.addEventListener('app:init', async () => {
 
     currentUser = await requireAuth({ waitForProfile: true });
     if (currentUser) {
+        window.crmNavigation?.restore();
         document.getElementById('profile-email').textContent = currentUser.email;
         document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
         

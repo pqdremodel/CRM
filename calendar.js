@@ -12,9 +12,19 @@ document.addEventListener('app:init', async () => {
     const colorsReady = globalThis.projectColors?.load();
     // Initialize FullCalendar
     var calendarEl = document.getElementById('calendar');
+    const memory = window.crmNavigation?.state;
+    const views = ['listMonth','dayGridMonth','timeGridWeek','timeGridDay'];
     const isMobile = window.innerWidth < 768;
     var calendar = new FullCalendar.Calendar(calendarEl, {
-        initialView: isMobile ? 'listMonth' : 'dayGridMonth',
+        initialView: views.includes(memory?.view) ? memory.view : isMobile ? 'listMonth' : 'dayGridMonth',
+        initialDate: /^\d{4}-\d{2}-\d{2}$/.test(memory?.date) && Number.isFinite(Date.parse(memory.date)) ? memory.date : undefined,
+        datesSet({view}) {
+            if (!memory) return;
+            const d = view.calendar.getDate();
+            memory.date = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+            memory.view = view.type;
+        },
+        eventsSet() { window.crmNavigation?.restore(); },
         headerToolbar: {
             left: 'prev,next',
             center: 'title',
@@ -69,4 +79,5 @@ document.addEventListener('app:init', async () => {
         }
     });
     calendar.render();
+    document.addEventListener('workspace:meeting-scheduled', () => calendar.refetchEvents());
 });

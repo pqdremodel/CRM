@@ -40,6 +40,7 @@ async function finishProjectUploads(btn){
 
 function openModal() {
     modal.classList.add('active');
+    window.crmNavigation?.focus('lead', true);
     loadClientChoices();
     clientChoice.value = 'new'; toggleNewClient();
     document.getElementById('client-name').focus();
@@ -52,6 +53,7 @@ function closeModal() {
     addClientForm.querySelectorAll('input,select,textarea').forEach(field=>field.disabled=false);
     addClientForm.querySelector('button[type=submit]').textContent='Create lead';
     modal.classList.remove('active');
+    window.crmNavigation?.focus('lead', false);
     addClientForm.reset();
     toggleNewClient();
     toggleReferral();

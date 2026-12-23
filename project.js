@@ -23,6 +23,7 @@ document.addEventListener('app:init', async () => {
             .single();
 
         if (client && !error) {
+            window.crmNavigation?.job(client.awaiting_consultation);
             window.loadProjectChecklist(client);
             document.getElementById('lead-source-display').textContent = client.lead_source || 'Not set';
             if (client.lead_source === 'Referral' && client.referred_by_client_id) {

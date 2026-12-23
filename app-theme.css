@@ -63,8 +63,6 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .crm-page .modal-content, .crm-page #edit-lead-modal > div { border-radius: 26px !important; width: min(100%, 480px) !important; max-height: calc(100dvh - 40px); overflow-y: auto; padding: 26px !important; }
 .crm-page .modal-header h2 { font-size: 22px; letter-spacing: -.7px; }
 .crm-page .modal-actions { gap: 10px; }
-.crm-page .bottom-sheet-content { max-width: 480px; width: 100%; margin-left: auto; margin-right: auto; }
-.crm-page .home-compose.is-active { background: #f0f0f0; color: #1b1b1b !important; }
 /* Preserve the existing navigation drawer at every viewport size. */
 .crm-page .sidebar { position: fixed; inset: 0 auto 0 0; width: min(320px, 88vw); height: 100dvh; background: #fff; z-index: 2000 !important; border: 0; border-radius: 0 28px 28px 0; transform: translateX(-105%); transition: transform .2s ease; overflow-y: auto; box-shadow: 10px 0 40px #00000020; }
 .crm-page .sidebar.mobile-open { transform: translateX(0); }
@@ -156,7 +154,6 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
     .crm-page .chat-sidebar .contact-list { overflow-y: visible; }
     .crm-page .main-content.chat-layout.chat-active { height: 100dvh !important; min-height: 0; border-radius: 0 !important; }
     .crm-page.mobile-chat-active .crm-header { display: none !important; }
-    .crm-page.mobile-chat-active .home-floating-nav { display: none; }
     .crm-page .chat-header { padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 14px; }
     .crm-page .chat-header-actions { gap: 3px; }
     .crm-page .chat-history { padding: 16px; }

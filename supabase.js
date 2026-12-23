@@ -25,7 +25,11 @@ try {
 // Auth check function for protected pages
 async function requireAuth({ waitForProfile = false } = {}) {
     try {
-        if (window.crmLocal) return window.crmLocal.user();
+        if (window.crmLocal) {
+            const user = await window.crmLocal.user();
+            window.crmNavigation?.account(user?.id);
+            return user;
+        }
         if (!supabaseClient) {
             window.Turbo ? window.Turbo.visit('login.html') : window.location.href = 'login.html';
             return null;
@@ -39,6 +43,7 @@ async function requireAuth({ waitForProfile = false } = {}) {
             return null;
         }
         const user = data.session.user;
+        window.crmNavigation?.account(user.id);
         user.profile = {};
         // Identity is already available from the session. Profile decoration must
         // not hold up project, lead, calendar or message requests.
@@ -126,47 +131,29 @@ function setupGlobalNotifications(currentUser) {
                 updateGlobalUnreadCount(currentUser.id);
             }
         })
+        .on('postgres_changes', {event:'UPDATE', schema:'public', table:'messages', filter:'receiver_id=eq.' + currentUser.id},
+            () => updateGlobalUnreadCount(currentUser.id))
         .subscribe();
         
-    // Initial fetch for unread count
-    updateGlobalUnreadCount(currentUser.id);
+    const refresh = () => {
+        if (!document.hidden) updateGlobalUnreadCount(currentUser.id);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    refresh();
 }
 
+let countRequest = 0;
 async function updateGlobalUnreadCount(userId) {
-    const { count, error } = await supabaseClient
-        .from('messages')
-        .select('*', { count: 'exact', head: true })
-        .eq('receiver_id', userId)
-        .eq('is_read', false);
-        
-    if (!error) {
-        // Find all "Messages" links in the sidebar navigation
-        const navLinks = document.querySelectorAll('.sidebar-nav a, .sidebar-nav li');
-        navLinks.forEach(link => {
-            if (link.textContent.includes('Messages')) {
-                // Check if badge exists
-                let badge = link.querySelector('.badge');
-                if (count > 0) {
-                    if (!badge) {
-                        badge = document.createElement('span');
-                        badge.className = 'badge';
-                        // In index.html the structure might be different, so append carefully
-                        const spanTitle = link.querySelector('span:not(.badge)');
-                        if (spanTitle && spanTitle.parentNode === link) {
-                            link.appendChild(badge);
-                        } else if (spanTitle) {
-                            spanTitle.parentNode.appendChild(badge);
-                        } else {
-                            link.appendChild(badge);
-                        }
-                    }
-                    badge.textContent = count;
-                    badge.style.display = 'inline-flex';
-                } else if (badge) {
-                    badge.style.display = 'none';
-                }
-            }
-        });
+    if (!window.crmNavigation) return;
+    const request = ++countRequest;
+    try {
+        const {count, error} = await supabaseClient.from('messages')
+            .select('id', {count:'exact', head:true})
+            .eq('receiver_id', userId).eq('is_read', false);
+        if (!error && request === countRequest) window.crmNavigation.showUnread(count);
+    } catch (error) {
+        console.warn('Unread count unavailable', error);
     }
 }
 

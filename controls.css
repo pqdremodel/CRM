@@ -4,11 +4,11 @@
     --control-shadow: 0 1px 2px #173b5010, inset 0 1px 0 #ffffff24;
     --control-ring: 0 0 0 3px #24789e1a;
 }
-:is(.home-page, .crm-page) :where(button, .btn, summary, .assigned-check, .home-nav-pill a, .home-compose, #mobile-drawer a):not(.workflow-drag-handle) {
+:is(.home-page, .crm-page) :where(button, .btn, summary, .assigned-check, #mobile-drawer a):not(.workflow-drag-handle) {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
-:is(.home-page, .crm-page) :is(button, .btn, summary, .home-nav-pill a, .home-compose, .home-account-link,
+:is(.home-page, .crm-page) :is(button, .btn, summary, .home-account-link,
     .meeting-shortcuts a, .settings-procedures a, .project-item, .up-next-item, .assigned-project a, #mobile-drawer a) {
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
                 box-shadow 160ms var(--control-ease), opacity 150ms ease;
@@ -27,7 +27,7 @@
     box-shadow: inset 0 1px 0 #ffffff21, 0 2px 4px #102d401c !important;
 }
 :is(.home-page, .crm-page) :is(button, .btn):disabled { cursor: default; opacity: .6; }
-:is(.home-page, .crm-page) :is(button, .btn, summary, input[type=checkbox], .home-nav-pill a):focus-visible {
+:is(.home-page, .crm-page) :is(button, .btn, summary, input[type=checkbox]):focus-visible {
     outline: 3px solid #147eab;
     outline-offset: 2px;
 }
@@ -51,7 +51,7 @@
     .crm-page details:not([open]) > summary:hover,
     .assigned-project li:has(.assigned-check:hover) { background-color: #f1f8fc; }
 }
-:is(.home-page, .crm-page) :is(button:enabled, a.btn, .home-nav-pill a, .home-compose, .home-account-link, .meeting-shortcuts a):active {
+:is(.home-page, .crm-page) :is(button:enabled, a.btn, .home-account-link, .meeting-shortcuts a):active {
     box-shadow: inset 0 1px 4px #0c324524, inset 0 0 0 100px #0c32450c !important;
     transition-duration: 60ms;
 }
@@ -192,7 +192,7 @@
 
 /* Enable sidebar motion only after an explicit toggle, never on page load. */
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
-    .menu-interacted .home-floating-nav {
+    .menu-interacted .workspace-nav {
         transition: transform 230ms var(--control-ease), visibility 230ms;
     }
     .menu-interacted :is(.home-dashboard, .dashboard-container) {

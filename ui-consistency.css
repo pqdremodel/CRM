@@ -31,7 +31,6 @@
 .crm-page.page-messages .contact-item.active{background:var(--ui-tint)!important}
 :is(.page-login,.page-reset-password) .logo img{width:160px;height:auto}
 @media(hover:hover){.crm-page .btn-outline:hover{background:var(--ui-tint);border-color:#397b99!important}.crm-page :is(.btn-primary,.btn-dark):hover{background:#31576b!important}.crm-page .client-card-list tr:hover{border-color:var(--ui-control-border);background:#f8fbfc}}
-@media(min-width:901px){:is(.home-page,.crm-page) .home-nav-pill a{border:1px solid var(--ui-border)}:is(.home-page,.crm-page) .home-nav-pill a.is-active{border-color:#a5c7d7;background:var(--ui-tint);color:var(--ui-link)}:is(.home-page,.crm-page) .home-nav-pill a:hover{border-color:var(--ui-control-border)}}
 @media(max-width:600px){.crm-brand-logo{width:115px}.crm-page .crm-header{padding:16px 20px 12px}.crm-page-intro{padding:10px 20px 22px}.crm-page-intro h1{font-size:26px}.crm-page .main-content{border-radius:0!important}.crm-page .settings-card{padding:20px}}
 
 /* One shared banner row: logo and page title on the left, controls on the right. */
@@ -66,8 +65,6 @@
     .home-page.desktop-menu-collapsed .home-brand-header {
         padding-left: clamp(0px, 80px - (100vw - 976px) / 2, 48px);
     }
-    /* Leave both controls clear when the desktop menu scrolls. */
-    .crm-page .home-floating-nav { border-top: 118px solid white; padding-top: 10px; }
 }
 @media (max-width: 900px) {
     .crm-header-actions #desktop-menu-toggle { display: none !important; }
@@ -101,27 +98,7 @@
 
 /* Keep the same actions in the same positions across phone screens. */
 @media (max-width: 900px) {
-    :is(.home-page, .crm-page) .home-floating-nav {
-        width: min(370px, calc(100% - 24px));
-        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        gap: 6px;
-    }
-    :is(.home-page, .crm-page) .home-nav-pill { flex: 1; min-width: 0; gap: 1px; padding: 4px; }
-    :is(.home-page, .crm-page) .home-nav-pill a {
-        flex: 1;
-        min-width: 0;
-        height: 46px;
-        font-size: 18px;
-        color: var(--ui-muted);
-        border-radius: 24px;
-    }
-    :is(.home-page, .crm-page) .home-nav-pill a.is-active {
-        background: var(--ui-tint);
-        color: var(--ui-link);
-    }
-    :is(.home-page, .crm-page) .home-compose { width: 50px; height: 50px; font-size: 20px; }
     .page-messages .chat-header-user > div { min-width: 0; }
-    .crm-page.page-login .home-floating-nav { display: none; }
     .crm-page.page-login { padding: 20px 16px !important; min-height: 100dvh; }
     .crm-page.page-login .logo img { width: 130px; }
 }
@@ -215,29 +192,9 @@
 /* A short landscape viewport has room beside the content for the phone menu. */
 @media (min-width: 560px) and (max-width: 900px) and (max-height: 480px) {
     .home-page .home-dashboard, .crm-page .dashboard-container {
-        padding-left: calc(64px + env(safe-area-inset-left, 0px));
+        padding-left: env(safe-area-inset-left, 0px);
         padding-right: env(safe-area-inset-right, 0px);
     }
-    :is(.home-page, .crm-page) .home-floating-nav {
-        inset: 0 auto 0 env(safe-area-inset-left, 0px);
-        transform: none;
-        width: 64px;
-        flex-direction: column;
-        justify-content: safe center;
-        padding: 6px 0 max(6px, env(safe-area-inset-bottom, 0px));
-        border-right: 1px solid var(--ui-border);
-        background: white;
-        overflow-y: auto;
-    }
-    :is(.home-page, .crm-page) .home-nav-pill {
-        flex: 0 0 auto;
-        flex-direction: column;
-        padding: 0;
-        border: 0;
-        box-shadow: none;
-    }
-    :is(.home-page, .crm-page) .home-nav-pill a { width: 46px; flex: none; }
-    :is(.home-page, .crm-page) .home-compose { width: 44px; height: 44px; }
     .crm-page .crm-header { min-height: 64px; padding: 8px 16px; }
     .home-page .home-brand-logo, .crm-page .crm-header .crm-brand-logo { width: 80px; }
     .home-page .home-overview { padding: 8px 16px 14px; }

@@ -239,6 +239,7 @@ document.addEventListener('app:init', async () => {
         label.append(title, field); return label;
     }
     function render() {
+        window.crmNavigation?.focus('procedure', editing);
         pointerMove = null; clearDrag();
         container.replaceChildren(); count();
         save.hidden = !editing;
@@ -416,6 +417,7 @@ document.addEventListener('app:init', async () => {
         if (error || !data) throw error || new Error('Procedure not found.');
         if (projectMode) {
             if (!Array.isArray(data[projectField])) throw new Error('This project has no procedure yet. Apply a procedure from its project page first.');
+            window.crmNavigation?.job(data.awaiting_consultation);
             steps = data[projectField]; projectRevision = data.checklist_revision; editing = true;
             const jobName = data.project_name || data.name || 'this job';
             document.getElementById('procedure-description').textContent =

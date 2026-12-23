@@ -54,16 +54,9 @@ html:has(body.home-page), body.home-page {
 .home-detail-card p strong { font-weight: 600; }
 .home-card-action { display: inline-flex; gap: 18px; align-items: center; background: #fff; border-radius: 30px; padding: 13px 17px; margin-top: 20px; box-shadow: 0 4px 20px #0000000c; font-size: 14px; font-weight: 500; }
 .home-card-action i { color: #919191; font-size: 11px; }
-.home-floating-nav { position: fixed; z-index: 1000; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 9px; }
-.home-compose, .home-nav-pill { background: #ffffffed; border: 1px solid #ededed; box-shadow: 0 3px 5px #0000000a, 0 7px 30px #00000017; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
-.home-compose { display: grid; place-items: center; flex-shrink: 0; width: 62px; height: 62px; border-radius: 50%; color: #929292 !important; font-size: 23px; }
-.home-nav-pill { display: flex; gap: 5px; padding: 5px; border-radius: 50px; }
-.home-nav-pill a { display: grid; place-items: center; width: 53px; height: 52px; border-radius: 50%; color: #949494; font-size: 21px; }
-.home-nav-pill a.is-active { background: #f0f0f0; color: #1b1b1b; }
 @media (hover: hover) {
     .home-card:hover { border-color: #c9c9c9; }
     .home-shortcut:hover, .home-overview-actions a:hover { background: #252525; }
-    .home-nav-pill a:hover, .home-compose:hover { background: #f0f0f0; color: #1b1b1b !important; }
 }
 @media (max-width: 600px) {
     .home-overview { padding: calc(24px + env(safe-area-inset-top, 0px)) 17px 22px; }
@@ -98,22 +91,11 @@ html:has(body.home-page), body.home-page {
     .home-activity h2 { font-size: 19px; }
     .home-quick-card { padding: 13px; }
     .home-quick-card > i { display: none; }
-    .home-nav-pill a { width: 47px; }
-    .home-compose { width: 57px; height: 57px; }
 }
 
 /* Home keeps its compact bottom menu on mobile and a labeled desktop sidebar. */
-:is(.home-page, .crm-page) .home-desktop-link { display: none; }
 @media (min-width: 901px) {
     :is(.home-page, .crm-page) .home-dashboard { margin-left: 216px; }
-    :is(.home-page, .crm-page) .home-floating-nav { inset: 0 auto 0 0; transform: none; width: 216px; padding: 28px 16px; background: #fff; border-right: 1px solid #e7eaec; flex-direction: column; align-items: stretch; gap: 20px; overflow-y: auto; }
-    :is(.home-page, .crm-page) .home-nav-pill { flex-direction: column; gap: 7px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; order: -1; }
-    :is(.home-page, .crm-page) .home-nav-pill a { display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; min-height: 48px; height: auto; padding: 12px 14px; border-radius: 12px; font-size: 18px; color: #657680; }
-    :is(.home-page, .crm-page) .home-nav-pill a::after { content: attr(aria-label); font-size: 14px; font-weight: 500; }
-    :is(.home-page, .crm-page) .home-nav-pill a i { width: 20px; text-align: center; }
-    :is(.home-page, .crm-page) .home-nav-pill a.is-active { background: #eaf5fa; color: #216582; }
-    :is(.home-page, .crm-page) .home-compose { margin-top: auto; width: 100%; height: 48px; border-radius: 12px; display: flex; justify-content: center; gap: 12px; font-size: 18px; }
-    :is(.home-page, .crm-page) .home-compose::after { content: 'New message'; font-size: 14px; }
     :is(.home-page, .crm-page) .home-activity { padding-bottom: 40px; }
 }
 
@@ -122,8 +104,6 @@ html:has(body.home-page), body.home-page {
     #desktop-menu-toggle{display:grid;place-items:center;position:fixed;top:18px;left:18px;z-index:1001;width:42px;height:42px;background:#fff;border:1px solid #b8cbd5;border-radius:10px;color:#30576a;font-size:19px;cursor:pointer}
     #desktop-menu-toggle:hover{background:#eaf5fa}
     #desktop-menu-toggle:focus-visible{outline:3px solid #1684b0;outline-offset:3px}
-    :is(.home-page,.crm-page) .home-floating-nav{padding-top:82px}
-    :is(.home-page,.crm-page).desktop-menu-collapsed .home-floating-nav{transform:translateX(-100%);visibility:hidden;pointer-events:none}
     .home-page.desktop-menu-collapsed .home-dashboard{margin-left:0}
     .crm-page.desktop-menu-collapsed .dashboard-container{margin-left:0;width:100%}
     .desktop-menu-collapsed .home-brand-header,.crm-page.desktop-menu-collapsed .crm-header{padding-left:64px}
@@ -173,25 +153,3 @@ html:has(#mobile-drawer[open]), body:has(#mobile-drawer[open]) { overflow: hidde
 #mobile-drawer #profile-avatar { border-radius: 50%; object-fit: cover; }
 #mobile-drawer #profile-avatar:not([src]) { display: none; }
 #mobile-drawer .sidebar-nav { display: flex; flex-direction: column; flex: 1 0 auto; gap: 7px; padding: 0; overflow: visible; }
-#mobile-drawer a {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 48px;
-    padding: 12px 14px;
-    border: 1px solid var(--ui-border);
-    border-radius: 12px;
-    color: #657680;
-    font-size: 14px;
-    font-weight: 500;
-    text-decoration: none;
-}
-#mobile-drawer a i { width: 20px; text-align: center; font-size: 18px; }
-#mobile-drawer a[aria-current] { background: var(--ui-tint); border-color: #a5c7d7; color: #216582; }
-#mobile-drawer a:is(:hover, :active) { border-color: var(--ui-control-border); background: var(--ui-tint); }
-#mobile-drawer .badge { min-width: 20px; width: auto; height: 20px; padding: 0 6px; background: var(--ui-link); }
-#mobile-drawer .drawer-compose {
-    justify-content: center;
-    margin-top: auto;
-    box-shadow: 0 3px 12px #20374412;
-}

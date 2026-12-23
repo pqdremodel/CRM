@@ -35,6 +35,7 @@ document.addEventListener('app:init',async()=>{
     list.append(card);
    }
   }catch(_){list.textContent='Unable to load sales jobs. Refresh to try again.';}
+  finally { window.crmNavigation?.restore('consultations'); }
  }
  const panel=document.getElementById('consultation-stage');
  if(!panel)return;

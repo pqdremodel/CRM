@@ -9,6 +9,8 @@ document.addEventListener('app:init', async () => {
     if (currentUser) {
         document.getElementById('profile-email').textContent = currentUser.getDisplayName();
         document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
+        try { await fetchLeads(); }
+        finally { window.crmNavigation?.restore('leads'); }
     }
 
 
@@ -25,6 +27,8 @@ async function fetchLeads() {
         
     if (!error && data) {
         leads = data;
+        const page = window.crmNavigation?.state.page;
+        if (Number.isInteger(page)) currentLeadPage = Math.max(1, Math.min(page, Math.ceil(data.length / itemsPerPage)));
         renderLeads();
     } else {
         console.error("Error fetching leads:", error);
@@ -32,6 +36,7 @@ async function fetchLeads() {
 }
 
 function renderLeads() {
+    if (window.crmNavigation) window.crmNavigation.state.page = currentLeadPage;
     tbody.innerHTML = '';
     const table=tbody.closest('table'); if(table)table.hidden=leads.length===0;
     
@@ -162,6 +167,3 @@ function renderPagination(totalItems, currentPage, perPage) {
         `;
     }
 }
-
-// Initial fetch
-fetchLeads();

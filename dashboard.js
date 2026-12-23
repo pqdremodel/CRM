@@ -147,4 +147,5 @@ document.addEventListener('app:init', async () => {
     activityRefresh.addEventListener('click', load);
     window.addEventListener('pageshow', event => { if (event.persisted) load(); });
     await load();
+    window.crmNavigation?.restore();
 }, { once: true });
