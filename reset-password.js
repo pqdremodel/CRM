@@ -3,9 +3,11 @@
     const fragment = new URLSearchParams(window.location.hash.slice(1));
     const query = new URLSearchParams(window.location.search);
     const callbackError = fragment.has('error') || query.has('error');
-    const updating = query.get('mode') === 'update' || fragment.get('type') === 'recovery';
+    const invitation = fragment.get('type') === 'invite';
+    const updating = invitation || query.get('mode') === 'update' || fragment.get('type') === 'recovery';
 
     document.addEventListener('app:init', async () => {
+        let inviteUserId;
         const requestForm = document.getElementById('request-form');
         const updateForm = document.getElementById('update-form');
         const errorMessage = document.getElementById('reset-error');
@@ -67,6 +69,12 @@
                 if (password !== document.getElementById('confirm-password').value) {
                     throw new Error('Passwords do not match. Please try again.');
                 }
+                if (invitation) {
+                    const {data, error} = await supabaseClient.auth.getUser();
+                    if (!inviteUserId || error || data.user?.id !== inviteUserId) {
+                        throw new Error('Your sign-in changed. Reopen your invitation or request a new link.');
+                    }
+                }
                 const { error } = await supabaseClient.auth.updateUser({ password });
                 if (error) throw error;
                 updateForm.reset();
@@ -82,16 +90,24 @@
 
         if (updating || callbackError) {
             requestForm.hidden = true;
-            description.textContent = 'Checking your reset link…';
+            description.textContent = invitation ? 'Checking your invitation…' : 'Checking your reset link…';
             try {
                 const { data, error } = await supabaseClient.auth.getSession();
                 // Remove tokens and errors from the address bar after auth initialization.
-                window.history.replaceState(null, '', 'reset-password.html?mode=update');
+                window.history.replaceState(null, '', invitation ? 'reset-password.html' : 'reset-password.html?mode=update');
+                // Never apply an invalid invitation to a previous login on this device.
+                if (invitation) {
+                    if (callbackError || error || !data.session?.user?.id || !fragment.get('access_token') ||
+                        data.session.access_token !== fragment.get('access_token')) {
+                        throw new Error('This invitation is invalid or has expired. Ask for a new invitation.');
+                    }
+                    inviteUserId = data.session.user.id;
+                }
                 if (callbackError || error || !data.session) {
                     throw new Error('This reset link is invalid or has expired. Request a new link below.');
                 }
-                document.getElementById('reset-title').textContent = 'Choose a new password';
-                description.textContent = 'Enter and confirm your new password.';
+                document.getElementById('reset-title').textContent = invitation ? 'Set up your CRM account' : 'Choose a new password';
+                description.textContent = invitation ? 'Choose a password for ' + data.session.user.email + '.' : 'Enter and confirm your new password.';
                 updateForm.hidden = false;
                 document.getElementById('new-password').focus();
             } catch (error) {

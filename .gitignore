@@ -17,3 +17,6 @@ Gemini New Shots/
 Kitchen Island/
 PQD Reels/
 *.aep
+
+# Hosted CRM build
+/dist/

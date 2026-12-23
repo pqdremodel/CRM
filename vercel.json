@@ -1,0 +1,20 @@
+{
+  "buildCommand": "node tools/build-site.cjs",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/reset-password.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ]
+}
