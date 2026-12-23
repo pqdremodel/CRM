@@ -29,7 +29,7 @@
             }, false);
         }
     </script>
-    <link rel="stylesheet" href="home.css?v=4">
+    <link rel="stylesheet" href="home.css?v=5">
     <link rel="stylesheet" href="app-theme.css?v=3">
     <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="ui-consistency.css?v=3">
@@ -41,76 +41,17 @@
         <!-- Mobile Header -->
         <header class="mobile-header crm-header">
             <div class="crm-header-brand"><a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a><h1>Calendar</h1></div>
-            <div class="crm-header-actions"><button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button><button id="mobile-menu-btn" aria-label="Open navigation" title="Navigation"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
+            <div class="crm-header-actions"><button id="global-back-btn" aria-label="Go back" onclick="history.length > 1 ? history.back() : (window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html')" style="background: none; border: none; font-size: 20px; color: var(--text-main); cursor: pointer;"><i class="fa-solid fa-arrow-left"></i></button><button type="button" id="mobile-menu-btn" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-drawer" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button></div>
         </header>
     
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <div class="logo">
-                    <span class="home-monogram" aria-hidden="true">PQD</span>
-                    <span class="logo-text">PQD Remodels</span>
-                    <i class="fa-solid fa-arrow-up-right-from-square logo-arrow"></i>
-                </div>
+        <dialog id="mobile-drawer" aria-label="Main menu">
+            <div class="drawer-header">
+                <img id="profile-avatar" alt="" width="36" height="36">
+                <span id="profile-email">PQD Remodels</span>
+                <button type="button" aria-label="Close navigation" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
-            
-            <div class="sidebar-search">
-                <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                <input type="text" placeholder="Search Anything">
-                <span class="shortcut">⌘ K</span>
-            </div>
-
-            <nav class="sidebar-nav">
-                <div class="nav-section">
-                    <div class="section-title">
-                        <i class="fa-solid fa-caret-down"></i> General
-                    </div>
-                    <ul>
-                        <li onclick="window.Turbo ? window.Turbo.visit('clients.html') : window.location.href='clients.html'">
-                            <i class="fa-solid fa-building icon"></i>
-                            <span>Projects</span>
-                        </li>
-                        <li onclick="window.Turbo ? window.Turbo.visit('leads.html') : window.location.href='leads.html'">
-                            <i class="fa-solid fa-user-plus icon"></i>
-                            <span>Leads</span>
-                        </li>
-                        <li class="active" onclick="window.Turbo ? window.Turbo.visit('calendar.html') : window.location.href='calendar.html'">
-                            <i class="fa-regular fa-calendar icon"></i>
-                            <span>Calendar</span>
-                        </li>
-                        <li onclick="window.Turbo ? window.Turbo.visit('messages.html') : window.location.href='messages.html'">
-                            <i class="fa-regular fa-message icon"></i>
-                            <span>Messages</span>
-                        </li>
-                    </ul>
-                </div>
-            </nav>
-
-            <div class="sidebar-footer">
-                <div class="footer-nav">
-                    <ul>
-                        <li onclick="window.Turbo ? window.Turbo.visit('settings.html') : window.location.href='settings.html'">
-                            <i class="fa-solid fa-gear icon"></i>
-                            <span>Settings</span>
-                        </li>
-                        <li>
-                            <i class="fa-regular fa-bell icon"></i>
-                            <span>Notifications</span>
-                        </li>
-                    </ul>
-                </div>
-                <div class="user-profile">
-                    <div class="avatar">
-                        <img src="https://ui-avatars.com/api/?name=User&background=e0e0e0&color=333" id="profile-avatar" alt="Profile">
-                    </div>
-                    <div class="user-info">
-                        <span class="name">Team Member</span>
-                        <span class="email" id="profile-email">Loading...</span>
-                    </div>
-                    <i class="fa-solid fa-gear more-opts" id="sidebar-settings-btn" title="Settings" onclick="window.Turbo ? window.Turbo.visit('settings.html') : window.location.href='settings.html'"></i>
-                </div>
-            </div>
-        </aside>
+            <nav class="sidebar-nav" aria-label="Main navigation"></nav>
+        </dialog>
 
         <!-- Main Content -->
         <main class="main-content cal-container">
@@ -124,24 +65,6 @@
     <script src="meeting-up-next.js?v=5"></script>
     <script src="calendar.js?v=category-colors-1"></script>
 
-    <script>
-        document.addEventListener('app:init', () => {
-            const menuBtn = document.getElementById('mobile-menu-btn');
-            const sidebar = document.querySelector('.sidebar');
-            if (menuBtn && sidebar) {
-                menuBtn.addEventListener('click', () => {
-                    sidebar.classList.toggle('mobile-open');
-                });
-                
-                // Close sidebar when clicking outside
-                document.addEventListener('click', (e) => {
-                    if (!sidebar.contains(e.target) && !menuBtn.contains(e.target) && sidebar.classList.contains('mobile-open')) {
-                        sidebar.classList.remove('mobile-open');
-                    }
-                });
-            }
-        });
-    </script>
     <script src="push.js"></script>
 <script>document.dispatchEvent(new Event('app:init'));</script>
 
@@ -228,7 +151,7 @@
         });
     </script>
 
-    <script src="navigation.js?v=20261201-auto-close-1"></script>
+    <script src="navigation.js?v=drawer-1"></script>
 </body>
 
 </html>

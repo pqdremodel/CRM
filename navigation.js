@@ -7,6 +7,37 @@
     if (leads && projects && leads.parentNode === projects.parentNode) {
         projects.parentNode.insertBefore(leads, projects);
     }
+    const desktop = window.matchMedia('(min-width: 901px)');
+    const drawer = document.getElementById('mobile-drawer');
+    const openDrawer = document.getElementById('mobile-menu-btn');
+    if (drawer && openDrawer) {
+        // Use the desktop destinations, icons and current-page state, including Messages.
+        const links = drawer.querySelector('nav');
+        const compose = menu.querySelector('.home-compose');
+        for (const source of [...menu.querySelectorAll('.home-nav-pill a'), compose]) {
+            const link = document.createElement('a');
+            link.href = source.getAttribute('href');
+            link.append(source.querySelector('i').cloneNode(true),
+                source === compose ? 'New message' : source.getAttribute('aria-label'));
+            if (source === compose) link.className = 'drawer-compose';
+            else if (source.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
+            links.append(link);
+        }
+        openDrawer.addEventListener('click', () => {
+            drawer.showModal();
+            drawer.scrollTop = 0;
+            openDrawer.setAttribute('aria-expanded', 'true');
+        });
+        drawer.addEventListener('close', () => openDrawer.setAttribute('aria-expanded', 'false'));
+        drawer.addEventListener('click', event => {
+            if (event.target.closest('button, a') ||
+                (event.target === drawer && event.clientX >= drawer.getBoundingClientRect().right)) {
+                drawer.close();
+            }
+        });
+        desktop.addEventListener('change', () => drawer.close());
+        window.addEventListener('pagehide', () => drawer.close());
+    }
     let collapsed = false;
     try { collapsed = localStorage.getItem('crm-sidebar-collapsed') === 'true'; } catch (_) {}
     function render() {
@@ -25,7 +56,7 @@
         const link = event.target.closest('a[href]');
         if (!link || !menu.contains(link) || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank' || link.hasAttribute('download')) return;
         // Save before navigation so the destination keeps the sidebar closed.
-        if (window.matchMedia('(min-width: 901px)').matches) setCollapsed(true);
+        if (desktop.matches) setCollapsed(true);
     }, true);
     render();
 })();

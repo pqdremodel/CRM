@@ -24,6 +24,59 @@ test('personal queue shows all ready tasks per job in saved order',()=>{
  projects[0].project_steps[0].tasks.forEach(t=>t.completed=true);
  assert.deepEqual(Array.from(context.assignedReadyTasks(projects,'me'),x=>x.task.id),['future']);
 });
+test('Assigned to you groups by project ID with ordered links and refreshes the task counts', () => {
+    const element = tag => ({
+        tag, children: [],
+        append(...nodes) { this.children.push(...nodes); },
+        replaceChildren(...nodes) { this.children = nodes; }
+    });
+    const container = element('div');
+    const page = vm.createContext({
+        document: {
+            addEventListener() {}, createElement: element,
+            getElementById: id => id === 'up-next-tasks' ? container : element('div')
+        },
+        window: { addEventListener() {} }
+    });
+    for (const file of ['project-progress.js', 'dashboard.js', 'personal-up-next.js']) {
+        vm.runInContext(fs.readFileSync(file, 'utf8'), page);
+    }
+    const queue = page.startPersonalUpNext({id:'me', email:'alex@pqdremodels.com'});
+    const tasks = [
+        {id:'scope & cost', title:'Review scope'},
+        {id:'other', title:'Call supplier', assigned_to:'other'},
+        {id:'visit', title:'Schedule visit'},
+        {id:'done', title:'Measure', completed:true}
+    ];
+    const projects = [
+        {id:'a/b', project_name:'Kitchen', project_steps:[
+            {title:'Planning', tasks}, {title:'Later', tasks:[{id:'future', title:'Install'}]}
+        ]},
+        {id:'second', project_name:'Kitchen', project_steps:[{title:'Review', tasks:[{id:'plans', title:'Check plans'}]}]}
+    ];
+    queue.setProjects(projects);
+    assert.equal(container.children.length, 2);
+    const [first, second] = container.children;
+    const [heading, step, list] = first.children;
+    assert.equal(heading.children[0].textContent, 'Kitchen');
+    assert.equal(heading.children[0].href, 'project.html?id=a%2Fb');
+    assert.equal(heading.children[1].textContent, '2 tasks');
+    assert.equal(step.textContent, 'Pre-Construction · Step 1 · Planning');
+    assert.equal(list.tag, 'ul');
+    const links = list.children.map(row => row.children[0]);
+    assert.deepEqual(links.map(link => link.textContent), ['Review scope', 'Schedule visit']);
+    assert.deepEqual(links.map(link => link.href), [
+        'project.html?id=a%2Fb&task=scope%20%26%20cost#project-task-list',
+        'project.html?id=a%2Fb&task=visit#project-task-list'
+    ]);
+    assert.equal(second.children[0].children[1].textContent, '1 task');
+    tasks[0].completed = tasks[2].completed = true;
+    queue.setProjects(projects);
+    assert.equal(container.children.length, 1);
+    assert.equal(container.children[0].children[0].children[0].href, 'project.html?id=second');
+    queue.setProjects([]);
+    assert.equal(container.children[0].className, 'up-next-empty');
+});
 test('unread conversations exclude other recipients and read messages, grouping latest per sender',()=>{
  const groups=context.unreadConversations([
   {id:'old',sender_id:'a',receiver_id:'me',is_read:false,created_at:'2026-11-10'},

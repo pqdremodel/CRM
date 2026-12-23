@@ -22,21 +22,41 @@ function unreadConversations(messages, userId) {
     }
     return [...groups.values()].sort((a,b) => b.latest.created_at.localeCompare(a.latest.created_at));
 }
+function assignedProjectCard({project, phase, step, stepNumber, tasks}) {
+    const card = dashboardNode('article', undefined, 'up-next-item assigned-project');
+    const projectUrl = `project.html?id=${encodeURIComponent(project.id)}`;
+    const heading = dashboardNode('h4');
+    const name = dashboardNode('a', project.project_name || project.name || 'Untitled project', 'up-next-project');
+    name.href = projectUrl;
+    const count = dashboardNode('span', `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`, 'assigned-count');
+    heading.append(name, count);
+
+    const context = [phase.name, `Step ${stepNumber}`, step.title].filter(Boolean).join(' · ');
+    const list = dashboardNode('ul');
+    for (const task of tasks) {
+        const row = dashboardNode('li');
+        const link = dashboardNode('a', task.title || 'Untitled task');
+        const target = task.id == null ? '' : `&task=${encodeURIComponent(task.id)}`;
+        link.href = `${projectUrl}${target}#project-task-list`;
+        row.append(link);
+        list.append(row);
+    }
+    card.append(heading, dashboardNode('small', context), list);
+    return card;
+}
 function startPersonalUpNext(user) {
     const tasks = document.getElementById('up-next-tasks');
     const messages = document.getElementById('up-next-messages');
     function taskError() { tasks.replaceChildren(dashboardNode('p', 'Assigned tasks couldn’t be loaded. Refresh to try again.', 'up-next-empty')); }
     function setProjects(projects) {
         tasks.replaceChildren();
-        const ready = assignedReadyTasks(projects, user.id, user.email);
-        for (const {project, task, phase, step, stepNumber} of ready) {
-            const item = dashboardNode('a', undefined, 'up-next-item');
-            item.href = `project.html?id=${encodeURIComponent(project.id)}&task=${encodeURIComponent(task.id)}#project-task-list`;
-            item.append(dashboardNode('span', project.project_name || project.name || 'Untitled project', 'up-next-project'),
-                dashboardNode('strong', task.title), dashboardNode('small', `${phase.name} · Step ${stepNumber} · ${step.title}`));
-            tasks.append(item);
+        const groups = new Map();
+        for (const {project, task, phase, step, stepNumber} of assignedReadyTasks(projects, user.id, user.email)) {
+            if (!groups.has(project.id)) groups.set(project.id, {project, phase, step, stepNumber, tasks: []});
+            groups.get(project.id).tasks.push(task);
         }
-        if (!ready.length) tasks.append(dashboardNode('p', 'You’re caught up on tasks in the current steps.', 'up-next-empty'));
+        for (const group of groups.values()) tasks.append(assignedProjectCard(group));
+        if (!groups.size) tasks.append(dashboardNode('p', 'You’re caught up on tasks in the current steps.', 'up-next-empty'));
     }
     async function loadMessages() {
         messages.replaceChildren(dashboardNode('p', 'Loading unread messages…', 'up-next-empty'));
