@@ -113,7 +113,7 @@ test('the mobile dock reveals on tap or upward travel and leaves the side rail a
             toggle:(name,on)=>on ? classes.add(name) : classes.delete(name),
             contains:name=>classes.has(name)
         },
-        append(){}, setAttribute(name,value){this[name]=value;},
+        append(){}, replaceChildren(){}, setAttribute(name,value){this[name]=value;},
         addEventListener(name,handler){this[name]=handler;},
         querySelector:()=>null
     });
@@ -152,4 +152,42 @@ test('the mobile dock reveals on tap or upward travel and leaves the side rail a
     check(220,true);
     bar.matches=false;
     check(220,false);
+});
+
+test('desktop search and quick actions belong to the header even with the sidebar closed',()=>{
+    const handlers={};
+    const element=()=>({
+        children:[], value:'', classList:{add(){},contains(){return false;},toggle(){}},
+        setAttribute(key,value){this[key]=value;},
+        addEventListener(name,fn){this['on'+name]=fn;},
+        append(...children){this.children.push(...children);},
+        replaceChildren(...children){this.children=children;},
+        getBoundingClientRect(){return {top:32};},
+        focus(){this.focused=true;this.onfocus?.();}
+    });
+    let tools;
+    const nav=element(),brand={after(group){tools=group;}};
+    nav.before=()=>{};
+    const context={
+        clearTimeout,URLSearchParams,location:{pathname:'/index.html',search:''},navigator:{platform:'MacIntel'},
+        scrollY:0,innerHeight:800,crmNavigation:{icon:element},workspaceSearch:{},
+        matchMedia:q=>({matches:q.startsWith('(min-width'),addEventListener(){}}),
+        document:{
+            body:element(),documentElement:{scrollHeight:1400},
+            getElementById:id=>id==='main-navigation'?nav:null,
+            querySelector:selector=>selector==='.crm-header-brand'?brand:
+                selector.startsWith('.home-overview')?{offsetHeight:124}:null,
+            createElement:element,addEventListener(name,fn){handlers[name]=fn;}
+        },
+        addEventListener(){}, MutationObserver:class {observe(){}}
+    };
+    context.window=context;
+    vm.runInNewContext(fs.readFileSync('workspace-tools.js','utf8'),context);
+    const [field,actions]=tools.children;
+    assert.equal(actions['aria-label'],'Quick actions');
+    const input=field.children.find(el=>el.type==='search');
+    assert.equal(input['aria-label'],'Search CRM');
+    handlers.keydown({key:'k',metaKey:true,target:{closest:()=>null},preventDefault(){}});
+    assert.ok(input.focused);
+    assert.equal(field.children.at(-1).hidden,false);
 });

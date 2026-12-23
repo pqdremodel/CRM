@@ -50,6 +50,9 @@ test('active projects shows the entire team across phases independently of the p
     });
     for (const file of ['project-progress.js','project-colors.js','personal-up-next.js','dashboard.js']) vm.runInContext(fs.readFileSync(file,'utf8'),page);
     await init();
+    assert.equal(elements['load-status'],undefined);
+    assert.equal(elements['load-error'].hidden,true);
+    assert.match(elements['refresh-time'].textContent,/Updated/);
     const cards = elements['project-list'].children;
     assert.equal(cards.length,8);
     assert.equal(new Set(cards.map(card => card.style['--project-color'])).size,8);

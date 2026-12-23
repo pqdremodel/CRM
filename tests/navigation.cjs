@@ -14,12 +14,14 @@ class Element {
     remove() { this.parent.children=this.parent.children.filter(child=>child!==this); }
     setAttribute(k,v) { this[k]=v; }
     removeAttribute(k) { delete this[k]; }
+    click() { this.events.click(); }
     addEventListener(k,fn) { this.events[k]=fn; }
     querySelector(selector) { return this.children.find(el => '.'+el.className===selector); }
     getBoundingClientRect() { return {top:720, width:370, height:66}; }
 }
 
 function mount(path, {width=390, referrer='', storage=new Map()}={}) {
+    const gestures={};
     const elements={}, nodes=key=>elements[key]??=new Element();
     const nav=nodes('main-navigation'), menu=nodes('links');
     nodes('mobile-drawer').querySelector=()=>menu;
@@ -32,11 +34,12 @@ function mount(path, {width=390, referrer='', storage=new Map()}={}) {
         scrollTo({top}){ctx.scrollY=top;},
         matchMedia:query=>({matches:query.startsWith('(min') ? width>=901 : width<=768,addEventListener(){}}),
         document:{referrer,body:new Element(),documentElement:new Element(),getElementById:nodes,
-            createElement:()=>new Element(),addEventListener(){},
+            createElement:()=>new Element(),addEventListener(type,fn){gestures[type]=fn;},
+            querySelector:()=>null,
             querySelectorAll:selector=>selector==='.nav-destination' ? [...nav.children,...menu.children] : []}};
     ctx.window=ctx;
     vm.runInNewContext(fs.readFileSync('navigation.js','utf8'),ctx);
-    return {ctx,nav,menu,api:ctx.crmNavigation,back:()=>nodes('global-back-btn').events.click()};
+    return {ctx,nav,menu,gestures,api:ctx.crmNavigation,back:()=>nodes('global-back-btn').events.click()};
 }
 
 test('shared destinations keep a sales job in Leads and route direct links to the right parent',()=>{
@@ -123,4 +126,38 @@ test('every workspace page mounts the navigation before init and removes the obs
             assert.ok(html.indexOf('src="navigation.js')<html.indexOf("dispatchEvent(new Event('app:init')"),file);
         }
     }
+});
+
+test('Home keeps Calendar in navigation and omits duplicate header shortcuts',()=>{
+    const header=fs.readFileSync('index.html','utf8').match(/<header class="home-header[^]*?<\/header>/)[0];
+    assert.doesNotMatch(header,/calendar\.html|leads\.html\?create/);
+    assert.match(header,/home-account-link/);
+    assert.ok(mount('index.html').nav.children.some(a=>a.href==='calendar.html'));
+});
+
+test('only a completed rightward edge swipe triggers the mobile Back action',()=>{
+    const {ctx,gestures,api}=mount('project.html?id=one');
+    function swipe(x,dx,dy,options={}) {
+        const target={closest:()=>options.control};
+        const start={touches:[{clientX:x,clientY:180}],target};
+        const end={clientX:x+dx,clientY:180+dy};
+        gestures.touchstart(start);
+        gestures.touchmove({touches:[end]});
+        if(options.cancel) gestures.touchcancel();
+        gestures.touchend({touches:[],changedTouches:[end]});
+    }
+    swipe(80,120,0);
+    swipe(8,30,0);
+    swipe(8,100,85);
+    swipe(8,120,0,{cancel:true});
+    swipe(8,120,0,{control:true});
+    api.focus('procedure',true);
+    swipe(8,120,0);
+    api.focus('procedure',false);
+    ctx.document.querySelector=()=>({});
+    swipe(8,120,0);
+    assert.equal(ctx.history.destination,undefined);
+    ctx.document.querySelector=()=>null;
+    swipe(8,120,0);
+    assert.equal(ctx.history.destination,'clients.html');
 });

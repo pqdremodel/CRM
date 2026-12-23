@@ -29,7 +29,7 @@
     -webkit-tap-highlight-color: transparent;
 }
 .nav-symbol { display: grid; place-items: center; flex: none; }
-.home-account-link svg, .home-calendar-shortcut svg { width: 17px; height: 17px; }
+.home-account-link svg { width: 17px; height: 17px; }
 #mobile-back-btn .nav-symbol { color: var(--ui-link); }
 #mobile-drawer .nav-destination { flex-shrink: 0; }
 .page-messages button.contact-item {
@@ -79,6 +79,12 @@
     .desktop-menu-collapsed .workspace-nav { transform: translateX(-100%); visibility: hidden; pointer-events: none; }
 }
 @media (max-width: 900px) {
+    /* Keep the shortcut available to keyboard and screen reader users. */
+    .crm-page .crm-header #global-back-btn:not(:focus-visible) {
+        position: absolute;
+        clip-path: inset(50%);
+        pointer-events: none;
+    }
     .crm-page .crm-header-actions button, #mobile-back-btn, #mobile-menu-btn,
     #mobile-drawer button, .home-page .home-account-link {
         min-height: 44px;
@@ -169,8 +175,8 @@
     .nav-destination[aria-current] { outline: 2px solid Highlight; outline-offset: -3px; }
 }
 
-/* Search and quick actions live beside the destinations. */
-.tool-button, .workspace-panel .tool-submit, .workspace-panel .tool-more {
+/* Shared workspace search and quick actions. */
+.tool-button, .workspace-panel .tool-submit, .tool-more {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -195,15 +201,108 @@
 }
 .workspace-tools { display: flex; gap: 9px; }
 .compact-banner { display: none; }
-.workspace-nav .workspace-tools {
-    flex-direction: column;
-    border-top: 1px solid #dae4eb;
-    margin-block: 10px;
-    padding-top: 14px;
+@media (min-width:901px) {
+    .workspace-tools {
+        margin-left: auto;
+        flex: 0 1 464px;
+        min-width: 324px;
+        gap: 12px;
+        align-items: center;
+    }
+    .workspace-tools .tool-plus {
+        padding: 0 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 600;
+        gap: 6px;
+        white-space: nowrap;
+    }
+    .workspace-tools svg { width: 19px; height: 19px; }
+    .home-page .home-account-link { flex: none; font-size: 13px; }
+    .header-search {
+        flex: 1;
+        min-width: 0;
+        position: relative;
+        color: #587184;
+        text-align: left;
+    }
+    .header-search > .nav-symbol, .header-search .search-hint {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
+    .header-search > .nav-symbol { left: 13px; }
+    .header-search .tool-query {
+        appearance: none;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        height: 44px;
+        padding: 0 12px 0 41px;
+        border: 1px solid #aec4d1;
+        background: white;
+        border-radius: 12px;
+        font: inherit;
+        font-size: 14px;
+        color: #17384b;
+        box-shadow: 0 1px 2px #20374405;
+    }
+    .header-search .tool-query::placeholder { color: #526b7d; opacity: 1; }
+    .header-search .tool-query:hover { border-color: #7699ae; }
+    .header-search .tool-query:focus {
+        outline: none;
+        border-color: #2278a1;
+        box-shadow: 0 0 0 3px #1675a21a;
+    }
+    .search-hint {
+        right: 11px;
+        font: 500 12px/20px system-ui, sans-serif;
+        padding: 0 6px;
+        border: 1px solid #d6e1e9;
+        border-radius: 6px;
+        background: #f6f9fb;
+    }
+    .header-search:focus-within .search-hint { display: none; }
+    .search-dropdown {
+        position: absolute;
+        z-index: 1010;
+        top: calc(100% + 9px);
+        right: 0;
+        box-sizing: border-box;
+        width: 460px;
+        max-height: min(560px,calc(100dvh - 142px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: white;
+        border: 1px solid #d4e1e9;
+        border-radius: 16px;
+        box-shadow: 0 12px 36px #17384b1c, 0 2px 6px #17384b0a;
+        padding: 14px 17px;
+    }
+    .search-dropdown .tool-status { margin: 0; }
+    .search-dropdown .tool-result { border-radius: 6px; }
+    .search-dropdown .tool-result:focus-visible {
+        outline: 2px solid #2681aa;
+        outline-offset: -2px;
+        background: #eef7fd;
+    }
+    .search-dropdown .tool-more { color: #166084; }
+    .crm-header .crm-header-brand { flex: 1 1 auto; }
+    .crm-header-brand .crm-banner-copy { min-width: 155px; }
+    .home-page .crm-header-brand { flex: 0 0 auto; }
+    .home-page .home-brand-header .workspace-tools { min-width: 232px; }
 }
-.workspace-nav .workspace-tools button { justify-content: flex-start; padding: 0 14px; }
-.workspace-nav .workspace-tools button:first-child { background: #eff4f8; }
-.workspace-nav .workspace-tools svg { width: 20px; }
+@media (min-width:901px) and (max-width:1140px) {
+    body:not(.desktop-menu-collapsed) .workspace-tools .tool-plus { width: 44px; padding: 0; }
+    body:not(.desktop-menu-collapsed) .workspace-tools .tool-label,
+    body:not(.desktop-menu-collapsed) .search-hint,
+    .home-page:not(.desktop-menu-collapsed) .home-account-link span:not(.nav-symbol) { display: none; }
+    body:not(.desktop-menu-collapsed) .workspace-tools { min-width: 206px; flex-basis: 302px; }
+    body:not(.desktop-menu-collapsed) .crm-header-brand { gap: 14px; }
+    body:not(.desktop-menu-collapsed) .crm-banner-copy { padding-left: 14px; }
+    .home-page:not(.desktop-menu-collapsed) .home-account-link { padding: 0; width: 44px; justify-content: center; }
+}
 @media (max-width:900px) {
     :root {
         --tools-right: max(16px,env(safe-area-inset-right),calc(50% - 214px));
@@ -244,7 +343,7 @@
         position: fixed;
         z-index: 990;
         inset: 0 0 auto;
-        grid-template-columns: auto minmax(0,1fr) auto;
+        grid-template-columns: 44px minmax(0,1fr) 44px;
         align-items: center;
         padding: calc(4px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 4px max(10px,env(safe-area-inset-left));
         background: #f7fafb;

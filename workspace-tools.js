@@ -38,10 +38,17 @@
     for (const btn of [search,plus]) btn.setAttribute('aria-haspopup','dialog');
     plus.classList.add('tool-plus');
     tools.id = 'workspace-tools';
-    tools.append(search,plus);
+    let headerSearch;
     function placeTools() {
-        if (desktop.matches) nav.querySelector('[data-section=settings]').before(tools);
-        else nav.after(tools);
+        if (desktop.matches) {
+            headerSearch ||= createHeaderSearch();
+            tools.replaceChildren(headerSearch.field,plus);
+            document.querySelector('.crm-header-brand').after(tools);
+        } else {
+            headerSearch?.dismiss();
+            tools.replaceChildren(search,plus);
+            nav.after(tools);
+        }
     }
     placeTools();
     desktop.addEventListener('change',placeTools);
@@ -49,11 +56,11 @@
     // Keep the full header in normal flow. Compact controls never move the content.
     const banner = document.querySelector('.home-overview, .crm-header');
     const compact = node('div','compact-banner');
-    const back = document.getElementById('global-back-btn');
     const title = node('span','compact-title');
-    compact.append(button('Open navigation','menu',() => document.getElementById('mobile-menu-btn').click()),
-        title, back ? button('Go back','back',() => back.click()) :
-        button('My account','account',() => location.assign('settings.html#profile-title')));
+    compact.append(button('Open navigation','menu',() => document.getElementById('mobile-menu-btn').click()),title);
+    if (document.querySelector('.home-account-link')) {
+        compact.append(button('My account','account',() => location.assign('settings.html#profile-title')));
+    }
     compact.inert = true;
     document.body.append(compact);
     const bottomBar = matchMedia('(max-width:900px) and (min-height:481px), (max-width:559px)');
@@ -153,7 +160,12 @@
             event.altKey || event.shiftKey || document.querySelector('dialog[open],.modal-overlay.active') ||
             nav.hidden || event.target.closest('input,textarea,select,[contenteditable=true]')) return;
         event.preventDefault();
-        openPanel('search');
+        if (desktop.matches && headerSearch.input.getBoundingClientRect().top >= 0) {
+            headerSearch.input.focus();
+        } else {
+            // Don't lose the user's scroll position when the header is off screen.
+            openPanel('search');
+        }
     });
     const actions = [
         ['lead','New lead','leads'],
@@ -163,6 +175,7 @@
     ];
     function openPanel(mode) {
         if (busy) return;
+        headerSearch?.dismiss();
         if (mode === 'lead') {
             close();
             const add = document.getElementById('btn-add-lead');
@@ -192,12 +205,14 @@
                 body.append(item);
             }
             body.firstElementChild.focus({preventScroll:true});
-        } else if (mode === 'search') searchPanel(body,current);
-        else if (mode === 'message') recipients(body,current);
+        } else if (mode === 'search') {
+            const controls = queryInput(body,'Search by name, address or keyword');
+            dispose = connectSearch(controls,body,current);
+        } else if (mode === 'message') recipients(body,current);
         else projectForm(body,current,mode);
     }
 
-    function queryInput(body,placeholder) {
+    function queryInput(body,placeholder,focus = true) {
         const input = node('input','tool-query');
         input.type = 'search';
         input.placeholder = placeholder;
@@ -209,7 +224,7 @@
         status.setAttribute('role','status');
         const results = node('div','tool-results');
         body.append(input,status,results);
-        input.focus({preventScroll:true});
+        if (focus) input.focus({preventScroll:true});
         return {input,status,results};
     }
     function renderGroup(container,name,items) {
@@ -265,12 +280,75 @@
         const offset = Math.max(0,content.toLowerCase().indexOf(term.toLowerCase()) - 24);
         return (offset ? '…' : '') + content.slice(offset);
     }
-    function searchPanel(body,current) {
-        const {input,status,results} = queryInput(body,'Search by name, address or keyword');
+    function createHeaderSearch() {
+        const field = node('div','header-search');
+        field.setAttribute('role','search');
+        const dropdown = node('div','search-dropdown');
+        dropdown.id = 'crm-search-results';
+        dropdown.hidden = true;
+        const controls = queryInput(dropdown,'Search CRM',false);
+        const {input,results,status} = controls;
+        input.setAttribute('aria-controls',dropdown.id);
+        input.setAttribute('aria-keyshortcuts','Control+k Meta+k');
+        const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+        const hint = node('kbd','search-hint',mac ? '⌘ K' : 'Ctrl K');
+        hint.setAttribute('aria-hidden','true');
+        field.append(icon(paths.search),input,hint,dropdown);
+
+        let disconnect;
+        function show() {
+            if (!dropdown.hidden) return;
+            dropdown.hidden = false;
+            disconnect = connectSearch(controls,dropdown,() => !dropdown.hidden);
+        }
+        function dismiss() {
+            if (dropdown.hidden) return;
+            dropdown.hidden = true;
+            disconnect();
+            disconnect = null;
+            input.value = '';
+            results.replaceChildren();
+            status.textContent = '';
+        }
+        input.addEventListener('focus',show);
+        input.addEventListener('click',show);
+        field.addEventListener('focusout',() => requestAnimationFrame(() => {
+            if (!field.contains(document.activeElement)) dismiss();
+        }));
+        document.addEventListener('pointerdown',event => {
+            if (!field.contains(event.target)) dismiss();
+        });
+        window.addEventListener('pagehide',dismiss);
+        field.addEventListener('keydown',event => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                dismiss();
+                input.blur();
+                return;
+            }
+            if (!['ArrowDown','ArrowUp','Enter'].includes(event.key)) return;
+            if (event.key === 'Enter') {
+                if (event.target === input) {
+                    event.preventDefault();
+                    results.querySelector('a')?.click();
+                }
+                return;
+            }
+            const choices = [input,...results.querySelectorAll('a,button')];
+            event.preventDefault();
+            const next = choices.indexOf(event.target) + (event.key === 'ArrowDown' ? 1 : -1);
+            choices[next]?.focus();
+        });
+        return {field,input,dismiss};
+    }
+
+    // Desktop and phone searches share matching, cancellation and result links.
+    function connectSearch({input,status,results},body,current) {
         let directory, timer, request;
-        dispose = () => { clearTimeout(timer); request?.abort(); };
+        const cancel = () => { clearTimeout(timer); request?.abort(); };
         function update() {
-            dispose();
+            cancel();
             results.replaceChildren();
             body.scrollTop = 0;
             const term = input.value.trim();
@@ -312,6 +390,10 @@
         }
         input.addEventListener('input',update);
         update();
+        return () => {
+            cancel();
+            input.removeEventListener('input',update);
+        };
     }
 
     async function projectForm(body,current,mode) {

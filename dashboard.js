@@ -20,7 +20,6 @@ document.addEventListener('app:init', async () => {
         refreshActivity();
     });
     const meetings = startMeetingReminders(user);
-    const status = document.getElementById('load-status');
     const errorBox = document.getElementById('load-error');
     const activity = document.getElementById('project-list');
     const retry = document.getElementById('retry');
@@ -108,7 +107,7 @@ document.addEventListener('app:init', async () => {
         queue.inert = true;
         queueRefresh.disabled = true;
         const messagesLoaded = Promise.all([personal.loadMessages(), meetings.refresh()]);
-        retry.disabled = true; errorBox.hidden = true; status.textContent = 'Loading your workspace…';
+        retry.disabled = true; errorBox.hidden = true;
         activity.setAttribute('aria-busy', 'true');
         try {
             // Fetch every page so summaries do not silently stop at Supabase's row limit.
@@ -125,12 +124,11 @@ document.addEventListener('app:init', async () => {
             globalThis.projectColors?.buildDirectory(projects);
             renderActiveProjects();
             personal.setProjects(projects);
-            status.textContent = 'Live project overview';
             document.getElementById('refresh-time').textContent = `Updated ${new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
         } catch (error) {
             projects = [];
             console.error('Dashboard load failed:', error);
-            status.textContent = 'Workspace unavailable'; errorBox.hidden = false;
+            errorBox.hidden = false;
             list.replaceChildren(dashboardNode('p', 'Project details are unavailable until the connection is restored.', 'empty'));
             personal.taskError();
         } finally {

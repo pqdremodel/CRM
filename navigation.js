@@ -36,8 +36,7 @@
         ['#desktop-menu-toggle i, #mobile-menu-btn i', 'M4 6h16M4 12h16M4 18h16'],
         ['#global-back-btn i, #mobile-back-btn i', 'M11 5l-7 7 7 7M4 12h16'],
         ['.drawer-header button i', 'M6 6l12 12M18 6 6 18'],
-        ['.home-account-link i', icons.account],
-        ['.home-calendar-shortcut i', icons.calendar]
+        ['.home-account-link i', icons.account]
     ]) {
         document.querySelectorAll(selector).forEach(el => el.replaceWith(symbol(path)));
     }
@@ -113,7 +112,8 @@
     const previous = document.referrer && new URL(document.referrer);
     const parentPages = new Set([...Object.values(roots), 'project.html', 'lead-details.html',
         'meeting.html', 'project-defaults.html', 'lead-defaults.html', 'completion-defaults.html']);
-    document.getElementById('global-back-btn')?.addEventListener('click', () => {
+    const back = document.getElementById('global-back-btn');
+    back?.addEventListener('click', () => {
         if (history.length > 1 && previous && previous.origin === location.origin &&
             parentPages.has(previous.pathname.split('/').pop() || 'index.html')) {
             history.back();
@@ -121,6 +121,47 @@
             location.assign(job ? 'project.html?id=' + encodeURIComponent(job) : root ? roots.home : roots[current]);
         }
     });
+
+    // Leave native edge navigation in charge. Only handle a completed swipe
+    // when the browser passes the entire touch sequence through to this page.
+    if (back) {
+        let swipe;
+        const cancelSwipe = () => { swipe = null; };
+        const overlayOpen = () => document.querySelector('dialog[open], .modal-overlay.active, [aria-modal=true]:not([hidden])');
+        document.addEventListener('touchstart', event => {
+            cancelSwipe();
+            if (desktop.matches || event.defaultPrevented || event.touches.length !== 1) return;
+            const touch = event.touches[0];
+            if (touch.clientX > 28 || overlayOpen() || window.visualViewport?.scale > 1) return;
+            if (event.target.closest('input, textarea, select, button, [contenteditable], [role=slider], video, canvas, .workflow-drag-handle')) return;
+            for (let el = event.target; el && el !== document.body; el = el.parentElement) {
+                if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+            }
+            const thread = phone.matches && document.body.classList.contains('mobile-chat-active');
+            if (nav.hidden && !thread) return;
+            swipe = { x:touch.clientX, y:touch.clientY, scroll:scrollY,
+                button:thread ? document.getElementById('mobile-back-btn') : back };
+        }, {passive:true});
+        document.addEventListener('touchmove', event => {
+            if (!swipe) return;
+            const touch = event.touches[0];
+            if (event.touches.length !== 1 || event.defaultPrevented ||
+                touch.clientX < swipe.x - 8 || Math.abs(touch.clientY - swipe.y) > 44) cancelSwipe();
+        }, {passive:true});
+        document.addEventListener('touchend', event => {
+            const start = swipe;
+            cancelSwipe();
+            if (!start || event.defaultPrevented || desktop.matches || event.touches.length || overlayOpen()) return;
+            const touch = event.changedTouches[0];
+            const dx = touch.clientX - start.x;
+            if (dx >= 72 && dx > 2 * Math.abs(touch.clientY - start.y) && Math.abs(scrollY - start.scroll) < 8) {
+                start.button?.click();
+            }
+        }, {passive:true});
+        document.addEventListener('touchcancel', cancelSwipe, {passive:true});
+        window.addEventListener('popstate', cancelSwipe);
+        window.addEventListener('pagehide', cancelSwipe);
+    }
 
     // Store only list coordinates and calendar choices, scoped to the signed-in account.
     let userId, saved = {}, ready = false;

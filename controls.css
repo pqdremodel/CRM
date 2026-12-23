@@ -34,7 +34,7 @@
 .crm-page details > summary:focus-visible { outline-offset: -3px; }
 
 @media (hover:hover) and (pointer:fine) {
-    .crm-page :is(.btn-outline, .crm-header button, .workflow-tools button):enabled:hover,
+    .crm-page :is(.btn-outline, .crm-header-actions button, .workflow-tools button):enabled:hover,
     .crm-page a.btn-outline:hover,
     .home-page :is(#up-next-refresh, #recent-activity-refresh, #recent-activity-toggle, #recent-activity-undo):enabled:hover,
     #desktop-menu-toggle:hover, .home-account-link:hover {
