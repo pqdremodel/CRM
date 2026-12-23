@@ -131,7 +131,7 @@
         const jobUrl=event.project_id?'project.html?id='+encodeURIComponent(event.project_id):event.lead_id?'lead-details.html?id='+encodeURIComponent(event.lead_id):'calendar.html';
         $('meeting-job').href=jobUrl;
         if(event.project_id) {
-            supabaseClient.from('clients').select('id,sales_steps').eq('id',event.project_id).single().then(({data,error})=>{
+            supabaseClient.from('clients').select('id,sales_steps,phase_assignments,checklist_revision').eq('id',event.project_id).single().then(({data,error})=>{
                 if(data && !error)window.mountSalesInformation?.(data,$('sales-information'));
             });
         }

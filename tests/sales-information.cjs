@@ -7,14 +7,16 @@ class El {
  addEventListener(e,fn){this.listeners[e]=fn;}
  querySelectorAll(selector){return this.children.flatMap(el=>[...(selector.split(',').includes(el.tag)?[el]:[]),...el.querySelectorAll(selector)]);}
 }
-function setup(failure=false,note="Original"){
+function setup(failure=false,note="Original",revision){
  const host=new El('section'),linkedNotes=new El('section'),calls=[],events={};
  const steps=[{id:'intake',tasks:[{id:'schedule',completed:true}]},{id:'info',kind:'shared',tasks:[{id:'contact',title:'Record Client Information',completed:false,project_notes:note,assigned_to:'person'}]}];
- const win={confirm:()=>true,addEventListener:(e,fn)=>events[e]=fn,dispatchEvent:e=>events[e.type]?.(e)};
+ const win={addTaskAssignment:(card,task,save,inherited)=>{win.assignment={save,inherited};},confirm:()=>true,addEventListener:(e,fn)=>events[e]=fn,dispatchEvent:e=>events[e.type]?.(e)};
  const context={window:win,location:{search:''},URLSearchParams,CustomEvent:class{constructor(type,props){this.type=type;Object.assign(this,props);}},Option:class extends El{constructor(text,value){super('option');this.textContent=text;this.value=value;}},
- document:{createElement:tag=>new El(tag),getElementById:id=>id==='visit-job-notes'?linkedNotes:null},supabaseClient:{from(){const q={update(value){calls.push({value,filters:[]});return q;},eq(...filter){calls.at(-1).filters.push(filter);return q;},select(){return q;},async single(){return failure?{error:{code:'PGRST116'}}:{data:calls.at(-1).value};}};return q;}}};
- vm.runInNewContext(fs.readFileSync('sales-information.js','utf8'),context);
- win.mountSalesInformation({id:'job',sales_steps:steps},host);
+ document:{createElement:tag=>new El(tag),getElementById:id=>id==='visit-job-notes'?linkedNotes:null},supabaseClient:{from(){const q={update(value){calls.push({value,filters:[]});return q;},eq(...filter){calls.at(-1).filters.push(filter);return q;},select(){return q;},async single(){return failure?{error:{code:'PGRST116'}}:{data:{...calls.at(-1).value,...(revision == null ? {} : {checklist_revision:revision+calls.length})}};}};return q;}}};
+ vm.createContext(context);
+ vm.runInContext(fs.readFileSync('project-progress.js','utf8'),context);
+ vm.runInContext(fs.readFileSync('sales-information.js','utf8'),context);
+ win.mountSalesInformation({id:'job',sales_steps:steps,checklist_revision:revision},host);
  return {host,linkedNotes,calls,steps,win};
 }
 test('shared status saves only job snapshot and preserves stage progress and notes',async()=>{
@@ -88,4 +90,19 @@ test('checklist suggestions stay hidden from Notes until actual text is entered'
  await s.host.savePendingNotes();
  assert.equal(s.calls[0].value.sales_steps[1].tasks[0].project_notes,'Actual site notes');
  }
+});
+
+test('shared assignments inherit the Lead owner and advance the job revision for the next edit',async()=>{
+ const {win,calls,host}=setup(false,'Keep this note',7);
+ assert.equal(win.assignment.inherited.assigned_to,'val@pqdremodels.com');
+ await win.assignment.save(undefined,null);
+ const task=calls[0].value.sales_steps[1].tasks[0];
+ assert.equal(task.assigned_to,undefined);
+ assert.equal(task.project_notes,'Keep this note');
+ assert.deepEqual(calls[0].filters,[['id','job'],['checklist_revision',7]]);
+ const select=host.querySelectorAll('select')[0];
+ select.value='in_progress';
+ await select.listeners.change();
+ assert.deepEqual(calls[1].filters,[['id','job'],['checklist_revision',8]]);
+ assert.equal(calls[1].value.sales_steps[1].tasks[0].information_status,'in_progress');
 });

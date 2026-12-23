@@ -192,7 +192,7 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .client-delete { width: 32px; height: 32px; border: 0; border-radius: 50%; background: #f7f7f7; color: #969696; display: grid; place-items: center; cursor: pointer; }
 .client-delete:hover { background: #fff0f0; color: #b34848; }
 .page-clients .pagination { padding-top: 26px; margin-top: 0; }
-/* Settings use one profile card and two supporting preference cards. */
+/* Settings */
 .crm-page .settings-panels { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: 22px; max-width: none; }
 .crm-page .settings-panels > .settings-preferences { display: flex; flex-direction: column; gap: 22px; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none; box-shadow: none !important; }
 .crm-page .settings-card { background: #fff; border: 1px solid #e6e6e6; border-radius: 25px; padding: 26px; box-shadow: 0 5px 18px #00000005; min-width: 0; }
@@ -217,6 +217,30 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .settings-save-row { display: flex; justify-content: flex-end; padding-top: 3px; }
 .crm-page .settings-save-row .btn { gap: 16px; }
 .settings-card-description { color: #777; font-size: 14px; line-height: 1.65; margin-bottom: 23px; }
+.settings-procedures { list-style: none; margin: 0; padding: 0; }
+.settings-procedures li { border-top: 1px solid var(--ui-border); }
+.settings-procedures a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 8px;
+    color: var(--ui-link);
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+}
+.settings-procedures a::before { content: counter(list-item) "."; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.settings-procedures a::after {
+    content: "";
+    margin-left: auto;
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+}
+.settings-procedures a:is(:hover, :focus-visible) { background: var(--ui-tint); }
 .settings-preference-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid #eee; padding-top: 22px; }
 .settings-preference-row strong { font-size: 13px; font-weight: 500; }
 .settings-preference-row p { font-size: 11px; color: #888; line-height: 1.6; margin-top: 5px; }

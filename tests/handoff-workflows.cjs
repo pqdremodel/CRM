@@ -47,7 +47,9 @@ async function setup(file, { failure = false, conflict = false, projectSteps = s
     } };
     const context = { document, supabaseClient: client, requireAuth: async () => ({ getDisplayName: () => 'Tester', getAvatarUrl: () => '' }),
         URLSearchParams, window: { addTaskAssignment: (card, task, save) => assignments.push({task,save}), location: { reload(){reloads++;}, search: taskId ? '?task=' + taskId : (projectId ? '?project=' + projectId : '') }, addEventListener() {}, confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }) }, crypto: require('node:crypto').webcrypto, console: { error() {} } };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
+    vm.createContext(context);
+    vm.runInContext(fs.readFileSync('project-progress.js','utf8'), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
     if (init) await init(); else context.window.loadProjectChecklist({ id: 'project1', project_steps: projectSteps,sales_steps:salesSteps,awaiting_consultation:awaiting });
     const click = async element => { await element.listeners.click({ preventDefault() {}, stopPropagation() {} }); await new Promise(resolve => setImmediate(resolve)); };
     const submit = async () => { await form.listeners.submit({ preventDefault() {} }); };
@@ -62,13 +64,13 @@ test('sales completion saves only sales snapshot with conflict guard',async()=>{
 });
 test('handoff requires completed tasks and uses server gate before reloading',async()=>{
  const s=await setup('project-checklist.js',{salesSteps:seed,awaiting:true});
- assert.equal(s.el('project-task-list').querySelectorAll('button').some(b=>b.textContent==='Start project procedure →'),false);
+ assert.equal(s.el('project-task-list').querySelectorAll('button').some(b=>b.textContent==='Start Pre-Construction →'),false);
  const ready=structuredClone(seed);ready[0].tasks[0].completed=true;
  const r=await setup('project-checklist.js',{salesSteps:ready,awaiting:true,rpcError:{message:'Finish the consultation before handoff'}});
- await r.click(r.el('project-task-list').querySelectorAll('button').find(b=>b.textContent==='Start project procedure →'));
+ await r.click(r.el('project-task-list').querySelectorAll('button').find(b=>b.textContent==='Start Pre-Construction →'));
  assert.equal(r.reloads(),0);assert.match(r.el('project-task-message').textContent,/Finish the consultation/);
  const ok=await setup('project-checklist.js',{salesSteps:ready,awaiting:true});
- await ok.click(ok.el('project-task-list').querySelectorAll('button').find(b=>b.textContent==='Start project procedure →'));
+ await ok.click(ok.el('project-task-list').querySelectorAll('button').find(b=>b.textContent==='Start Pre-Construction →'));
  assert.equal(ok.reloads(),1);assert.equal(ok.calls.find(c=>c.rpc).args.start_project,true);
 });
 test('sales task notes never alter the project template or project snapshot',async()=>{

@@ -1,14 +1,55 @@
 document.addEventListener('app:init', async () => {
-    const projectId = window.location?.search ? new URLSearchParams(window.location.search).get('project') : null;
-    const completionDefaults = document.body?.dataset?.procedure === 'completion';
+    const params = new URLSearchParams(window.location.search);
+    const projectId = params.get('project');
     const leadDefaults = document.body?.dataset?.procedure === 'lead';
-    const projectMode = projectId !== null;
-    const phase = new URLSearchParams(window.location.search).get('phase');
-    const projectField = completionDefaults || phase==='completion' ? 'completion_steps' : phase==='sales' ? 'sales_steps' : 'project_steps';
-    const revisionField = completionDefaults ? 'completion_revision' : leadDefaults ? 'lead_revision' : 'revision';
-    const stepsField = completionDefaults ? 'completion_steps' : leadDefaults ? 'lead_steps' : 'steps';
-    const defaultsSelect = `steps:${stepsField},revision:${revisionField}`;
+    const legacyCompletion = document.body?.dataset?.procedure === 'completion';
+    const projectMode = !leadDefaults && !legacyCompletion && projectId !== null;
+    const phase = procedurePhases.find(item => item.key === params.get('phase')) || procedurePhases[1];
+    const projectField = phase.field;
+    let projectRevision;
+    const procedures = new Map([
+        ['lead', { name: 'Lead', prefix: 'lead_', description: 'New leads receive a copy of these steps and tasks.' }],
+        ['pre-construction', { name: 'Pre-Construction', prefix: '', description: 'New projects receive a copy of these steps and tasks.' }],
+        ['production', { name: 'Production', prefix: 'production_', description: 'Organize the tasks your team performs during construction.' }],
+        ['project-completion', { name: 'Project Completion', prefix: 'completion_', description: 'Manage the walkthrough, final payment, job costing, and review follow-up.' }],
+        ['warranty', { name: 'Warranty', prefix: 'warranty_', description: 'Organize warranty requests, repairs, and follow-up.' }]
+    ]);
+    const procedureKey = leadDefaults ? 'lead' : legacyCompletion ? 'project-completion' : params.get('procedure') ?? 'pre-construction';
     const message = document.getElementById('workflow-message');
+    if (!procedures.has(procedureKey) || (params.has('procedure') && (projectMode || procedureKey === 'lead'))) {
+        message.textContent = 'Unknown procedure. Open a procedure from Settings.';
+        message.dataset.error = 'true';
+        return;
+    }
+    // Pre-Construction keeps the original steps and revision columns.
+    const procedure = procedures.get(procedureKey);
+    const completionDefaults = procedureKey === 'project-completion';
+    let stepsField = procedure.prefix + 'steps';
+    let revisionField = procedure.prefix + 'revision';
+    async function loadDefaults() {
+        const selectDefaults = () => supabaseClient.from('project_defaults')
+            .select(`${stepsField},${revisionField}`).eq('id', true).single();
+        const result = await selectDefaults();
+        // Older installations of the five-procedure editor may only have the longer names.
+        // An intentionally empty original checklist is still authoritative.
+        if (completionDefaults && ['42703', 'PGRST204'].includes(result.error?.code)) {
+            stepsField = 'project_completion_steps';
+            revisionField = 'project_completion_revision';
+            return selectDefaults();
+        }
+        return result;
+    }
+    const title = projectMode
+        ? `Edit ${phase.name} Procedure`
+        : procedure.name + ' Procedure';
+    document.title = title + ' - PQD Remodels';
+    document.getElementById('procedure-page-title').textContent = title;
+    if (!projectMode) {
+        document.getElementById('procedure-heading').textContent = 'Steps and tasks';
+        document.getElementById('procedure-description').textContent = procedure.description +
+            ' Default assignee · ' + assignmentLabel(defaultAssignment(procedurePhases.find(item => item.name === procedure.name)));
+        status(`Loading ${title}…`);
+    }
     const form = document.getElementById('workflow-form');
     const container = document.getElementById('workflow-steps');
     const save = document.getElementById('workflow-save');
@@ -149,7 +190,9 @@ document.addEventListener('app:init', async () => {
         count();
     }
     function count() {
-        document.getElementById('workflow-count').textContent = `${steps.length} steps · ${steps.reduce((sum, step) => sum + step.tasks.length, 0)} tasks`;
+        const tasks = steps.reduce((sum, step) => sum + step.tasks.length, 0);
+        document.getElementById('workflow-count').textContent =
+            `${steps.length} ${steps.length === 1 ? 'step' : 'steps'} · ${tasks} ${tasks === 1 ? 'task' : 'tasks'}`;
     }
     function button(text, label, action, disabled = false) {
         const el = document.createElement('button');
@@ -169,7 +212,7 @@ document.addEventListener('app:init', async () => {
         if (reorder) group.append(button('↓', `Move ${label} down`, () => move(1), index === items.length - 1));
         group.append(button('Remove', `Remove ${label}`, () => {
             if (!editing || save.disabled) return;
-            if (!window.confirm(projectMode ? `Remove ${label} from this project's procedure?` : `Remove ${label} from the defaults? This will not change existing projects.`)) return;
+            if (!window.confirm(projectMode ? `Remove ${label} from this project's procedure?` : `Remove ${label} from the ${procedure.name} defaults?`)) return;
             items.splice(index, 1); changed(); render();
         }));
         return group;
@@ -205,7 +248,7 @@ document.addEventListener('app:init', async () => {
         document.getElementById('workflow-edit').hidden = editing;
         if (!steps.length) {
             const empty = document.createElement('p'); empty.className = 'workflow-empty';
-            empty.textContent = 'No default steps yet. Add a step to begin. Saving an empty list gives new projects an empty checklist.';
+            empty.textContent = editing ? 'Select Add step to begin.' : 'No steps yet. Select Edit steps & tasks to begin.';
             container.append(empty);
         }
         steps.forEach((step, i) => {
@@ -268,8 +311,10 @@ document.addEventListener('app:init', async () => {
                 row.append(tools(step.tasks, j, `task ${j + 1} in step ${i + 1}`));
                 body.append(row, textArea(task.description, 'Description', `Step ${i + 1}, task ${j + 1} description`, value => task.description = value));
                 const details = document.createElement('details'); details.className = 'workflow-template';
-                const summary = document.createElement('summary'); summary.textContent = task.template ? 'Email template' : 'Add email template';
-                const field = textArea(task.template, 'Email template (including subject, if provided)', `Step ${i + 1}, task ${j + 1} email template`, value => task.template = value);
+                const templateType = completionDefaults ? 'Message' : 'Email';
+                const summary = document.createElement('summary');
+                summary.textContent = task.template ? `${templateType} template` : `Add ${templateType.toLowerCase()} template`;
+                const field = textArea(task.template, `${templateType} template (including subject, if provided)`, `Step ${i + 1}, task ${j + 1} ${templateType.toLowerCase()} template`, value => task.template = value);
                 const copy = button('Copy template', `Copy template for task ${j + 1} in step ${i + 1}`, async () => {
                     try { await navigator.clipboard.writeText(task.template || ''); status('Template copied. Replace placeholders before using it.'); }
                     catch (error) { status('Could not copy. Select and copy the template text manually.', true); }
@@ -293,7 +338,8 @@ document.addEventListener('app:init', async () => {
     document.getElementById('workflow-edit').addEventListener('click', () => {
         if (editing || save.disabled) return;
         editing = true;
-        render(); status('Drag a task by its handle to reorder it or move it to another step. Save changes to apply, or cancel to discard.');
+        render();
+        status(steps.length ? 'Drag a task by its handle to reorder it or move it to another step. Save changes to apply, or cancel to discard.' : '');
     });
     document.getElementById('workflow-cancel').addEventListener('click', () => {
         if (save.disabled) return;
@@ -309,9 +355,22 @@ document.addEventListener('app:init', async () => {
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (!editing || save.disabled || !form.reportValidity()) return;
-        const snapshot = steps.map(step => ({ ...(projectMode ? step : {}), id: step.id, ...(step.kind ? {kind:step.kind} : {}), title: step.title.trim(), tasks: step.tasks.map(task => ({ ...(projectMode ? task : {}), id: task.id, title: task.title.trim(), description: task.description || '', template: task.template || '' })) }));
-        if (leadDefaults && (!snapshot.length || snapshot.some(step=>!step.tasks.length && !["consultation","shared"].includes(step.kind)))) {
-            status('Each action stage needs a task. Consultation uses the meeting workspace.',true); return;
+        const preserveFields = projectMode || completionDefaults;
+        const snapshot = steps.map(step => ({
+            ...(preserveFields ? step : {}),
+            ...(leadDefaults && step.kind ? {kind: step.kind} : {}),
+            id: step.id,
+            title: step.title.trim(),
+            tasks: step.tasks.map(task => ({
+                ...(preserveFields ? task : {}),
+                id: task.id,
+                title: task.title.trim(),
+                description: task.description || '',
+                template: task.template || ''
+            }))
+        }));
+        if (leadDefaults && (!snapshot.length || snapshot.some(step=>!['consultation','shared'].includes(step.kind) && !step.tasks.length))) {
+            status('Each lead stage needs at least one task, and the procedure needs at least one stage.',true); return;
         }
         if (snapshot.some(step => !step.title || step.tasks.some(task => !task.title))) {
             status('Give every step and task a name before saving.', true); return;
@@ -320,21 +379,27 @@ document.addEventListener('app:init', async () => {
         const controls = [...form.querySelectorAll('button, input, textarea')];
         const disabled = controls.map(control => control.disabled);
         controls.forEach(control => control.disabled = true);
-        status(projectMode ? 'Saving project procedure…' : 'Saving defaults…');
+        status(projectMode ? 'Saving changes…' : 'Saving defaults…');
         try {
             const query = projectMode
-                ? supabaseClient.from('clients').update({ [projectField]: snapshot }).eq('id', projectId).eq(projectField, JSON.stringify(savedSteps)).select(projectField)
-                : supabaseClient.from('project_defaults').update({ [stepsField]: snapshot, [revisionField]: revision + 1 }).eq('id', true).eq(revisionField, revision).select(`revision:${revisionField}`);
+                ? supabaseClient.from('clients').update({ [projectField]: snapshot }).eq('id', projectId).eq(
+                    projectRevision == null ? projectField : 'checklist_revision', projectRevision ?? JSON.stringify(savedSteps)
+                ).select(projectRevision == null ? projectField : 'checklist_revision')
+                : supabaseClient.from('project_defaults')
+                    .update({ [stepsField]: snapshot, [revisionField]: revision + 1 })
+                    .eq('id', true).eq(revisionField, revision).select(revisionField);
             const { data, error } = await query.single();
             if (error || !data) throw new Error(error?.code === 'PGRST116'
                 ? 'Another teammate changed the procedure. Reload this page before editing again; your changes have not been saved.'
                 : error?.message || 'The procedure was not saved. Please try again.');
-            revision = data.revision; steps = snapshot; dirty = false; editing = false;
+            if (!projectMode) revision = data[revisionField];
+            else projectRevision = data.checklist_revision;
+            steps = snapshot; dirty = false; editing = false;
             savedSteps = JSON.parse(JSON.stringify(steps));
             render();
             document.getElementById('workflow-dirty').textContent = 'All changes saved';
-            status(projectMode ? 'Project procedure saved. The default procedure and other projects are unchanged.' : (leadDefaults ? 'Defaults saved. New leads will receive this checklist. Existing leads are unchanged.' : completionDefaults ? 'Defaults saved. Projects entering completion will receive this procedure. Existing copies are unchanged.' : 'Defaults saved. New projects will receive this checklist.'));
-        } catch (error) { status(`Could not save ${projectMode ? "project procedure" : "defaults"}. ${error.message}`, true); }
+            status(projectMode ? 'Procedure saved for this job.' : `${procedure.name} defaults saved.`);
+        } catch (error) { status(`Could not save changes. ${error.message}`, true); }
         finally { controls.forEach((control, i) => control.disabled = disabled[i]); }
     });
     try {
@@ -344,23 +409,29 @@ document.addEventListener('app:init', async () => {
         document.getElementById('profile-avatar').src = user.getAvatarUrl();
         const { data, error } = await (projectMode
             ? supabaseClient.from('clients').select('*').eq('id', projectId).single()
-            : supabaseClient.from('project_defaults').select(defaultsSelect).eq('id', true).single());
+            : loadDefaults());
         if (error || !data) throw error || new Error('Procedure not found.');
         if (projectMode) {
             if (!Array.isArray(data[projectField])) throw new Error('This project has no procedure yet. Apply a procedure from its project page first.');
-            steps = data[projectField]; editing = true;
-            document.title = 'Edit project procedure - PQD Remodels';
-            document.getElementById('procedure-page-title').textContent = 'Edit project procedure';
-            document.getElementById('procedure-heading').textContent = data.project_name || data.name || 'Project procedure';
+            steps = data[projectField]; projectRevision = data.checklist_revision; editing = true;
+            document.getElementById('procedure-heading').textContent = data.project_name || data.name || 'Job checklist';
             document.getElementById('procedure-description').textContent = 'Adjust the steps and tasks for this job only. The default procedure and other projects stay unchanged.';
             const back = document.getElementById('procedure-back');
             back.href = `project.html?id=${encodeURIComponent(projectId)}`; back.hidden = false;
-        } else { steps = data.steps; revision = data.revision; }
+        } else {
+            steps = data[stepsField];
+            revision = data[revisionField];
+            if (!Array.isArray(steps) || !Number.isInteger(revision)) throw new Error('Invalid procedure defaults.');
+        }
         savedSteps = JSON.parse(JSON.stringify(steps));
         render(); form.hidden = false;
-        status(projectMode ? 'Edit this job’s steps and tasks, then save your changes.' : 'Open a task to view its details. Select Edit steps & tasks to make changes.');
+        status(projectMode ? 'Edit this job’s steps and tasks, then save your changes.' : (steps.length ? 'Open a task to view its details. Select Edit steps & tasks to make changes.' : ''));
     } catch (error) {
-        status(projectMode ? 'This project’s procedure could not be loaded. ' + error.message : 'Procedure defaults could not be loaded. Check your connection or ask your administrator to finish setup.', true);
+        if (!projectMode && ['42703', 'PGRST204'].includes(error.code)) {
+            status(`${procedure.name} needs a database update. Ask your administrator to apply the procedure migration.`, true);
+        } else {
+            status(projectMode ? 'This project’s procedure could not be loaded. ' + error.message : 'Procedure defaults could not be loaded. Check your connection or ask your administrator to finish setup.', true);
+        }
         console.error('Loading project defaults:', error);
     }
 }, { once: true });

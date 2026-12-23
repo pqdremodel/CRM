@@ -22,11 +22,17 @@ window.mountSalesInformation = function(job, host) {
         const next=JSON.parse(JSON.stringify(steps));
         next.filter(s=>s.kind==='shared').forEach(s=>s.tasks.forEach(task=>{
             if(isDemoNote(task.project_notes)){task.project_notes='';task.note_suggestion=suggestion;}
-        }));Object.assign(next[i].tasks[j],patch);
+        }));
+        if ('assigned_to' in patch) setAssignment(next[i].tasks[j], patch.assigned_to, patch.assigned_name);
+        else Object.assign(next[i].tasks[j],patch);
         try {
-            const {data,error}=await supabaseClient.from('clients').update({sales_steps:next}).eq('id',job.id).eq('sales_steps',JSON.stringify(steps)).select('sales_steps').single();
+            const query = supabaseClient.from('clients').update({sales_steps:next}).eq('id',job.id);
+            const {data,error} = await (job.checklist_revision == null
+                ? query.eq('sales_steps',JSON.stringify(steps)).select('sales_steps')
+                : query.eq('checklist_revision',job.checklist_revision).select('sales_steps,checklist_revision')).single();
             if(error || !data)throw Error(error?.code==='PGRST116'?'This job changed elsewhere. Reload before saving.':'Unable to save. Please try again.');
-            steps=data.sales_steps;
+            Object.assign(job,data);
+            steps=job.sales_steps;
             if('project_notes' in patch)drafts.delete(next[i].tasks[j].id);
             window.dispatchEvent(new CustomEvent('sales-checklist-saved',{detail:{id:job.id,steps}}));
             window.refreshProjectHistory?.();render();message.textContent='Saved.';return true;
@@ -94,6 +100,9 @@ window.mountSalesInformation = function(job, host) {
                     return save(i,j,{completed:!task.completed,information_status:task.completed?'not_started':'complete'});
                 });
                 const name=node('span',undefined,'sales-info-name');name.append(node('strong',task.title),node('span',status,'sales-info-status '+(task.completed?'is-complete':'')));
+                const lead = procedurePhases[0];
+                const assignee = projectAssignment(job, lead, step, task);
+                name.append(node('small',assignmentLabel(assignee),'task-assignee'));
                 summary.append(mark,name);
                 card.append(summary);
                 const body=node('div',undefined,'sales-info-body');
@@ -111,12 +120,12 @@ window.mountSalesInformation = function(job, host) {
                 body.append(noteLabel,button);
                 if(task.template)body.append(node('pre',task.template));
                 card.append(body);host.append(card);
-                window.addTaskAssignment?.(card,task,(assigned_to,assigned_name)=>save(i,j,{assigned_to,assigned_name}));
+                window.addTaskAssignment?.(card,task,(assigned_to,assigned_name)=>save(i,j,{assigned_to,assigned_name}),projectAssignment(job,lead,step));
             });
         });
     }
     window.addEventListener('sales-checklist-saved',event=>{
-        if(event.detail.id===job.id && event.detail.steps!==steps){steps=event.detail.steps;render();}
+        if(event.detail.id===job.id && (event.detail.steps!==steps || event.detail.refreshAssignments)){steps=event.detail.steps;render();}
     });
     render();
 };

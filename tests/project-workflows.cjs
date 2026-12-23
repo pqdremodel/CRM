@@ -23,34 +23,135 @@ class Element {
     reportValidity() { return true; }
 }
 const seed = [{ id: 's1', title: 'Planning', tasks: [{ id: 't1', title: 'Confirm scope', description: 'Confirm the requested scope.', template: 'Hello [[FirstName]],\nPlease confirm.' }] }];
-async function setup(file, { failure = false, conflict = false, projectSteps = seed, defaults = seed, projectId = null, taskId = null, leadDefaults = false, completionDefaults = false, completionMode = false } = {}) {
+async function setup(file, { failure = false, conflict = false, projectSteps = seed, defaults = seed, projectId = null, taskId = null, leadDefaults = false, completionDefaults = false, completionMode = false, search = '', defaultsRow, job, assignmentUI = false } = {}) {
     const elements = {}, calls = [], assignments = [];
     const el = id => elements[id] ||= new Element();
     let init;
     const events = {}; let hit = null;
     const document = { body: new Element(), getElementById: el, createElement: tag => new Element(tag), elementFromPoint: () => hit, addEventListener: (name, fn) => { events[name] = fn; if (name === 'app:init') init = fn; } };
     document.body.dataset = {procedure:completionDefaults?'completion':leadDefaults?'lead':'project'};
+    const row = defaultsRow ?? { steps: defaults, revision: 1, lead_steps: defaults, lead_revision: 1, completion_steps:defaults, completion_revision:1 };
     const form = el('workflow-form'); form.append(el('workflow-save'), el('workflow-add'), el('workflow-steps'));
+    const record = structuredClone(job || {id:'project1',project_steps: projectSteps,...(completionMode ? {status:'Project Completion',completion_steps:projectSteps} : {})});
     const client = { from(table) {
         const call = { table, filters: [] }; calls.push(call);
         const query = {
-            select() { return query; }, update(value) { call.update = value; return query; },
+            select(fields) { call.fields = fields; return query; }, update(value) { call.update = value; return query; },
             eq(...args) { call.filters.push(args); return query; }, is(...args) { call.filters.push(args); return query; },
+            order() { return Promise.resolve({data:[{id:'alex-id',email:'alex@pqdremodels.com'},{id:'sam-id',first_name:'Sam',last_name:'Kuksa'}]}); },
             async single() {
                 if (failure) return { error: { message: 'Offline' } };
                 if (call.update && conflict) return { error: { code: 'PGRST116' } };
-                return { data: table === 'project_defaults' ? { steps: structuredClone(defaults), revision: call.update?.revision || 1 } : { project_steps: structuredClone(call.update?.project_steps ?? projectSteps),completion_steps: structuredClone(call.update?.completion_steps ?? projectSteps) } };
+                if (table === 'project_defaults') {
+                    if (call.update) Object.assign(row, structuredClone(call.update));
+                    const selected = call.fields.split(',').map(field => field.trim());
+                    if (selected.some(field => !(field in row))) return { error: { code: '42703' } };
+                    return { data: Object.fromEntries(selected.map(field => [field, structuredClone(row[field])])) };
+                }
+                if (call.update) {
+                    Object.assign(record,structuredClone(call.update));
+                    if (record.checklist_revision) record.checklist_revision++;
+                }
+                return { data: structuredClone(record) };
             }
         }; return query;
     } };
     const context = { document, supabaseClient: client, requireAuth: async () => ({ getDisplayName: () => 'Tester', getAvatarUrl: () => '' }),
-        URLSearchParams, window: { addTaskAssignment: (card, task, save) => assignments.push({task,save}), location: { search: taskId ? '?task=' + taskId : (projectId ? '?project=' + projectId : '') }, addEventListener() {}, confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }) }, crypto: require('node:crypto').webcrypto, console: { error() {} } };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
-    if (init) await init(); else context.window.loadProjectChecklist({ id: 'project1', project_steps: projectSteps,...(completionMode?{status:'Project Completion',completion_steps:structuredClone(projectSteps)}:{}) });
+        URLSearchParams, window: { addTaskAssignment: (card, task, save) => assignments.push({task,save}), location: { search: taskId ? '?task=' + taskId : (projectId ? '?project=' + projectId : search) }, addEventListener() {}, confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }) }, crypto: require('node:crypto').webcrypto, console: { error() {} } };
+    if (assignmentUI) {
+        context.Option = class extends Element {
+            constructor(text, value) { super('option'); this.textContent = text; this.value = String(value); }
+        };
+        context.window.location.reload = () => {};
+    }
+    vm.createContext(context);
+    vm.runInContext(fs.readFileSync('project-progress.js','utf8'), context);
+    if (assignmentUI) vm.runInContext(fs.readFileSync('task-assignment.js','utf8'), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
+    if (init) await init(); else context.window.loadProjectChecklist(structuredClone(record));
     const click = async element => { await element.listeners.click({ preventDefault() {}, stopPropagation() {} }); await new Promise(resolve => setImmediate(resolve)); };
     const submit = async () => { await form.listeners.submit({ preventDefault() {} }); };
-    return { el, calls, assignments, click, submit, events, body: document.body, hit: value => { hit = value; } };
+    return { el, calls, assignments, click, submit, events, record, body: document.body, hit: value => { hit = value; } };
 }
+test('Settings opens five independent procedures in order and preserves existing defaults', async () => {
+    const settings = fs.readFileSync(path.join(__dirname, '..', 'settings.html'), 'utf8');
+    const list = settings.match(/<ol class="settings-procedures">([\s\S]*?)<\/ol>/)[1];
+    const links = [...list.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)];
+    assert.deepEqual(links.map(link => link[2]), ['Lead', 'Pre-Construction', 'Production', 'Project Completion', 'Warranty']);
+    const row = { lead_steps: structuredClone(seed), lead_revision: 4, steps: structuredClone(seed), revision: 8 };
+    const original = structuredClone(row);
+    const prefixes = ['lead_', '', 'production_', 'completion_', 'warranty_'];
+    for (const [index, [, href, name]] of links.entries()) {
+        const url = new URL(href, 'http://localhost');
+        const options = { search: url.search, leadDefaults: url.pathname === '/lead-defaults.html', defaultsRow: row };
+        const prefix = prefixes[index];
+        if (index >= 2) {
+            row[prefix + 'steps'] = [];
+            row[prefix + 'revision'] = 1;
+        }
+        const { el, calls, click, submit } = await setup('project-defaults.js', options);
+        assert.equal(el('procedure-page-title').textContent, name + ' Procedure');
+        assert.equal(calls[0].fields, prefix + 'steps,' + prefix + 'revision');
+        if (index < 2) continue;
+        assert.equal(el('workflow-count').textContent, '0 steps · 0 tasks');
+        await click(el('workflow-edit'));
+        await click(el('workflow-add'));
+        const input = el('workflow-steps').querySelector('input');
+        input.value = name + ' checklist';
+        input.listeners.input();
+        await submit();
+        const save = calls.at(-1);
+        assert.deepEqual(Object.keys(save.update), [prefix + 'steps', prefix + 'revision']);
+        assert.deepEqual(save.filters, [['id', true], [prefix + 'revision', 1]]);
+        assert.equal(row[prefix + 'revision'], 2);
+        const reopened = await setup('project-defaults.js', options);
+        assert.equal(reopened.el('workflow-steps').querySelector('.workflow-step-name').textContent, input.value);
+    }
+    for (const [key, value] of Object.entries(original)) assert.deepEqual(row[key], value);
+});
+
+test('Project Completion opens the original procedure and saves edits to its own revision', async () => {
+    const completion = JSON.parse(fs.readFileSync(path.join(__dirname, '../procedures/project-completion.json'), 'utf8'));
+    const defaultsRow = {
+        completion_steps: structuredClone(completion), completion_revision: 2,
+        project_completion_steps: [], project_completion_revision: 1
+    };
+    const options = { search: '?procedure=project-completion', defaultsRow };
+    const { el, calls, click, submit } = await setup('project-defaults.js', options);
+    assert.equal(el('workflow-count').textContent, '4 steps · 13 tasks');
+    assert.equal(el('workflow-steps').querySelectorAll('.workflow-template').filter(t => !t.hidden).length, 4);
+    await click(el('workflow-edit'));
+    const name = el('workflow-steps').querySelector('input');
+    name.value = 'Revised preparation';
+    name.listeners.input();
+    await submit();
+    assert.deepEqual(calls.at(-1).filters, [['id', true], ['completion_revision', 2]]);
+    assert.equal(defaultsRow.completion_revision, 3);
+    assert.deepEqual(defaultsRow.project_completion_steps, []);
+    assert.equal(defaultsRow.project_completion_revision, 1);
+    completion[0].title = name.value;
+    assert.deepEqual(defaultsRow.completion_steps, completion);
+    const reopened = await setup('project-defaults.js', options);
+    assert.equal(reopened.el('workflow-steps').querySelector('.workflow-step-name').textContent, name.value);
+});
+
+test('a workspace with only project_completion fields keeps reading and saving those fields', async () => {
+    const defaultsRow = { project_completion_steps: structuredClone(seed), project_completion_revision: 5 };
+    const { el, click, submit, calls } = await setup('project-defaults.js', { search: '?procedure=project-completion', defaultsRow });
+    assert.equal(el('workflow-count').textContent, '1 step · 1 task');
+    await click(el('workflow-edit'));
+    await submit();
+    assert.deepEqual(calls.at(-1).filters, [['id', true], ['project_completion_revision', 5]]);
+    assert.equal(defaultsRow.project_completion_revision, 6);
+    assert.equal(defaultsRow.completion_steps, undefined);
+});
+
+test('an unknown template cannot open or overwrite Pre-Construction', async () => {
+    const { calls, el } = await setup('project-defaults.js', { search: '?procedure=unknown' });
+    assert.equal(calls.length, 0);
+    assert.match(el('workflow-message').textContent, /Unknown procedure/);
+});
+
 test('template edits add, remove and save while keeping step order fixed', async () => {
     const { el, calls, click, submit } = await setup('project-defaults.js');
     await click(el('workflow-edit'));
@@ -91,7 +192,7 @@ test('project completion writes an independent snapshot and guards stale data', 
     assert.equal(calls[0].update.project_steps[0].tasks[0].completed, true);
     assert.equal(seed[0].tasks[0].completed, undefined);
     assert.equal(calls[0].filters.find(([key]) => key === 'project_steps')[1], JSON.stringify(seed));
-    assert.equal(el('project-task-count').textContent, 'ONGOING PROJECT');
+    assert.equal(el('project-task-count').textContent, '1/1 complete');
 });
 test('failed completion restores checkbox and shows retry guidance', async () => {
     const { el } = await setup('project-checklist.js', { failure: true });
@@ -193,7 +294,7 @@ test('procedure shows one step and requires explicit advancement after completin
     const last = list.querySelector('input'); last.checked = true; last.listeners.change();
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(next(), undefined);
-    assert.ok(list.querySelectorAll('p').some(p => p.textContent.includes('The project procedure is complete')));
+    assert.ok(list.querySelectorAll('p').some(p => p.textContent.includes('Pre-Construction complete')));
 });
 test('empty steps can advance and failed advancement keeps the current step', async () => {
     const projectSteps = [{ id: 's1', title: 'Empty', tasks: [] }, { id: 's2', title: 'Next', tasks: [] }];
@@ -316,17 +417,84 @@ test('failed task note saves keep the draft available for retry', async () => {
     assert.equal(el('project-task-list').querySelector('textarea').value,'Keep my draft');
     assert.match(el('project-task-message').textContent,/changed elsewhere/);
 });
+
+test('Manage assignments saves the selected phase, step and task for this project with a revision guard', async () => {
+    const job = {id:'one',status:'Project Completion',checklist_revision:7,phase_assignments:{},project_steps:seed,
+        completion_steps:[{title:'Final review',tasks:[{id:'a',title:'Walkthrough'},{id:'b',title:'Payment'}]}]};
+    const {el,click,calls,record} = await setup('project-checklist.js',{assignmentUI:true,job});
+    const list = el('project-task-list');
+    assert.equal(el('edit-project-procedure').href,'project-defaults.html?project=one&phase=completion');
+    const choose = (select,value) => {
+        select.value = value;
+        select.selectedOptions = select.children.filter(option => option.value === value);
+        assert.equal(select.selectedOptions.length,1);
+        select.listeners.change?.();
+    };
+    async function save(step,task,person,replace=false) {
+        const panel = list.querySelector('.assignment-tool');
+        panel.open = true;
+        await panel.listeners.toggle();
+        const [phaseSelect,stepSelect,taskSelect,owner] = panel.querySelectorAll('select');
+        assert.equal(phaseSelect.value,'completion');
+        choose(stepSelect,step);
+        if (task) choose(taskSelect,task);
+        choose(owner,person);
+        panel.querySelector('input').checked = replace;
+        await click(panel.querySelector('button'));
+    }
+    await save('','','alex-id');
+    assert.equal(record.phase_assignments.completion.assigned_name,'Alex');
+    assert.equal(calls.at(-1).filters[1][0],'checklist_revision');
+    assert.equal(calls.at(-1).filters[1][1],7);
+    await save('0','','sam-id');
+    assert.equal(record.completion_steps[0].assigned_name,'Sam Kuksa');
+    assert.equal(calls.at(-1).filters[1][1],8);
+    await save('0','0','val@pqdremodels.com');
+    assert.equal(record.completion_steps[0].tasks[0].assigned_name,'Val');
+    assert.equal(record.completion_steps[0].tasks[1].assigned_name,undefined);
+    await save('','','inherit',true);
+    assert.deepEqual(record.phase_assignments,{});
+    assert.deepEqual(record.completion_steps,job.completion_steps);
+    assert.deepEqual(record.project_steps,job.project_steps);
+    assert.equal(list.querySelector('.task-assignee').textContent,'Assigned to Vadim');
+});
+
+test('switching phases copies a missing checklist once and preserves existing work',async()=>{
+    const job = {id:'one',status:'Ongoing',checklist_revision:1,phase_assignments:{},project_steps:seed,
+        production_steps:null, completion_steps:[{title:'Review',tasks:[{title:'Photos',completed:true}]}]};
+    const production = [{title:'Build',tasks:[{id:'start',title:'Site setup'}]}];
+    async function change(target) {
+        const {el,click,record,calls} = await setup('project-checklist.js',
+            {assignmentUI:true, job, defaultsRow:{production_steps:production}});
+        const panel = el('project-task-list').querySelectorAll('.assignment-tool')[1];
+        panel.querySelector('select').value=target;
+        await click(panel.querySelector('button'));
+        return {record,calls};
+    }
+    const first = await change('production');
+    assert.equal(first.record.status,'Production');
+    assert.deepEqual(first.record.production_steps,production);
+    assert.deepEqual(first.record.project_steps,seed);
+    const resumed = await change('completion');
+    assert.equal(resumed.record.status,'Project Completion');
+    assert.deepEqual(resumed.record.completion_steps,job.completion_steps);
+    assert.equal(resumed.calls.some(c=>c.table==='project_defaults'),false);
+});
 test('ongoing projects can enter and return from completion without changing tasks',async()=>{
  const steps=[{id:'s',tasks:[{id:'t',title:'Done',completed:true}]}];
- const {el,click,calls}=await setup('project-checklist.js',{projectSteps:steps});
- const buttons=()=>el('project-task-list').querySelectorAll('button');
- await click(buttons().find(b=>b.textContent==='Move to Project Completion →'));
- assert.equal(calls.at(-1).update.status,'Project Completion');
- assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1).update.project_steps)),steps);
- assert.equal(el('project-task-count').textContent,'PROJECT COMPLETION');
- await click(buttons().find(b=>b.textContent==='Return to Ongoing Project'));
- assert.equal(calls.at(-1).update.status,'Ongoing');
- assert.equal(el('project-task-count').textContent,'ONGOING PROJECT');
+ const first=await setup('project-checklist.js',{projectSteps:steps});
+ const clickByText = async (page,text) => page.click(page.el('project-task-list').querySelectorAll('button').find(b=>b.textContent===text));
+ await clickByText(first,'Move to Project Completion →');
+ assert.equal(first.record.status,'Project Completion');
+ assert.deepEqual(first.record.project_steps,steps);
+ assert.deepEqual(first.record.completion_steps,seed);
+ const second=await setup('project-checklist.js',{job:first.record});
+ await clickByText(second,'Return to Ongoing Project');
+ assert.equal(second.record.status,'Ongoing');
+ assert.deepEqual(second.record.project_steps,steps);
+ assert.deepEqual(second.record.completion_steps,seed);
+ const returned=await setup('project-checklist.js',{job:second.record});
+ assert.equal(returned.el('project-task-list').querySelector('h3').textContent,'ONGOING PROJECT');
 });
 
 test('completion tasks save an independent snapshot and allow not applicable',async()=>{

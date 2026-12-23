@@ -38,12 +38,12 @@ document.addEventListener('app:init',async()=>{
  if(!panel)return;
  const id=new URLSearchParams(location.search).get('id');
  try{
-  const {data:job,error}=await supabaseClient.from('clients').select('id,project_name,awaiting_consultation,sales_steps').eq('id',id).single();if(error)throw error;
+  const {data:job,error}=await supabaseClient.from('clients').select('id,project_name,status,awaiting_consultation,sales_steps').eq('id',id).single();if(error)throw error;
   if(!job.awaiting_consultation){
-   if(job.sales_steps){panel.hidden=false;panel.append(node('h2','Project · Pre-construction'),node('p','Sales handoff complete. Your consultation, files, notes, and previous sales steps are kept with this job.'));}
+   if(job.sales_steps){panel.hidden=false;panel.append(node('h2','Project · '+projectPhase(job).name),node('p','Sales handoff complete. Your consultation, files, notes, and previous sales steps are kept with this job.'));}
    return;
   }
-  panel.hidden=false;panel.append(node('h2','Lead · Sales & consultation'),node('p','Complete the sales steps, then select Start project procedure. Finishing a meeting saves its details without moving this job out of Leads.'));
+  panel.hidden=false;panel.append(node('h2','Lead · Sales & consultation'),node('p','Complete the sales steps, then select Start Pre-Construction. Finishing a meeting saves its details without moving this job out of Leads.'));
   const {data:meetings,error:meetingError}=await supabaseClient.from('events').select('id,title,start_time,meeting_workspace').eq('project_id',id).order('start_time',{ascending:true});if(meetingError)throw meetingError;
   for(const meeting of meetings){const link=node('a',meeting.title+' · '+new Date(meeting.start_time).toLocaleString());link.href='meeting.html?id='+encodeURIComponent(meeting.id);panel.append(link);}
   if(meetings.length)return;
