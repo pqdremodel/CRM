@@ -1,3 +1,13 @@
+// Read the callback flags before the auth client consumes the URL fragment.
+const signupCallback = (() => {
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const query = new URLSearchParams(window.location.search);
+    return {
+        failed: [query, fragment].some(params => params.has('error') || params.has('error_code')),
+        signup: fragment.get('type') === 'signup'
+    };
+})();
+
 document.addEventListener('app:init', async () => {
     const passwordField = document.getElementById('password');
     const visibilityButton = document.getElementById('toggle-password');
@@ -14,10 +24,28 @@ document.addEventListener('app:init', async () => {
         return;
     }
 
+    // Only this exact HTTPS address is approved for signup verification.
+    const emailRedirectTo = 'https://crm-pqd2.vercel.app/login.html';
+    const resend = document.getElementById('resend-verification');
+    const errorMsg = document.getElementById('error-message');
+    const successMsg = document.getElementById('success-message');
+
+    function showMessage(message, error = false, canResend = false) {
+        errorMsg.style.display = successMsg.style.display = 'none';
+        resend.hidden = !canResend || !!window.crmLocal;
+        if (!message) return;
+        const target = error ? errorMsg : successMsg;
+        target.textContent = message;
+        target.style.display = 'block';
+    }
+
     // Check if already logged in
     try {
         const { data } = await supabaseClient.auth.getSession();
-        if (data.session) {
+        if (signupCallback.failed || signupCallback.signup) window.history.replaceState(null, '', 'login.html');
+        if (signupCallback.failed) {
+            showMessage('This link is invalid or has expired. Try signing in first. If your email is still unconfirmed, enter it and request a new link.', true, true);
+        } else if (data.session) {
             window.Turbo ? window.Turbo.visit('clients.html') : window.location.href = 'clients.html';
             return;
         }
@@ -27,9 +55,6 @@ document.addEventListener('app:init', async () => {
     const signupBtn = document.getElementById('signup-btn');
     const emailInput = document.getElementById('email');
     const passwordInput = document.getElementById('password');
-    const errorMsg = document.getElementById('error-message');
-    const successMsg = document.getElementById('success-message');
-
     if (window.crmLocal) {
         document.querySelector('label[for="email"]').textContent = 'Username';
         emailInput.type = 'text'; emailInput.placeholder = 'ADMIN'; emailInput.autocomplete = 'username';
@@ -38,53 +63,47 @@ document.addEventListener('app:init', async () => {
         signupBtn.style.display = 'none';
     }
 
-    // Handle Login
-    loginForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        errorMsg.style.display = 'none';
-        successMsg.style.display = 'none';
-        
-        const email = emailInput.value;
-        const password = passwordInput.value;
-
-        const { data, error } = await supabaseClient.auth.signInWithPassword({
-            email,
-            password
-        });
-
-        if (error) {
-            errorMsg.textContent = error.message;
-            errorMsg.style.display = 'block';
-        } else {
-            window.Turbo ? window.Turbo.visit('clients.html') : window.location.href = 'clients.html';
+    loginForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        showMessage('');
+        try {
+            const { error } = await supabaseClient.auth.signInWithPassword({
+                email: emailInput.value.trim(), password: passwordInput.value
+            });
+            if (error) {
+                showMessage(error.message, true, error.code === 'email_not_confirmed');
+            } else {
+                window.Turbo ? window.Turbo.visit('clients.html') : window.location.href = 'clients.html';
+            }
+        } catch {
+            showMessage('Unable to sign in. Check your connection and try again.', true);
         }
     });
 
-    // Handle Signup
-    signupBtn.addEventListener('click', async () => {
-        errorMsg.style.display = 'none';
-        successMsg.style.display = 'none';
-        
-        const email = emailInput.value;
-        const password = passwordInput.value;
-        
-        if (!email || !password) {
-            errorMsg.textContent = 'Please enter an email and password to sign up.';
-            errorMsg.style.display = 'block';
-            return;
+    async function requestVerification(isResend) {
+        if (window.crmLocal || signupBtn.disabled || resend.disabled) return;
+        if (!(isResend ? emailInput : loginForm).reportValidity()) return;
+        const email = emailInput.value.trim();
+        signupBtn.disabled = resend.disabled = true;
+        showMessage('', false, isResend);
+        try {
+            const options = {emailRedirectTo};
+            const { data, error } = isResend
+                ? await supabaseClient.auth.resend({type: 'signup', email, options})
+                : await supabaseClient.auth.signUp({email, password: passwordInput.value, options});
+            if (error) {
+                showMessage(error.message, true, isResend);
+            } else if (data?.session) {
+                window.location.href = 'clients.html';
+            } else {
+                showMessage('Check your email and open the latest verification link. If you already verified your email, sign in below.', false, true);
+            }
+        } catch {
+            showMessage('Unable to request verification. Check your connection and try again.', true, isResend);
+        } finally {
+            signupBtn.disabled = resend.disabled = false;
         }
-
-        const { data, error } = await supabaseClient.auth.signUp({
-            email,
-            password
-        });
-
-        if (error) {
-            errorMsg.textContent = error.message;
-            errorMsg.style.display = 'block';
-        } else {
-            successMsg.textContent = 'Account created successfully! You can now sign in.';
-            successMsg.style.display = 'block';
-        }
-    });
-});
+    }
+    signupBtn.addEventListener('click', () => requestVerification(false));
+    resend.addEventListener('click', () => requestVerification(true));
+}, { once: true });

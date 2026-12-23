@@ -9,6 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
     <title>Login - PQD Remodels</title>
+    <meta name="referrer" content="no-referrer">
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css?v=7">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,6 +36,7 @@
     <link rel="stylesheet" href="ui-consistency.css?v=2">
 <link rel="stylesheet" href="activity-colors.css?v=1">
     <style>
+        #resend-verification[hidden] { display: none; }
         .login-password-field { position: relative; }
         .page-login .login-password-field #password { width: 100%; padding-right: 94px !important; }
         #toggle-password { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 40px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: #245d7c; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -65,18 +67,19 @@
             
             <p style="text-align: right; margin-bottom: 16px;"><a href="reset-password.html" style="font-size: 13px;">Forgot password?</a></p>
 
-            <p id="error-message" style="color: #ef4444; font-size: 12px; margin-bottom: 16px; display: none;"></p>
-            <p id="success-message" style="color: #4caf50; font-size: 12px; margin-bottom: 16px; display: none;"></p>
+            <p id="error-message" role="alert" style="color: #ef4444; font-size: 12px; margin-bottom: 16px; display: none;"></p>
+            <p id="success-message" role="status" style="color: #4caf50; font-size: 12px; margin-bottom: 16px; display: none;"></p>
             
+            <button type="button" id="resend-verification" class="btn btn-outline" style="width: 100%; margin-bottom: 12px;" hidden>Resend verification email</button>
             <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 14px;">Sign In</button>
             <button type="button" id="signup-btn" class="btn btn-outline" style="width: 100%; justify-content: center; padding: 12px; font-size: 14px; margin-top: 12px;">Create Account</button>
         </form>
     </div>
 
     <script src="project-template.js?v=1"></script>
+    <script src="login.js?v=verify-email-1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase.js?v=20261111-fast-1"></script>
-    <script src="login.js?v=20261201-password-toggle-1"></script>
 
     <script>
         document.addEventListener('app:init', () => {
