@@ -1771,7 +1771,7 @@ body {
     }
 
     /* Actions (e.g. Delete) */
-    .clients-table td:nth-child(7) {
+    .clients-table td.col-actions {
         position: absolute;
         top: 16px;
         right: 16px;

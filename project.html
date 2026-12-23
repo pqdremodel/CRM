@@ -4,13 +4,13 @@
     <meta name="turbo-visit-control" content="reload">
     <meta name="turbo-cache-control" content="no-cache">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
     <title>Project Details - PQD Remodels</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=7">
+    <link rel="stylesheet" href="style.css?v=11">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -33,7 +33,7 @@
     <meta name="theme-color" content="#000000">
 <link rel="stylesheet" href="project-defaults.css?v=20261111-previous-step-1">
     <link rel="stylesheet" href="project-history.css?v=3">
-    <link rel="stylesheet" href="ui-consistency.css?v=2">
+    <link rel="stylesheet" href="ui-consistency.css?v=3">
     <link rel="stylesheet" href="personal-up-next.css?v=assignments-1">
     <link rel="stylesheet" href="history-links.css?v=1">
     <link rel="stylesheet" href="project-dashboard.css?v=8">
@@ -152,7 +152,7 @@
                                 <label for="client-address-unit" style="display:block;margin-bottom:4px;font-size:12px;color:var(--text-muted);">Unit / Suite (optional)</label>
                                 <input type="text" id="client-address-unit" autocomplete="address-line2" placeholder="Unit, suite, or apartment" style="width:100%;padding:12px;border:1px solid var(--border-color);border-radius:8px;">
                             </div>
-                            <div style="display: flex; gap: 12px;">
+                            <div class="address-locality" style="display: flex; gap: 12px;">
                                 <div style="flex: 2;">
                                     <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">City</label>
                                     <input type="text" id="client-address-city" placeholder="City" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
@@ -237,7 +237,7 @@
             <a href="clients.html" class="is-active" aria-current="page" aria-label="Projects" title="Projects"><i class="fa-regular fa-folder-open" aria-hidden="true"></i></a>
             <a href="leads.html" aria-label="Leads" title="Leads"><i class="fa-solid fa-user-plus" aria-hidden="true"></i></a>
             <a href="messages.html" class="home-desktop-link" aria-label="Messages" title="Messages"><i class="fa-regular fa-message" aria-hidden="true"></i></a>
-            <a href="calendar.html" class="home-desktop-link" aria-label="Calendar" title="Calendar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
+            <a href="calendar.html" class="home-calendar-link" aria-label="Calendar" title="Calendar"><i class="fa-regular fa-calendar" aria-hidden="true"></i></a>
             <a href="settings.html" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear" aria-hidden="true"></i></a>
         </div>
     </nav>
