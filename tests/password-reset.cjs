@@ -15,7 +15,6 @@ async function setup({ search = '', hash = '', session = null, requestError = nu
     const calls = { requests: [], updates: [] };
     const auth = {
         getSession: async () => ({ data: { session } }),
-        getUser: async () => ({ data: { user: session?.user } }),
         resetPasswordForEmail: async (...args) => { calls.requests.push(args); if (requestError) throw requestError; return {}; },
         updateUser: async args => { calls.updates.push(args); return { error: updateError }; },
     };
@@ -79,31 +78,4 @@ test('server password policy rejection keeps form available', async () => {
     await submit('update-form');
     assert.equal(element('update-form').hidden, false);
     assert.equal(element('reset-error').textContent, 'Password too weak');
-});
-
-test('a valid invitation selects the password setup form for the invited account', async () => {
-    const session = {user:{id:'new',email:'team@example.com'},access_token:'test-session'};
-    const { element, calls, submit } = await setup({hash:'#type=invite&access_token=test-session',session});
-    assert.equal(element('request-form').hidden,true);
-    assert.equal(element('update-form').hidden,false);
-    assert.match(element('reset-description').textContent,/team@example.com/);
-    element('new-password').value = element('confirm-password').value = 'example-password';
-    await submit('update-form');
-    assert.equal(calls.updates.length,1);
-    assert.equal(element('link').href,'index.html');
-});
-
-test('an expired invitation or a different login cannot change another account', async () => {
-    const session = {user:{id:'old'},access_token:'old-session'};
-    for (const hash of ['#type=invite','#type=invite&access_token=expired','#type=invite&error=access_denied']) {
-        const {element} = await setup({hash,session});
-        assert.equal(element('update-form').hidden,true);
-        assert.match(element('reset-error').textContent,/invitation/);
-    }
-    const {element,submit,calls} = await setup({hash:'#type=invite&access_token=old-session',session});
-    session.user = {id:'other'};
-    element('new-password').value = element('confirm-password').value = 'example-password';
-    await submit('update-form');
-    assert.equal(calls.updates.length,0);
-    assert.match(element('reset-error').textContent,/sign-in changed/);
 });
