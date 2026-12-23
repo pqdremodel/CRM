@@ -15,7 +15,32 @@
 .page-project .project-procedure-task {margin:8px 12px;}
 .page-project .project-procedure-task .workflow-task-summary {padding:13px 12px;gap:10px;}
 .page-project .workflow-task-title {font-size:14px;line-height:1.45;}
-.page-project .project-procedure-settings {margin-top:12px;padding-top:12px;}
+.page-project .procedure-focus > .card-header { gap: 12px; flex-wrap: nowrap; padding: 12px 16px; }
+.procedure-focus #project-task-count { display: block; margin-top: 4px; }
+.procedure-focus #project-task-count:empty { display: none; }
+.page-project #project-edit-toggle {
+    flex: none;
+    gap: 10px;
+    padding: 8px 14px;
+    min-height: 42px;
+    font-size: 13px;
+}
+#project-edit-toggle::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+#project-edit-toggle[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+@media (prefers-reduced-motion: no-preference) {
+    #project-edit-toggle::after { transition: transform 160ms ease; }
+}
+#project-edit-menu { padding-bottom: 14px; border-bottom: 1px solid var(--ui-border); }
+#project-edit-menu[hidden] { display: none; }
+.page-project #edit-project-procedure { font-size: 13px; min-height: 42px; }
+#project-task-list > .btn + .project-procedure-step { margin-top: 12px; }
 .page-project #project-meetings-list {padding:14px;}
 .page-project .completed-meeting {padding:14px;margin-bottom:10px;gap:8px;}
 .page-project .completed-meeting:last-child {margin-bottom:0;}

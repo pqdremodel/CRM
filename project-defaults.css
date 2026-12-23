@@ -114,9 +114,6 @@
 .project-procedure-task-body { padding:4px 18px 16px 48px; font-size:14px; line-height:1.7; }
 .project-procedure-task-body > p { white-space:pre-wrap; overflow-wrap:anywhere; }
 .project-procedure-task-body .project-task-details { margin:8px 0 0; }
-.project-procedure-settings { margin:18px 0 0; padding-top:14px; border-top:1px solid #e5ebef; font-size:13px; }
-.project-procedure-settings a { color:#527386; text-decoration:none; }
-.project-procedure-settings a:hover { text-decoration:underline; }
 #project-task-count { font-size:13px; color:#647681; }
 #project-task-message { font-size:13px; color:#647681; }
 @media(max-width:600px) { .project-checklist { padding:16px; } .project-procedure-header { padding:18px 16px; } .project-checklist .project-procedure-header h4 { font-size:17px; } .project-procedure-task { margin:10px; } .project-procedure-task .workflow-task-summary { padding:14px 12px; } .project-procedure-task-body { padding-left:42px; padding-right:12px; } }

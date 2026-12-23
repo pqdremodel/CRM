@@ -418,6 +418,25 @@ test('failed task note saves keep the draft available for retry', async () => {
     assert.match(el('project-task-message').textContent,/changed elsewhere/);
 });
 
+test('Edit reveals project controls without moving task-level assignment controls', async () => {
+    const {el,click} = await setup('project-checklist.js',{assignmentUI:true});
+    const menu = el('project-edit-menu'), toggle = el('project-edit-toggle');
+    assert.equal(toggle.hidden,false);
+    assert.equal(menu.hidden,true);
+    await click(toggle);
+    assert.equal(menu.hidden,false);
+    const summaries = el('project-edit-tools').querySelectorAll('summary').map(item => item.textContent);
+    assert.match(summaries[0], /^Manage assignments/);
+    assert.equal(summaries[1], 'Change active phase');
+    const tasks = el('project-task-list').querySelectorAll('.assignment-tool');
+    assert.deepEqual(tasks.map(item => item.querySelector('summary').textContent), ['Change assignee']);
+    await click(toggle);
+    assert.equal(menu.hidden,true);
+    await click(toggle);
+    menu.listeners.keydown({key:'Escape'});
+    assert.equal(menu.hidden,true);
+});
+
 test('Manage assignments saves the selected phase, step and task for this project with a revision guard', async () => {
     const job = {id:'one',status:'Project Completion',checklist_revision:7,phase_assignments:{},project_steps:seed,
         completion_steps:[{title:'Final review',tasks:[{id:'a',title:'Walkthrough'},{id:'b',title:'Payment'}]}]};
@@ -431,7 +450,7 @@ test('Manage assignments saves the selected phase, step and task for this projec
         select.listeners.change?.();
     };
     async function save(step,task,person,replace=false) {
-        const panel = list.querySelector('.assignment-tool');
+        const panel = el('project-edit-tools').querySelector('.assignment-tool');
         panel.open = true;
         await panel.listeners.toggle();
         const [phaseSelect,stepSelect,taskSelect,owner] = panel.querySelectorAll('select');
@@ -466,7 +485,7 @@ test('switching phases copies a missing checklist once and preserves existing wo
     async function change(target) {
         const {el,click,record,calls} = await setup('project-checklist.js',
             {assignmentUI:true, job, defaultsRow:{production_steps:production}});
-        const panel = el('project-task-list').querySelectorAll('.assignment-tool')[1];
+        const panel = el('project-edit-tools').querySelectorAll('.assignment-tool')[1];
         panel.querySelector('select').value=target;
         await click(panel.querySelector('button'));
         return {record,calls};
@@ -479,6 +498,20 @@ test('switching phases copies a missing checklist once and preserves existing wo
     assert.equal(resumed.record.status,'Project Completion');
     assert.deepEqual(resumed.record.completion_steps,job.completion_steps);
     assert.equal(resumed.calls.some(c=>c.table==='project_defaults'),false);
+});
+test('Project Completion puts the phase return below the first step and the previous step there later', async () => {
+    const steps = [...seed, {id:'s2', title:'Wrap up', tasks:[{id:'t2', title:'Photos'}]}];
+    const first = await setup('project-checklist.js', {completionMode:true, projectSteps:steps});
+    const list = first.el('project-task-list');
+    const navigation = list.querySelector('.project-step-navigation');
+    assert.ok(list.children.indexOf(navigation) > list.children.indexOf(list.querySelector('.project-procedure-step')));
+    assert.equal(navigation.querySelector('button').textContent,'Return to Ongoing Project');
+    const later = await setup('project-checklist.js', {completionMode:true, projectSteps:[
+        {...steps[0],advanced:true,tasks:[{...steps[0].tasks[0],completed:true}]},steps[1]
+    ]});
+    const laterList = later.el('project-task-list');
+    assert.equal(laterList.querySelector('.project-step-navigation').querySelector('button').textContent,'← Return to previous step');
+    assert.equal(laterList.querySelectorAll('button').some(b => b.textContent === 'Return to Ongoing Project'), false);
 });
 test('ongoing projects can enter and return from completion without changing tasks',async()=>{
  const steps=[{id:'s',tasks:[{id:'t',title:'Done',completed:true}]}];

@@ -14,6 +14,20 @@ window.loadProjectChecklist = function(client) {
     const count = document.getElementById('project-task-count');
     const apply = document.getElementById('apply-project-defaults');
     const edit = document.getElementById('edit-project-procedure');
+    const editToggle = document.getElementById('project-edit-toggle');
+    const editMenu = document.getElementById('project-edit-menu');
+    const editTools = document.getElementById('project-edit-tools');
+    function showEditMenu(open) {
+        editMenu.hidden = !open;
+        editToggle.setAttribute('aria-expanded', String(open));
+    }
+    showEditMenu(false);
+    editToggle.addEventListener('click', () => showEditMenu(editMenu.hidden));
+    editMenu.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        showEditMenu(false);
+        editToggle.focus();
+    });
     edit.href = `project-defaults.html?project=${encodeURIComponent(client.id)}&phase=${phase.key}`;
     let steps = client[field];
     let busy = false;
@@ -40,14 +54,16 @@ window.loadProjectChecklist = function(client) {
     let previewStage = null;
     function render() {
         list.replaceChildren();
+        editTools.replaceChildren();
         const overview = projectOverview(client, phase);
-        window.addProjectAssignments?.(list, client, phase, (id, name, replace, scope) => {
+        window.addProjectAssignments?.(editTools, client, phase, (id, name, replace, scope) => {
             if (busy) return;
             return saveChanges(assignmentChanges(client, scope.phase, scope.stepIndex, scope.taskIndex, id, name, replace), 'Assignment saved.');
         });
-        if (!salesMode && !overview.complete) window.addPhaseSwitcher?.(list, activePhase, startPhase);
+        if (!salesMode && !overview.complete) window.addPhaseSwitcher?.(editTools, activePhase, startPhase);
         apply.hidden = steps !== null && !(phase.status && phase.key !== 'project' && steps?.length === 0);
         edit.hidden = !Array.isArray(steps);
+        editToggle.hidden = edit.hidden && !editTools.children.length;
         if (steps === undefined) {
             message.textContent = 'Project checklists are not available yet. Ask your administrator to finish setup.';
             return;
@@ -82,11 +98,6 @@ window.loadProjectChecklist = function(client) {
             back.textContent = 'Back to ongoing project';
             back.addEventListener('click', () => { previewStage = null; previewTask = null; render(); }); list.append(back);
         }
-        if (completionMode && phase === activePhase && !overview.complete) {
-            const back = document.createElement('button'); back.type = 'button'; back.className = 'btn btn-outline';
-            back.textContent = 'Return to Ongoing Project';
-            back.addEventListener('click', () => startPhase(procedurePhases.find(p => p.key === 'project'))); list.append(back);
-        }
         const activeIndex = steps.indexOf(overview.step);
         const requestedIndex = previewTask ? steps.findIndex(step => step.kind!=='shared' && step.tasks.some(task => task.id === previewTask)) : -1;
         const viewIndex = previewStage ?? (requestedIndex >= 0 ? requestedIndex : activeIndex);
@@ -100,6 +111,14 @@ window.loadProjectChecklist = function(client) {
                     return;
                 }
                 previewTask=null;previewStage=null;render();});list.append(back);
+        }
+        const navigation = document.createElement('div');
+        navigation.className = 'project-step-navigation';
+        if (completionMode && !preview && !overview.complete && overview.index === 0) {
+            const back = document.createElement('button'); back.type = 'button'; back.className = 'btn btn-outline';
+            back.textContent = 'Return to Ongoing Project';
+            back.addEventListener('click', () => startPhase(procedurePhases.find(p => p.key === 'project')));
+            navigation.append(back);
         }
         steps.forEach((step, i) => {
             if (step.kind==='shared' || i !== viewIndex) return;
@@ -198,7 +217,6 @@ window.loadProjectChecklist = function(client) {
                 }
             });
             if (preview) return;
-            const navigation = document.createElement('div'); navigation.className = 'project-step-navigation';
             list.append(navigation);
             if (number > 1) {
                 const previous = document.createElement('button');
@@ -251,6 +269,7 @@ window.loadProjectChecklist = function(client) {
                 }
             }
         });
+        if (!overview.steps.length && navigation.children.length) list.append(navigation);
     }
     function persist(next) {
         return saveChanges({ [field]: next }, 'Checklist saved.');
@@ -258,7 +277,9 @@ window.loadProjectChecklist = function(client) {
     async function saveChanges(changes, success) {
         if (busy) return;
         busy = true; apply.disabled = true;
-        list.querySelectorAll('input, button, select, textarea').forEach(input => input.disabled = true);
+        for (const container of [list, editTools]) {
+            container.querySelectorAll('input, button, select, textarea').forEach(input => input.disabled = true);
+        }
         message.textContent = 'Saving checklist…';
         try {
             const data = await saveChecklistChanges(client, field, changes);

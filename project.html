@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="ui-consistency.css?v=banner-1">
     <link rel="stylesheet" href="personal-up-next.css?v=project-colors-1">
     <link rel="stylesheet" href="history-links.css?v=1">
-    <link rel="stylesheet" href="project-dashboard.css?v=project-colors-1">
+    <link rel="stylesheet" href="project-dashboard.css?v=edit-menu-1">
 
 <link rel="stylesheet" href="consultation-stage.css?v=project-colors-1">
 <link rel="stylesheet" href="job-handoff.css?v=1">
@@ -122,7 +122,27 @@
             </div>
 
 <section id="consultation-stage" hidden></section>
-<div class="project-priority-grid"><section class="card procedure-focus"><div class="card-header"><h3>Pre-Construction procedure</h3><span id="project-task-count"></span></div><div class="project-checklist"><p id="project-task-message" role="status">Loading tasks…</p><div id="project-task-list"></div><button type="button" class="btn btn-outline" id="apply-project-defaults" hidden>Apply current defaults</button><p class="project-procedure-settings"><a id="edit-project-procedure" class="btn btn-outline" hidden>Edit procedure</a></p></div></section><div class="project-side-panels"><section id="sales-information" class="sales-information" hidden></section><section class="card project-meetings" aria-labelledby="project-meetings-title"><div class="card-header"><h2 id="project-meetings-title">Completed meetings</h2><button type="button" id="project-meetings-refresh" class="btn btn-outline">Refresh</button></div><div class="project-panel-content" id="project-meetings-list" aria-live="polite">Loading completed meetings…</div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-meetings-list">View all meetings</button></div></section><section class="card project-files" aria-labelledby="project-files-title"><div class="card-header"><h3 id="project-files-title">Files & media</h3><button class="btn btn-outline" type="button" id="project-files-refresh">Refresh</button></div><div class="card-body project-panel-content" id="project-files-content"><p id="project-files-status" role="status">Loading files…</p><div id="project-files-list"></div></div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-files-content">View all files & media</button></div></section></div>
+<div class="project-priority-grid">
+    <section class="card procedure-focus">
+        <div class="card-header">
+            <div>
+                <h3>Pre-Construction procedure</h3>
+                <span id="project-task-count"></span>
+            </div>
+            <button type="button" id="project-edit-toggle" class="btn btn-outline"
+                    aria-expanded="false" aria-controls="project-edit-menu" hidden>Edit</button>
+        </div>
+        <div class="project-checklist">
+            <div id="project-edit-menu" hidden>
+                <div id="project-edit-tools"></div>
+                <a id="edit-project-procedure" class="btn btn-outline" hidden>Edit steps &amp; tasks</a>
+            </div>
+            <p id="project-task-message" role="status">Loading tasks…</p>
+            <div id="project-task-list"></div>
+            <button type="button" class="btn btn-outline" id="apply-project-defaults" hidden>Apply current defaults</button>
+        </div>
+    </section>
+    <div class="project-side-panels"><section id="sales-information" class="sales-information" hidden></section><section class="card project-meetings" aria-labelledby="project-meetings-title"><div class="card-header"><h2 id="project-meetings-title">Completed meetings</h2><button type="button" id="project-meetings-refresh" class="btn btn-outline">Refresh</button></div><div class="project-panel-content" id="project-meetings-list" aria-live="polite">Loading completed meetings…</div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-meetings-list">View all meetings</button></div></section><section class="card project-files" aria-labelledby="project-files-title"><div class="card-header"><h3 id="project-files-title">Files & media</h3><button class="btn btn-outline" type="button" id="project-files-refresh">Refresh</button></div><div class="card-body project-panel-content" id="project-files-content"><p id="project-files-status" role="status">Loading files…</p><div id="project-files-list"></div></div><div class="project-panel-footer"><button type="button" class="btn btn-outline" data-expand-panel aria-expanded="false" aria-controls="project-files-content">View all files & media</button></div></section></div>
 </div>
 <section class="project-secondary-grid" aria-label="Project notes">
                                 <!-- Client Notes -->
@@ -148,7 +168,7 @@
     <script src="project-progress.js?v=task-save-1"></script>
     <script src="task-assignment.js?v=phases-3"></script>
     <link rel="stylesheet" href="sales-information.css?v=6"><script src="sales-information.js?v=controls-1"></script>
-<script src="project-checklist.js?v=controls-1"></script>
+<script src="project-checklist.js?v=step-navigation-1"></script>
     <script src="project.js?v=project-colors-1"></script>
     <script src="consultation-stage.js?v=project-colors-2"></script>
 
