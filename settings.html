@@ -29,7 +29,7 @@
         }
     </script>
     <link rel="stylesheet" href="home.css?v=4">
-    <link rel="stylesheet" href="app-theme.css?v=3">
+    <link rel="stylesheet" href="app-theme.css?v=procedures-1">
     <style>#local-backup-card[hidden] { display:none !important; }</style>
     <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="ui-consistency.css?v=2">
@@ -136,8 +136,19 @@
                     </form>
                 </section>
                 <div class="settings-preferences">
-<section class="settings-card"><div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span><div><h2>Lead Procedure</h2><p>From intake to completed consultation.</p></div></div><p class="settings-card-description">Manage the default steps, tasks, and descriptions for new leads.</p><a class="btn btn-outline" href="lead-defaults.html">Manage Lead Procedure →</a></section>
-<section class="settings-card"><div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span><div><h2>Project Procedure</h2><p>A consistent checklist for every new project.</p></div></div><p class="settings-card-description">Manage default steps and tasks for your team.</p><a class="btn btn-outline" href="project-defaults.html">Manage Project Procedure →</a></section>
+                    <section class="settings-card" aria-labelledby="procedures-title">
+                        <div class="settings-card-heading">
+                            <span class="settings-card-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+                            <div><h2 id="procedures-title">Procedures</h2><p>Manage default steps, tasks, and message templates.</p></div>
+                        </div>
+                        <ol class="settings-procedures">
+                            <li><a href="lead-defaults.html">Lead</a></li>
+                            <li><a href="project-defaults.html">Pre-Construction</a></li>
+                            <li><a href="project-defaults.html?procedure=production">Production</a></li>
+                            <li><a href="project-defaults.html?procedure=project-completion">Project Completion</a></li>
+                            <li><a href="project-defaults.html?procedure=warranty">Warranty</a></li>
+                        </ol>
+                    </section>
                     <section class="settings-card" id="local-backup-card" hidden aria-labelledby="backup-title">
                         <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-solid fa-download" aria-hidden="true"></i></span><div><h2 id="backup-title">Back up your workspace</h2><p>Keep a copy of your local work.</p></div></div>
                         <p class="settings-card-description">Download your projects, clients, procedures, and task progress. Choose SQL for a file you can run directly in Supabase’s SQL Editor.</p>

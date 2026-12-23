@@ -37,3 +37,54 @@ test('lead jobs queue assigned sales tasks instead of future project tasks',()=>
  jobs[0].awaiting_consultation=false;
  assert.deepEqual(Array.from(context.assignedReadyTasks(jobs,'me'),x=>x.task.id),['not-started']);
 });
+
+test('phase owners see only their open work, including existing jobs without owner fields', () => {
+    const checklist = id => [{tasks:[{id},{id:'finished',completed:true}]},{tasks:[{id:'later'}]}];
+    const jobs = [
+        {awaiting_consultation:true, sales_steps:[{kind:'shared',tasks:[{id:'info'}]}, ...checklist('lead')], project_steps:checklist('future')},
+        {status:'Ongoing',project_steps:checklist('pre')},
+        {status:'Production',production_steps:checklist('build'),project_steps:checklist('past')},
+        {status:'Project Completion',completion_steps:checklist('close')},
+        {status:'Warranty',warranty_steps:checklist('service')},
+        {status:'Completed',project_steps:checklist('closed')}
+    ];
+    const queue = email => Array.from(context.assignedReadyTasks(jobs,'uid',email), row => row.task.id);
+    assert.deepEqual(queue('VAL@pqdremodels.com'), ['lead']);
+    assert.deepEqual(queue('alex@pqdremodels.com'), ['pre']);
+    assert.deepEqual(queue('vadim@pqdremodels.com'), ['build','close']);
+    assert.deepEqual(queue(undefined), []);
+    jobs[4].phase_assignments = {warranty:{assigned_to:'uid', assigned_name:'Chris'}};
+    assert.deepEqual(queue('chris@example.com'), ['service']);
+});
+
+test('project, step and task exceptions apply in order and can be removed or replaced', () => {
+    const job = {status:'Ongoing', project_steps:[
+        {tasks:[{id:'a',assigned_to:'sam',assigned_name:'Sam',project_notes:'Keep me'},{id:'b',assigned_to:null}]},
+        {tasks:[{id:'c',completed:true}]}
+    ]};
+    const other = structuredClone(job);
+    const phase = context.projectPhase(job);
+    function assign(...args) { Object.assign(job, context.assignmentChanges(job,phase,...args)); }
+    function queue(id) { return Array.from(context.assignedReadyTasks([job],id,id+'@pqdremodels.com'), row => row.task.id); }
+    assert.deepEqual(queue('alex'), ['b']);
+    assign(null,null,'val@pqdremodels.com','Val',false);
+    assert.deepEqual(queue('val'), ['b']);
+    assert.deepEqual(queue('sam'), ['a']);
+    assign(0,null,'chris','Chris',false);
+    assert.deepEqual(queue('chris'), ['b']);
+    assert.deepEqual(queue('val'), []);
+    assign(0,1,null,null);
+    assert.deepEqual(queue('chris'), []);
+    assign(0,1,undefined);
+    assert.deepEqual(queue('chris'), ['b']);
+    assign(0,null,'chris','Chris',true);
+    assert.deepEqual(queue('chris'), ['a','b']);
+    assign(null,null,'vadim@pqdremodels.com','Vadim',true);
+    assert.deepEqual(queue('vadim'), ['a','b']);
+    assert.equal(job.project_steps[0].tasks[0].project_notes,'Keep me');
+    assert.equal(job.project_steps[1].tasks[0].completed,true);
+    assign(null,null,undefined);
+    assert.deepEqual(queue('alex'), ['a','b']);
+    assert.equal(other.project_steps[0].tasks[0].assigned_to,'sam');
+    assert.equal(other.phase_assignments, undefined);
+});

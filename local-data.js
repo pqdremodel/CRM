@@ -35,12 +35,27 @@
                             // One-time requested replacement; keep a recoverable copy of previous defaults.
                             db.defaultBackups = db.defaultBackups || [];
                             db.defaultBackups.push({ savedAt: new Date().toISOString(), defaults: clone(db.project_defaults[0]) });
-                            db.project_defaults[0] = { id: true, steps: clone(initialSteps), revision: db.project_defaults[0].revision + 1 };
+                            const defaults = db.project_defaults[0];
+                            defaults.steps = clone(initialSteps);
+                            defaults.revision++;
                             db.importedTemplate = source.version;
                             write(db);
                         }
                         // Keep legacy project records intact and give each an independent client link.
                         let migrated = false;
+                        const defaults = db.project_defaults[0];
+                        if (defaults.completion_steps === undefined) {
+                            defaults.completion_steps = defaults.project_completion_steps ?? [];
+                            defaults.completion_revision = defaults.project_completion_revision ?? 1;
+                            migrated = true;
+                        }
+                        for (const phase of ['lead', 'production', 'warranty']) {
+                            if (defaults[phase + '_steps'] !== undefined) continue;
+                            defaults[phase + '_steps'] = phase === 'lead' && window.createLeadProcedure
+                                ? window.createLeadProcedure() : [];
+                            defaults[phase + '_revision'] = 1;
+                            migrated = true;
+                        }
                         if (!db.client_contacts) { db.client_contacts = []; migrated = true; }
                         for (const project of db.clients) {
                             if (project.client_id) continue;
@@ -132,7 +147,7 @@
         const banner = document.createElement('p');
         banner.style.cssText = 'background:#eaf7fd;color:#24546a;padding:12px 20px;border-radius:12px;margin-bottom:20px;font-size:13px;line-height:1.5';
         banner.textContent = 'Local workspace · Saved in this browser on this device. No sign-in required. ';
-        const link = document.createElement('a'); link.href = 'project-defaults.html'; link.textContent = 'Project Procedure';
+        const link = document.createElement('a'); link.href = 'project-defaults.html'; link.textContent = 'Pre-Construction Procedure';
         const clients = document.createElement('a'); clients.href = 'clients.html'; clients.textContent = 'Projects';
         banner.append(link, ' · ', clients);
         document.querySelector('main')?.prepend(banner);

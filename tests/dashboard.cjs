@@ -25,3 +25,35 @@ test('missing procedures and completed projects do not invent tasks', () => {
     assert.equal(blank.step, undefined);
     assert.equal(overview({ status: 'Complete' }).complete, true);
 });
+
+test('active projects shows the entire team across phases independently of the personal queue', async () => {
+    const jobs = Array.from({length:6}, (_, i) => ({
+        id:i, status:'Ongoing', project_steps:[{title:'Design',tasks:[{title:'Review scope'}]}]
+    }));
+    jobs.push({id:7,awaiting_consultation:true,sales_steps:[{title:'Intake',tasks:[{title:'Schedule visit'}]}]},
+        {id:8,status:'Project Completion',completion_steps:[{title:'Walkthrough',tasks:[{title:'Visit site'}]}]},
+        {id:9,status:'Complete'});
+    let init;
+    const elements = {};
+    const element = () => ({
+        style:{},children:[],append(...items){this.children.push(...items);},
+        replaceChildren(){this.children=[];},setAttribute(){},addEventListener(){}
+    });
+    const query = {select(){return this;},order(){return this;},range(){return {data:jobs};}};
+    const messages = {...query,eq(){return this;},range(){return {data:[]};}};
+    const page = vm.createContext({
+        document:{addEventListener(event,fn){if(event==='app:init')init=fn;},createElement:element,
+            getElementById(id){return elements[id] ||= element();}},
+        window:{addEventListener(){}}, requireAuth:async()=>({id:'alex',email:'alex@pqdremodels.com',getDisplayName:()=> 'Alex'}),
+        loadWorkspaceActivity(){},startMeetingReminders:()=>({refresh(){}}),
+        loadDemoConversations:async()=>[],supabaseClient:{from:table=>table==='messages' ? messages : query},console
+    });
+    for (const file of ['project-progress.js','personal-up-next.js','dashboard.js']) vm.runInContext(fs.readFileSync(file,'utf8'),page);
+    await init();
+    const cards = elements['project-list'].children;
+    assert.equal(cards.length,8);
+    assert.equal(elements['up-next-tasks'].children.length,6);
+    assert.equal(cards[6].children.at(-1).textContent,'Val · Schedule visit');
+    assert.equal(cards[7].children[1].textContent,'Phase 4 of 5 · Project Completion');
+    assert.equal(cards[7].children.at(-1).textContent,'Vadim · Visit site');
+});

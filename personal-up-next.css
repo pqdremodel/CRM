@@ -57,3 +57,14 @@
 .task-notes-body label{font-size:12px;color:#425e6e;display:grid;gap:7px}
 .task-notes-body textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:90px;padding:10px;font:inherit;line-height:1.5;border:1px solid #8ba8b8;border-radius:7px}
 .task-notes-body button{justify-self:start}
+
+.project-checklist .assignment-tool {margin:0 0 12px}
+.assignment-tool .task-assignment {display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+.assignment-tool .task-assignment label {display:grid;gap:6px;font-size:13px;color:#304f60;min-width:0}
+.assignment-tool .task-assignment select {width:100%;min-width:0;max-width:100%;min-height:40px;box-sizing:border-box}
+.assignment-tool .task-assignment button {justify-self:start}
+.assignment-tool .task-assignment small,.assignment-tool .task-assignment-status {font-size:12px;color:#486476;line-height:1.5}
+.assignment-tool .task-assignment .replace-assignments {display:flex;align-items:center;gap:8px}
+.assignment-tool [hidden],.assignment-tool .task-assignment-status:empty {display:none!important}
+.project-procedure-task .assignment-tool {margin:10px 16px}
+.project-checklist .replace-assignments input:checked + span {text-decoration:none;color:inherit}

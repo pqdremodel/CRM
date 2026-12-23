@@ -46,11 +46,9 @@ document.addEventListener('app:init', async () => {
             
             const statusDisplay = document.getElementById('client-status-display');
             if (statusDisplay) {
-                statusDisplay.innerHTML = client.status.toLowerCase() === 'ongoing' 
-                    ? '<i class="fa-solid fa-fire"></i> ' + client.status
-                    : '<i class="fa-solid fa-check"></i> ' + client.status;
-                    
-                if (client.status.toLowerCase() !== 'ongoing') {
+                const overview = projectOverview(client);
+                statusDisplay.textContent = overview.complete ? client.status : overview.phase.name;
+                if (overview.complete) {
                     statusDisplay.className = 'tag tag-match'; // Change style for complete
                 }
             }

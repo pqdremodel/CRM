@@ -25,7 +25,7 @@ const tbody = document.getElementById('clients-body');
 async function fetchClients() {
     const { data, error } = await supabaseClient
         .from('clients')
-        .select('id,name,project_name,client_name,location,price,status,project_steps,created_at').eq('awaiting_consultation',false)
+        .select('id,name,project_name,client_name,location,price,status,project_steps,production_steps,completion_steps,warranty_steps,created_at').eq('awaiting_consultation',false)
         .order('created_at', { ascending: false });
         
     if (!error && data) {
@@ -51,7 +51,7 @@ function renderClients() {
         const tr = document.createElement('tr');
         const overview = projectOverview(client);
         
-        const statusClass = (client.status || 'Ongoing').toLowerCase() === 'ongoing' ? 'status-ongoing' : 'status-complete';
+        const statusClass = overview.complete ? 'status-complete' : 'status-ongoing';
         
         tr.innerHTML = `
             <td class="col-checkbox"><input type="checkbox" aria-label="Select project"></td>
@@ -66,7 +66,7 @@ function renderClients() {
             <td class="client-card-type" data-label="Client" style="cursor: pointer;">${escapeHTML(client.client_name || client.name)}</td>
             <td class="client-card-location" data-label="Address" style="cursor: pointer;">${escapeHTML(client.location)}</td>
             <td class="client-card-price" data-label="Project value" style="cursor: pointer;">${escapeHTML(client.price || 'Not set')}</td>
-            <td class="client-card-status" style="cursor: pointer;"><span class="status-badge ${statusClass}">${escapeHTML(client.status)}</span></td>
+            <td class="client-card-status" style="cursor: pointer;"><span class="status-badge ${statusClass}">${escapeHTML(overview.complete ? client.status : overview.phase.name)}</span></td>
             <td class="client-card-progress">
                 <div class="project-progress-heading"><span class="project-step-value"><small>${overview.step ? `CURRENT STEP · ${overview.index + 1}` : 'PROCEDURE'}</small><span>${escapeHTML(overview.step?.title || 'No procedure assigned')}</span></span><strong>${overview.tasks.length ? overview.percent + '%' : '—'}</strong></div>
                 <div class="progress-track" role="progressbar" aria-label="Procedure completion" aria-valuenow="${overview.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${overview.percent}%"></span></div>

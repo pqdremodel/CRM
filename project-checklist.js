@@ -1,7 +1,7 @@
 window.loadProjectChecklist = function(client) {
-    const salesMode = client.awaiting_consultation && Array.isArray(client.sales_steps);
-    const field = salesMode ? "sales_steps" : "project_steps";
-    const phaseName = salesMode ? "Sales" : "Project";
+    const phase = projectPhase(client);
+    const salesMode = phase.key === 'sales';
+    const {field, name: phaseName} = phase;
     const procedureTitle = document.querySelector?.(".procedure-focus .card-header h3");
     if(procedureTitle) procedureTitle.textContent = phaseName + " procedure";
     const list = document.getElementById('project-task-list');
@@ -9,7 +9,7 @@ window.loadProjectChecklist = function(client) {
     const count = document.getElementById('project-task-count');
     const apply = document.getElementById('apply-project-defaults');
     const edit = document.getElementById('edit-project-procedure');
-    edit.href = `project-defaults.html?project=${encodeURIComponent(client.id)}&phase=${salesMode ? "sales" : "project"}`;
+    edit.href = `project-defaults.html?project=${encodeURIComponent(client.id)}&phase=${phase.key}`;
     let steps = client[field];
     let busy = false;
     const openTasks = new Set();
@@ -21,41 +21,57 @@ window.loadProjectChecklist = function(client) {
     let previewTask = requestedTask;
     function render() {
         list.replaceChildren();
-        apply.hidden = steps !== null;
+        const overview = projectOverview(client);
+        window.addProjectAssignments?.(list, client, phase, (id, name, replace, scope) => {
+            if (busy) return;
+            return saveChanges(assignmentChanges(client, scope.phase, scope.stepIndex, scope.taskIndex, id, name, replace), 'Assignment saved.');
+        });
+        if (!salesMode && !overview.complete) window.addPhaseSwitcher?.(list, phase, startPhase);
+        apply.hidden = steps !== null && !(phase.status && phase.key !== 'project' && steps?.length === 0);
         edit.hidden = !Array.isArray(steps);
         if (steps === undefined) {
             message.textContent = 'Project checklists are not available yet. Ask your administrator to finish setup.';
             return;
         }
         if (steps === null) {
-            message.textContent = 'This project predates default checklists. Apply the current defaults to start a checklist.';
+            message.textContent = 'Apply the current defaults to start this phase.';
             return;
         }
-        const tasks = steps.flatMap(step => step.tasks);
+        const {tasks} = overview;
         count.textContent = `${tasks.filter(task => task.completed).length}/${tasks.length} complete`;
         message.textContent = steps.length ? '' : 'This project has an empty checklist.';
         // Advancement is explicit and saved with this project's checklist snapshot.
-        const firstPending = steps.findIndex(step => !step.advanced || step.tasks.some(task => !task.completed));
-        const activeIndex = firstPending < 0 ? steps.length - 1 : firstPending;
+        const activeIndex = steps.indexOf(overview.step);
+        const sharedIndex = steps.findIndex(step => step.kind === 'shared');
+        if (sharedIndex >= 0 && !previewTask && steps[sharedIndex].tasks.length) {
+            const info = document.createElement('button');
+            info.type = 'button'; info.className = 'btn btn-outline'; info.textContent = steps[sharedIndex].title;
+            info.addEventListener('click', () => { previewTask = steps[sharedIndex].tasks[0].id; render(); });
+            list.append(info);
+        }
         const requestedIndex = previewTask ? steps.findIndex(step => step.tasks.some(task => task.id === previewTask)) : -1;
         const viewIndex = requestedIndex >= 0 ? requestedIndex : activeIndex;
-        const preview = viewIndex !== activeIndex;
-        if (previewTask && requestedIndex < 0) message.textContent = 'This task is no longer in the project procedure.';
-        if (preview) {
-            message.textContent = 'Viewing a task from another step. Current project progress is unchanged.';
+        const shared = steps[viewIndex]?.kind === 'shared';
+        const preview = viewIndex !== activeIndex && !shared;
+        if (previewTask && requestedIndex < 0) message.textContent = 'This task is no longer in this procedure.';
+        if (preview || shared) {
+            message.textContent = shared ? 'Job information is available throughout the Lead phase.' : 'Viewing a task from another step. Current project progress is unchanged.';
             const back = document.createElement('button'); back.type='button'; back.className='btn btn-outline';back.textContent='Back to current step';
             back.addEventListener('click',()=>{previewTask=null;render();});list.append(back);
         }
         steps.forEach((step, i) => {
             if (i !== viewIndex) return;
             const progress = document.createElement('p'); progress.className = 'project-step-progress';
-            progress.textContent = `Step ${i + 1} of ${steps.length} · ${step.tasks.filter(task => task.completed).length}/${step.tasks.length} tasks complete`;
+            const number = overview.steps.indexOf(step) + 1;
+            progress.textContent = shared ? 'Job information' : `Step ${number} of ${overview.steps.length} · ${step.tasks.filter(task => task.completed).length}/${step.tasks.length} tasks complete`;
             const section = document.createElement('section'); section.className = 'project-procedure-step';
             const header = document.createElement('header'); header.className = 'project-procedure-header';
             header.append(progress);
             section.append(header); list.append(section);
-            const heading = document.createElement('h4'); heading.textContent = `${i + 1}. ${step.title}`;
-            header.append(heading);
+            const heading = document.createElement('h4'); heading.textContent = shared ? step.title : `${number}. ${step.title}`;
+            const stepOwner = document.createElement('p'); stepOwner.className = 'project-step-progress';
+            stepOwner.textContent = 'Step assignee · ' + assignmentLabel(projectAssignment(client,phase,step));
+            header.append(heading, stepOwner);
             step.tasks.forEach((task, j) => {
                 const card = document.createElement('details'); card.className = 'workflow-task-block project-procedure-task';
                 card.open = openTasks.has(task.id);
@@ -67,19 +83,16 @@ window.loadProjectChecklist = function(client) {
                 checkbox.setAttribute('aria-label', `Mark ${task.title} complete`);
                 checkbox.addEventListener('click', event => event.stopPropagation());
                 const title = document.createElement('span'); title.className = 'workflow-task-title'; title.textContent = task.title;
-                if (task.assigned_to) {
-                    const assignee = document.createElement('small'); assignee.className='task-assignee';
-                    assignee.textContent=`Assigned to ${task.assigned_name || 'team member'}`; title.append(assignee);
-                }
+                const owner = projectAssignment(client, phase, step, task);
+                const assignee = document.createElement('small'); assignee.className='task-assignee';
+                assignee.textContent = owner.assigned_to ? 'Assigned to ' + assignmentLabel(owner) : 'Unassigned';
+                title.append(assignee);
                 const arrow = document.createElement('span'); arrow.className = 'workflow-task-arrow'; arrow.textContent = '+'; arrow.setAttribute('aria-hidden', 'true');
                 summary.append(checkbox, title, arrow); card.append(summary); section.append(card);
                 if (!preview) window.addTaskAssignment?.(card, task, async (assignedTo, assignedName) => {
                     if (busy) return;
-                    const next = JSON.parse(JSON.stringify(steps));
-                    next[i].tasks[j].assigned_to = assignedTo;
-                    next[i].tasks[j].assigned_name = assignedName;
-                    await persist(next);
-                });
+                    return saveChanges(assignmentChanges(client,phase,i,j,assignedTo,assignedName), 'Assignment saved.');
+                }, projectAssignment(client,phase,step));
                 const notes = document.createElement('details'); notes.className='task-tool task-notes';
                 notes.open = noteDrafts.has(task.id);
                 const notesToggle = document.createElement('summary'); notesToggle.textContent=task.project_notes ? 'Notes · Added' : 'Notes';
@@ -122,10 +135,10 @@ window.loadProjectChecklist = function(client) {
                     const empty = document.createElement('p'); empty.className = 'project-procedure-task-body'; empty.textContent = 'No additional details.'; card.append(empty);
                 }
             });
-            if (preview) return;
+            if (preview || shared) return;
             const navigation = document.createElement('div'); navigation.className = 'project-step-navigation';
             list.append(navigation);
-            if (i > 0) {
+            if (number > 1) {
                 const previous = document.createElement('button');
                 previous.type = 'button'; previous.className = 'btn btn-outline';
                 previous.textContent = '← Return to previous step';
@@ -133,13 +146,14 @@ window.loadProjectChecklist = function(client) {
                     if (busy) return;
                     const next = JSON.parse(JSON.stringify(steps));
                     // Move the saved position back without changing task completion.
-                    next.slice(i - 1).forEach(item => item.advanced = false);
+                    previewTask = null;
+                    next.slice(steps.indexOf(overview.steps[number - 2])).forEach(item => item.advanced = false);
                     persist(next);
                 });
                 navigation.append(previous);
             }
             if (step.tasks.every(task => task.completed)) {
-                if (i < steps.length - 1) {
+                if (number < overview.steps.length) {
                     const nextButton = document.createElement('button');
                     nextButton.type = 'button'; nextButton.className = 'btn btn-primary project-next-step';
                     nextButton.textContent = 'Next step →';
@@ -147,21 +161,22 @@ window.loadProjectChecklist = function(client) {
                         if (busy) return;
                         const next = JSON.parse(JSON.stringify(steps));
                         next[i].advanced = true;
+                        previewTask = null;
                         persist(next);
                     });
                     navigation.append(nextButton);
                 } else {
                     const complete = document.createElement('p'); complete.className = 'project-procedure-complete';
-                    complete.textContent = salesMode ? 'Sales tasks complete. Ready for handoff after the consultation is finished.' : 'Project procedure complete. All tasks are finished.';
+                    complete.textContent = salesMode ? 'Sales tasks complete. Ready for handoff after the consultation is finished.' : `${phaseName} complete. All tasks are finished.`;
                     if(salesMode) {
-                        const handoff=document.createElement('button'); handoff.type='button'; handoff.className='btn btn-primary'; handoff.textContent='Start project procedure →';
+                        const handoff=document.createElement('button'); handoff.type='button'; handoff.className='btn btn-primary'; handoff.textContent='Start Pre-Construction →';
                         handoff.addEventListener('click',async()=>{
                             if(busy)return; busy=true; handoff.disabled=true;
                             try {
                                 const {error}=await supabaseClient.rpc('crm_set_job_phase',{job_id:client.id,start_project:true});
                                 if(error)throw error;
                                 window.location.reload();
-                            } catch(error) {message.textContent=error.message || 'Unable to start the project procedure. Try again.';}
+                            } catch(error) {message.textContent=error.message || 'Unable to start Pre-Construction. Try again.';}
                             finally {busy=false;handoff.disabled=false;}
                         });
                         list.append(handoff);
@@ -171,31 +186,57 @@ window.loadProjectChecklist = function(client) {
             }
         });
     }
-    async function persist(next) {
+    function persist(next) {
+        return saveChanges({ [field]: next }, 'Checklist saved.');
+    }
+    async function saveChanges(changes, success) {
         if (busy) return;
         busy = true; apply.disabled = true;
         list.querySelectorAll('input, button, select, textarea').forEach(input => input.disabled = true);
         message.textContent = 'Saving checklist…';
         try {
-            let query = supabaseClient.from('clients').update({ [field]: next }).eq('id', client.id);
+            let query = supabaseClient.from('clients').update(changes).eq('id', client.id);
             // Refuse to overwrite progress changed by another teammate.
-            query = steps === null ? query.is(field, null) : query.eq(field, JSON.stringify(steps));
-            const { data, error } = await query.select(field).single();
+            if (client.checklist_revision != null) query = query.eq('checklist_revision', client.checklist_revision);
+            else query = steps === null ? query.is(field, null) : query.eq(field, JSON.stringify(steps));
+            const columns = Object.keys(changes);
+            if (client.checklist_revision != null) columns.push('checklist_revision');
+            const { data, error } = await query.select(columns.join(',')).single();
             if (error || !data) throw new Error(error?.code === 'PGRST116'
                 ? 'This checklist changed elsewhere. Reload the page before trying again.'
                 : 'Unable to save. Check your connection and try again.');
-            steps = data[field]; render(); message.textContent = 'Checklist saved.'; window.refreshProjectHistory?.(); return true;
+            Object.assign(client, data);
+            steps = client[field]; render(); message.textContent = success; window.refreshProjectHistory?.(); return true;
         } catch (error) { render(); message.textContent = error.message; return false; }
-        finally { busy = false; apply.disabled = false; list.querySelectorAll('input, button').forEach(input => input.disabled = false); }
+        finally { busy = false; apply.disabled = false; }
+    }
+    async function loadTemplate(target) {
+        const read = key => supabaseClient.from('project_defaults').select(key).eq('id', true).single();
+        let key = target.defaults;
+        let result = await read(key);
+        if (target.key === 'completion' && ['42703','PGRST204'].includes(result.error?.code)) {
+            key = 'project_completion_steps';
+            result = await read(key);
+        }
+        if (result.error || !Array.isArray(result.data?.[key])) throw new Error('Unable to load defaults. Please try again.');
+        return result.data[key];
+    }
+    async function startPhase(target) {
+        if (busy || !window.confirm(`Move this job to ${target.name}? Current progress will be saved. Only the new phase will appear in assigned tasks.`)) return;
+        const changes = {status:target.status};
+        try {
+            if (client[target.field] == null) changes[target.field] = await loadTemplate(target);
+            if (await saveChanges(changes, 'Phase changed.')) window.location.reload();
+        } catch (error) { message.textContent = error.message; }
     }
     apply.addEventListener('click', async () => {
-        if (busy || steps !== null) return;
+        if (busy || apply.hidden) return;
         apply.disabled = true;
         try {
-            const { data, error } = await supabaseClient.from('project_defaults').select('steps').eq('id', true).single();
-            if (error) throw error;
-            await persist(data.steps);
-        } catch (error) { message.textContent = 'Unable to load defaults. Please try again.'; }
+            const defaults = await loadTemplate(phase);
+            if (!defaults.length) message.textContent = 'No default steps yet. Edit the procedure here or add defaults in Settings.';
+            else await persist(defaults);
+        } catch (error) { message.textContent = error.message; }
         finally { apply.disabled = false; }
     });
     if (!salesMode && Array.isArray(client.sales_steps)) {

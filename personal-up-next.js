@@ -1,9 +1,12 @@
-function assignedReadyTasks(projects, userId) {
+function assignedReadyTasks(projects, userId, userEmail) {
+    const email = userEmail?.trim().toLowerCase();
     return projects.flatMap(project => {
-        const overview = projectOverview(project.awaiting_consultation ? {...project,project_steps:project.sales_steps} : project);
-        if (overview.complete) return [];
-        return (overview.step?.tasks || []).filter(task => !task.completed && task.assigned_to === userId)
-            .map(task => ({ project, task, step: overview.step, stepNumber: overview.index + 1 }));
+        const {complete, step, index, phase} = projectOverview(project);
+        if (complete || !step) return [];
+        return step.tasks.filter(task => {
+            const {assigned_to} = projectAssignment(project, phase, step, task);
+            return !task.completed && assigned_to && (assigned_to === userId || assigned_to.toLowerCase() === email);
+        }).map(task => ({ project, task, phase, step, stepNumber: index + 1 }));
     });
 }
 function unreadConversations(messages, userId) {
@@ -25,15 +28,15 @@ function startPersonalUpNext(user) {
     function taskError() { tasks.replaceChildren(dashboardNode('p', 'Assigned tasks couldn’t be loaded. Refresh to try again.', 'up-next-empty')); }
     function setProjects(projects) {
         tasks.replaceChildren();
-        const ready = assignedReadyTasks(projects, user.id);
-        for (const {project, task, stepNumber} of ready) {
+        const ready = assignedReadyTasks(projects, user.id, user.email);
+        for (const {project, task, phase, step, stepNumber} of ready) {
             const item = dashboardNode('a', undefined, 'up-next-item');
             item.href = `project.html?id=${encodeURIComponent(project.id)}&task=${encodeURIComponent(task.id)}#project-task-list`;
             item.append(dashboardNode('span', project.project_name || project.name || 'Untitled project', 'up-next-project'),
-                dashboardNode('strong', task.title), dashboardNode('small', `Assigned to you · Step ${stepNumber}`));
+                dashboardNode('strong', task.title), dashboardNode('small', `${phase.name} · Step ${stepNumber} · ${step.title}`));
             tasks.append(item);
         }
-        if (!ready.length) tasks.append(dashboardNode('p', 'No assigned tasks in the current project steps. Assign a task from its project to see it here.', 'up-next-empty'));
+        if (!ready.length) tasks.append(dashboardNode('p', 'You’re caught up on tasks in the current steps.', 'up-next-empty'));
     }
     async function loadMessages() {
         messages.replaceChildren(dashboardNode('p', 'Loading unread messages…', 'up-next-empty'));
