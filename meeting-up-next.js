@@ -48,7 +48,6 @@ function startMeetingReminders(user) {
         columns.classList.toggle('is-compact', urgent);
         host.hidden = !due.length;
         host.replaceChildren();
-        if (urgent) host.append(dashboardNode('p', 'Meeting reminder · Your tasks and messages are below.', 'meeting-priority-note'));
         for (const event of due) {
             const acknowledged = !!state.acknowledged[meetingReminderKey(event)];
             const card = dashboardNode('article', undefined, 'meeting-reminder' + (acknowledged ? ' is-acknowledged' : ''));
@@ -58,14 +57,16 @@ function startMeetingReminders(user) {
             const start = new Date(event.start_time);
             const minutes = Math.ceil((start.getTime() - Date.now()) / 60000);
             const label = minutes > 0 ? `Starts in ${minutes} min` : Date.now() < meetingEndTime(event).getTime() ? 'Meeting in progress' : 'Scheduled meeting ended';
-            card.append(dashboardNode('strong', acknowledged ? 'Acknowledged · Meeting reminder' : label, 'meeting-reminder-label'), link,
+            card.append(dashboardNode('strong', acknowledged ? 'Acknowledged' : label, 'meeting-reminder-label'), link,
                 dashboardNode('p', start.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' – ' + meetingEndTime(event).toLocaleTimeString(undefined, {hour:'numeric',minute:'2-digit'})));
             if (event.meeting_address) {
                 const addressLink = dashboardNode('a', event.meeting_address + ' ↗', 'meeting-reminder-address');
                 addressLink.href = meetingMapsUrl(event.meeting_address);
                 addressLink.target = '_blank';
                 addressLink.rel = 'noopener noreferrer';
-                card.append(addressLink);
+                const details = dashboardNode('details', undefined, 'meeting-location');
+                details.append(dashboardNode('summary','Location'),addressLink);
+                card.append(details);
             } else card.append(dashboardNode('p', 'Address not added', 'meeting-address-missing'));
             if (!acknowledged) {
                 const button = dashboardNode('button', 'Acknowledge');

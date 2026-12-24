@@ -31,7 +31,7 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .crm-page .btn-icon { width: 42px; padding: 10px !important; justify-content: center; }
 .crm-page .table-container { border: 1px solid #e8e8e8; border-radius: 24px; padding: 0 !important; background: #fff; }
 .crm-page .clients-table { min-width: 760px; }
-.crm-page .clients-table th { background: #fafafa; color: #777; font-size: 11px; font-weight: 500; padding: 18px 14px; }
+.crm-page .clients-table th { background: #fafafa; color: #485f6d; font-size: 11px; font-weight: 500; padding: 18px 14px; }
 .crm-page .clients-table td { padding: 20px 14px; border-color: #eee; }
 .crm-page .clients-table tr:last-child td { border-bottom: 0; }
 .crm-page .client-name { font-weight: 600; gap: 10px; }
@@ -40,22 +40,22 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .crm-page .page-controls button { border-radius: 50%; width: 34px; height: 34px; }
 .crm-page .page-controls button.active { background: #202020; color: white; }
 .crm-page .status-badge { border-radius: 20px; padding: 5px 10px; font-size: 11px; }
-.crm-page .status-ongoing { background: #edf7fc; color: #46819c; }
+.crm-page .status-ongoing { background: #edf7fc; color: #29617b; }
 .crm-page .status-complete { background: #f1f7ef; color: #57764a; }
 .crm-page :is(.card, .settings-panels > div) { border: 1px solid #e6e6e6 !important; border-radius: 24px !important; box-shadow: 0 3px 9px #00000005, 0 8px 16px #00000004 !important; background: #fff; min-width: 0; }
 .crm-page .card:hover { transform: none; }
 .crm-page .card-header { padding: 21px 24px 15px; border-bottom: 1px solid #eee; gap: 12px; flex-wrap: wrap; }
-.crm-page .card-header h3 { color: #777; font-weight: 500; font-size: 11px; letter-spacing: .6px; }
+.crm-page .card-header h3 { color: #485f6d; font-weight: 500; font-size: 11px; letter-spacing: .6px; }
 .crm-page .card-body { padding: 24px; min-width: 0; }
 .crm-page .project-header { padding: 0 0 24px !important; gap: 20px; }
 .crm-page .project-title h1 { font-size: 28px; font-weight: 600; letter-spacing: -1px; }
-.crm-page .project-title h2 { font-size: 16px; color: #777; line-height: 1.5; margin-top: 8px; }
+.crm-page .project-title h2 { font-size: 16px; color: #485f6d; line-height: 1.5; margin-top: 8px; }
 .crm-page .project-actions { flex-wrap: wrap; gap: 8px; }
 .crm-page .grid-layout { padding: 0 !important; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .crm-page .task-title, .crm-page .price-title { letter-spacing: -.8px; }
 .crm-page .task-desc { line-height: 1.6; }
 .crm-page .card-body input:not([type=checkbox]), .crm-page .card-body select, .crm-page textarea, .crm-page .form-group input, .crm-page .form-group select, .crm-page #edit-lead-modal input, .crm-page #edit-lead-modal select { border: 1px solid #e7e7e7 !important; border-radius: 15px !important; background: #fafafa !important; padding: 12px 14px !important; font-size: 14px !important; min-width: 0; max-width: 100%; color: #303030; }
-.crm-page input:disabled { color: #888 !important; }
+.crm-page input:disabled { color: #485f6d !important; }
 .crm-page .card-body div[style*="flex: "] { min-width: 0; }
 .crm-page .modal-overlay, .crm-page #edit-lead-modal { z-index: 3000 !important; padding: 20px; backdrop-filter: blur(5px); }
 .crm-page .modal-overlay:not(.active) { visibility: hidden; }
@@ -92,12 +92,12 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .crm-page .main-content.chat-layout { padding: 0 !important; flex-direction: row; height: calc(100dvh - 294px); min-height: 420px; flex: none; overflow: hidden !important; margin-bottom: 110px !important; }
 .crm-page .chat-sidebar { width: 320px; flex-shrink: 0; background: #fff !important; padding: 24px 16px; border-right: 1px solid #eee; overflow-y: auto; }
 .crm-page .app-title-mobile { display: flex; align-items: center; justify-content: space-between; font-size: 22px; font-weight: 600; letter-spacing: -.7px; margin-bottom: 24px; }
-.crm-page .app-title-mobile i { color: #999; font-size: 18px; }
+.crm-page .app-title-mobile i { color: #485f6d; font-size: 18px; }
 .crm-page .stories-container { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 20px !important; margin-bottom: 12px; flex-shrink: 0; }
 .crm-page .story-item { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 51px; }
 .crm-page .story-avatar, .crm-page .story-add { width: 48px; height: 48px; border-radius: 50%; }
-.crm-page .story-add { display: grid; place-items: center; border: 1px dashed #bbb; color: #777; }
-.crm-page .story-name { font-size: 10px; color: #777; }
+.crm-page .story-add { display: grid; place-items: center; border: 1px dashed #bbb; color: #485f6d; }
+.crm-page .story-name { font-size: 10px; color: #485f6d; }
 .crm-page .section-header-mobile { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; margin-bottom: 15px; }
 .crm-page .contact-list { overflow-y: auto; min-height: 120px; }
 .crm-page .contact-item { border-radius: 18px; padding: 14px 8px !important; }
@@ -192,10 +192,10 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .settings-card-heading { display: flex; align-items: center; gap: 13px; margin-bottom: 25px; }
 .settings-card-icon { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; background: #f4f4f4; color: #898989; font-size: 18px; }
 .settings-card-heading h2 { font-size: 19px; font-weight: 600; letter-spacing: -.6px; }
-.settings-card-heading p { font-size: 12px; color: #888; margin-top: 4px; }
+.settings-card-heading p { font-size: 12px; color: #485f6d; margin-top: 4px; }
 .settings-photo-row { display: flex; align-items: center; gap: 16px; padding: 19px 0 24px; border-top: 1px solid #eee; }
 .settings-photo-row strong { font-size: 14px; font-weight: 500; }
-.settings-photo-row p { margin-top: 5px; font-size: 12px; color: #888; }
+.settings-photo-row p { margin-top: 5px; font-size: 12px; color: #485f6d; }
 .crm-page #avatar-container { position: relative; flex-shrink: 0; width: 70px; height: 70px; border-radius: 50%; background: #f5e7f7 !important; overflow: hidden; cursor: pointer; margin: 0; }
 .crm-page #avatar-container::before { content: '\f007'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; inset: 0; display: grid; place-items: center; font-size: 29px; color: #be2ac7; }
 .crm-page #settings-avatar-preview { position: relative; width: 100%; height: 100%; object-fit: cover; }
@@ -204,12 +204,12 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .crm-page .settings-name-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; }
 .crm-page .settings-name-fields > div { min-width: 0; }
 .crm-page .settings-card .form-group { margin-bottom: 20px; }
-.crm-page .settings-card label { display: flex; align-items: center; justify-content: space-between; color: #777; font-size: 12px; font-weight: 400; margin-bottom: 9px; }
-.crm-page .settings-card label span { font-size: 10px; color: #999; }
+.crm-page .settings-card label { display: flex; align-items: center; justify-content: space-between; color: #485f6d; font-size: 12px; font-weight: 400; margin-bottom: 9px; }
+.crm-page .settings-card label span { font-size: 10px; color: #485f6d; }
 .crm-page .settings-card .form-group input { width: 100%; min-height: 45px; border-radius: 14px !important; }
 .settings-save-row { display: flex; justify-content: flex-end; padding-top: 3px; }
 .crm-page .settings-save-row .btn { gap: 16px; }
-.settings-card-description { color: #777; font-size: 14px; line-height: 1.65; margin-bottom: 23px; }
+.settings-card-description { color: #485f6d; font-size: 14px; line-height: 1.65; margin-bottom: 23px; }
 .settings-procedures { list-style: none; margin: 0; padding: 0; }
 .settings-procedures li { border-top: 1px solid var(--ui-border); }
 .settings-procedures a {
@@ -236,7 +236,7 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .settings-procedures a:is(:hover, :focus-visible) { background: var(--ui-tint); }
 .settings-preference-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-top: 1px solid #eee; padding-top: 22px; }
 .settings-preference-row strong { font-size: 13px; font-weight: 500; }
-.settings-preference-row p { font-size: 11px; color: #888; line-height: 1.6; margin-top: 5px; }
+.settings-preference-row p { font-size: 11px; color: #485f6d; line-height: 1.6; margin-top: 5px; }
 .crm-page #settings-logout-btn { color: #b34848 !important; gap: 22px; }
 /* Messages: inset conversation cards instead of the old social feed. */
 .crm-page.page-messages .main-content.chat-layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; padding: 24px max(24px, calc((100% - 1120px) / 2)) 110px !important; height: calc(100dvh - 201px); min-height: 510px; margin-bottom: 0 !important; background: #fff !important; }
@@ -249,17 +249,17 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .crm-page.page-messages .contact-info { flex: 1; min-width: 0; }
 .crm-page.page-messages .contact-top, .crm-page.page-messages .contact-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
 .crm-page.page-messages .contact-top h4 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px !important; font-weight: 600 !important; letter-spacing: -.3px; margin: 0 !important; }
-.crm-page.page-messages .contact-top .time { color: #999 !important; font-size: 10px !important; flex-shrink: 0; }
+.crm-page.page-messages .contact-top .time { color: #485f6d !important; font-size: 10px !important; flex-shrink: 0; }
 .crm-page.page-messages .contact-bottom { margin-top: 7px; }
-.crm-page.page-messages .contact-bottom p { font-size: 12px !important; font-family: inherit !important; color: #888 !important; min-width: 0; max-width: none; flex: 1; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; margin: 0 !important; }
+.crm-page.page-messages .contact-bottom p { font-size: 12px !important; font-family: inherit !important; color: #485f6d !important; min-width: 0; max-width: none; flex: 1; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; margin: 0 !important; }
 .crm-page.page-messages .unread-badge { display: grid; place-items: center; flex-shrink: 0; border-radius: 50% !important; background: #202020 !important; color: #fff; width: 20px; height: 20px !important; font-size: 10px !important; padding: 0 !important; }
 .crm-page.page-messages .chat-window { border: 1px solid #e6e6e6; border-radius: 25px; overflow: hidden; background: #fff; min-height: 0; }
 .crm-page.page-messages .chat-header { padding: 19px 21px; }
 .crm-page.page-messages .chat-header-user { min-width: 0; }
 .crm-page.page-messages .chat-header-user h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.crm-page.page-messages .chat-header-actions .btn-icon-small { border: 0; border-radius: 50%; background: #f7f7f7; color: #999; }
+.crm-page.page-messages .chat-header-actions .btn-icon-small { border: 0; border-radius: 50%; background: #f7f7f7; color: #485f6d; }
 .crm-page.page-messages .chat-history { background: #fcfcfc; gap: 18px; min-height: 0; }
-.conversation-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #888; }
+.conversation-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #485f6d; }
 .empty-state-icon { width: 68px; height: 68px; background: #f1f1f1; color: #8c8c8c; display: grid; place-items: center; border-radius: 50%; font-size: 28px; margin-bottom: 20px; }
 .conversation-empty h2 { font-size: 20px; font-weight: 500; letter-spacing: -.5px; color: #444; }
 .conversation-empty p { font-size: 13px; line-height: 1.7; margin-top: 8px; }
@@ -306,7 +306,7 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 
 .clients-empty:not([hidden]), .inbox-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 24px; border: 1px solid #e6e6e6; border-radius: 25px; text-align: center; background: #fff; }
 .clients-empty h3, .inbox-empty h3 { font-size: 18px; font-weight: 500; letter-spacing: -.5px; }
-.clients-empty p, .inbox-empty p { font-size: 13px; color: #888; line-height: 1.7; margin-top: 8px; }
+.clients-empty p, .inbox-empty p { font-size: 13px; color: #485f6d; line-height: 1.7; margin-top: 8px; }
 
 /* Persistent desktop navigation uses the same menu as Home. */
 @media (min-width: 901px) {

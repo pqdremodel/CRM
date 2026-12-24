@@ -26,9 +26,9 @@ document.addEventListener('app:init', async () => {
         },
         eventsSet() { window.crmNavigation?.restore(); },
         headerToolbar: {
-            left: 'prev,next',
+            left: 'prev,next today',
             center: 'title',
-            right: isMobile ? 'today dayGridMonth,timeGridWeek,timeGridDay,listMonth' : 'dayGridMonth,timeGridWeek,timeGridDay'
+            right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
         },
         buttonText: {
             today: 'today',
@@ -41,6 +41,13 @@ document.addEventListener('app:init', async () => {
             listMonth: { buttonText: 'list' }
         },
         themeSystem: 'standard',
+        height: 'auto',
+        eventDidMount({event, el}) {
+            const description = [event.title, event.start?.toLocaleString()].filter(Boolean).join(' · ');
+            el.title = description;
+            const link = el.matches('a') ? el : el.querySelector('a');
+            link?.setAttribute('aria-label',description);
+        },
         events: async function(info, successCallback, failureCallback) {
             try {
                 const { data, error } = await supabaseClient
@@ -74,10 +81,25 @@ document.addEventListener('app:init', async () => {
                     notice.setAttribute('role', 'alert');
                     document.getElementById('calendar').before(notice);
                 }
-                notice.textContent = 'Calendar events could not be loaded. Please refresh to try again.';
+                const retry = document.createElement('button');
+                retry.className = 'btn btn-outline';
+                retry.textContent = 'Retry';
+                retry.onclick = () => { retry.disabled = true; calendar.refetchEvents(); };
+                notice.replaceChildren('Couldn’t load meetings. ',retry);
             }
         }
     });
     calendar.render();
+    // The sidebar and rotation can change the available width independently.
+    if (window.ResizeObserver) {
+        let previous = 0, frame;
+        new ResizeObserver(([entry]) => {
+            const width = Math.round(entry.contentRect.width);
+            if (!width || width === previous) return;
+            previous = width;
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => calendar.updateSize());
+        }).observe(calendarEl);
+    }
     document.addEventListener('workspace:meeting-scheduled', () => calendar.refetchEvents());
 });

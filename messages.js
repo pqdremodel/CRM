@@ -208,6 +208,21 @@ document.addEventListener('app:init', async () => {
     }
     let requestedChatOpened = false;
 
+    function retryNotice(container, text, retry) {
+        const note = document.createElement('p');
+        note.setAttribute('role','alert');
+        note.textContent = text + ' ';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline';
+        button.textContent = 'Retry';
+        button.onclick = async () => {
+            button.disabled = true;
+            try { await retry(); } finally { button.disabled = false; }
+        };
+        note.append(button);
+        container.replaceChildren(note);
+    }
     async function loadRealUsers() {
         // Fetch real users from Supabase profiles table
         const { data: profiles, error } = await supabaseClient
@@ -217,7 +232,7 @@ document.addEventListener('app:init', async () => {
 
         if (error) {
             console.error("Error fetching profiles:", error);
-            contactList.innerHTML = '<div style="padding:24px; text-align:center; color:#ef4444; font-size:14px;">Error loading users. Please ensure the profiles table exists.</div>';
+            retryNotice(contactList, 'Couldn’t load conversations.', loadRealUsers);
             return;
         }
 
@@ -290,12 +305,8 @@ document.addEventListener('app:init', async () => {
             if (activeUser?.id === user.id && !activeUser.isDemo) item.classList.add('active');
             projectColors.paint(item, user.lastProjectId);
 
-            // Assume offline by default since we haven't built presence yet
-            const isOnline = false;
-            const statusClass = 'offline';
-
-            // Use their email as their name if they haven't set a name
-            const displayName = user.full_name || user.email || 'Unknown User';
+            const displayName = [user.first_name,user.last_name].filter(Boolean).join(' ').trim() ||
+                user.full_name?.trim() || user.email || 'Team member';
 
             const badgeHtml = user.unreadCount > 0
                 ? `<span class="unread-badge">${user.unreadCount}</span>`
@@ -304,7 +315,6 @@ document.addEventListener('app:init', async () => {
             item.innerHTML = `
                 <div class="contact-avatar">
                     <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=f3e8f6&color=8a5094" alt="">
-                    <div class="status-dot ${statusClass}" style="display:none;"></div>
                 </div>
                 <div class="contact-info">
                     <div class="contact-top">
@@ -322,7 +332,7 @@ document.addEventListener('app:init', async () => {
             item.querySelector('.contact-bottom p').textContent = user.lastMessageText;
             item.addEventListener('click', () => {
                 openThread(item, 'user', user.id);
-                setActiveChat(user, displayName, isOnline);
+                setActiveChat(user, displayName);
             });
 
             contactList.appendChild(item);
@@ -334,13 +344,12 @@ document.addEventListener('app:init', async () => {
         contactList.scrollTop = scroll;
     }
 
-    async function setActiveChat(user, displayName, isOnline) {
+    async function setActiveChat(user, displayName) {
         activeUser = user;
         setDemoComposer(false);
         document.getElementById('active-chat-name').textContent = displayName;
         document.getElementById('active-chat-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=f3e8f6&color=8a5094`;
-        document.getElementById('active-chat-status').textContent = isOnline ? 'Online' : 'Offline';
-        document.getElementById('active-chat-status').style.color = isOnline ? '#4caf50' : '#9e9e9e';
+        document.getElementById('active-chat-status').textContent = '';
 
         chatHistory.innerHTML = `
             <div style="display:flex; justify-content:center; align-items:center; height:100%; color:var(--text-muted);">
@@ -363,7 +372,7 @@ document.addEventListener('app:init', async () => {
         if (version !== threadVersion) return;
         if (error) {
             console.error("Error loading messages:", error);
-            chatHistory.innerHTML = '<div style="text-align:center; color:#ef4444;">Error loading messages. Did you create the messages table?</div>';
+            retryNotice(chatHistory, 'Couldn’t load messages.', () => loadMessages(otherUserId));
             return;
         }
 
@@ -498,7 +507,7 @@ document.addEventListener('app:init', async () => {
 
         if (error) {
             console.error("Error sending message:", error);
-            alert("Failed to send message. Please ensure the messages table exists.");
+            alert("Couldn’t send this message. Check your connection and try again.");
             if (activeUser?.id === recipient && !messageInput.value) {
                 messageInput.value = text;
                 projectChoice.value = project;
@@ -570,7 +579,7 @@ document.addEventListener('app:init', async () => {
 
         } catch (err) {
             console.error("File upload error:", err);
-            alert("Failed to upload file. Did you create the message_attachments storage bucket?");
+            alert("Couldn’t send the file. Check your connection and choose the file again.");
         } finally {
             // Reset button
             attachBtn.innerHTML = originalHtml;

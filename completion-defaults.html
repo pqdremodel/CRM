@@ -70,13 +70,13 @@
             <a id="procedure-back" class="btn btn-outline" hidden>← Back to project</a>
             <p id="workflow-message" class="workflow-message" role="status">Loading Project Completion Procedure…</p>
             <form id="workflow-form" hidden>
-                <div class="workflow-toolbar"><p id="workflow-count"></p><div class="workflow-edit-actions">
+                <div class="workflow-toolbar"><span class="editing-scope" id="workflow-scope" hidden></span><p id="workflow-count"></p><span id="workflow-dirty" role="status"></span><div class="workflow-edit-actions">
                     <button type="button" id="workflow-edit" class="btn btn-outline">Edit steps & tasks</button>
                     <button type="button" class="btn btn-outline" id="workflow-cancel" hidden>Cancel</button>
                     <button type="submit" class="btn btn-primary" id="workflow-save" hidden>Save changes</button>
                 </div></div>
                 <div id="workflow-steps"></div>
-                <div class="workflow-toolbar"><button type="button" class="btn btn-outline" id="workflow-add" hidden>+ Add step</button><span id="workflow-dirty" role="status"></span></div>
+                <div class="workflow-toolbar"><button type="button" class="btn btn-outline" id="workflow-add" hidden>+ Add step</button></div>
             </form>
         </main>
     </div>

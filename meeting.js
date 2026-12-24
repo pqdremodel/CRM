@@ -16,36 +16,37 @@
     }
     function saveDraft() {
         dirty = true;
-        try { localStorage.setItem(draftKey, JSON.stringify(snapshot())); status('Draft saved on this device · Save notes to sync.'); }
+        try { localStorage.setItem(draftKey, JSON.stringify(snapshot())); status('Saved on this device · Save notes to sync.'); }
         catch (_) { status('Device draft could not be saved. Use Save notes before leaving.'); }
     }
     async function save(finish) {
         if (saving) return;
         if (finish && (recording || mediaBusy)) { status('Stop recording and wait for files to save before finishing.'); return; }
-        const info=$('sales-information');
-        if(info?.savePendingNotes && !await info.savePendingNotes()) {
-            status('Job information notes could not be saved. Open Job info to review and retry.');return;
-        }
         saving = true;
         let returnToWorkspace = false;
         $('save-meeting').disabled = $('finish-meeting').disabled = true;
-        const next = snapshot(finish ? original?.completed_at || new Date().toISOString() : original?.completed_at || null);
         status('Saving to meeting…');
         try {
+            const info=$('sales-information');
+            if (info?.savePendingNotes && !await info.savePendingNotes()) {
+                status('Job information notes could not be saved. Open Job info to review and retry.');
+                return;
+            }
+            const next = snapshot(finish ? original?.completed_at || new Date().toISOString() : original?.completed_at || null);
             let query = supabaseClient.from('events').update({meeting_workspace: next}).eq('id',id);
             query = original == null ? query.is('meeting_workspace',null) : query.eq('meeting_workspace',JSON.stringify(original));
             const {data,error} = await query.select('id');
-            if (error) throw error;
-            if (!data?.length) throw new Error('This meeting changed elsewhere. Your device draft is safe; reload to review before saving.');
+            if (error) { status('Notes not saved to meeting. Check your connection and meeting access, then retry.'); return; }
+            if (!data?.length) { status('This meeting changed elsewhere. Copy your edits before reloading to review.'); return; }
             original = next;
             // Do not mark edits typed during the request as saved.
             dirty = JSON.stringify(snapshot()) !== JSON.stringify(next);
             if (!dirty) { try { localStorage.removeItem(draftKey); } catch (_) {} }
-            status(dirty ? 'Earlier notes saved. New edits still need saving.' : finish && event.project_id ? 'Meeting completed — added to the project dashboard and history.' : 'Saved to meeting in Supabase.');
+            status(dirty ? 'Earlier notes saved. New edits still need saving.' : finish && event.project_id ? 'Meeting completed — added to the project dashboard and history.' : 'Notes saved to meeting.');
             $('meeting-state').textContent = next.completed_at ? 'Meeting finished' : 'In progress';
             $('finish-meeting').textContent = next.completed_at ? 'Save & finish' : 'Finish meeting';
             returnToWorkspace = finish && !dirty && !recording && !mediaBusy;
-        } catch (error) { status('Could not save: ' + error.message); }
+        } catch (error) { status('Could not save meeting notes. Check your connection and try again.'); }
         finally { saving = false; $('save-meeting').disabled = $('finish-meeting').disabled = false; }
         if (returnToWorkspace) {
             closeCamera();
@@ -85,7 +86,7 @@
             feedback.textContent='Saving label…';
             try {
                 await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(updated);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
-                Object.assign(file,updated);gallery().append(figure);feedback.textContent='Saved on this device';
+                Object.assign(file,updated);gallery().append(figure);feedback.textContent='Available on this device only';
             }catch(_){feedback.textContent='Could not save label. Try changing it again.';}
         };
         label.disabled=category.disabled=!file.id||!db;
@@ -104,7 +105,7 @@
                 await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').add(file);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Storage full'));});
                 addPreview(file);count++;
             }
-            message.textContent=count+' file'+(count===1?'':'s')+' saved on this device.';
+            message.textContent=count+' file'+(count===1?'':'s')+' saved on this device only.';
         } catch(error) {
             message.textContent='Could not save all files: '+error.message+' Download a copy now.';
             for(const blob of Array.from(files).slice(count)) addPreview({blob,name:blob.name||'Unsaved capture',type:blob.type,category});
@@ -200,5 +201,17 @@
         const timer=setInterval(()=>{$('meeting-duration').textContent=original?.completed_at?'Visit saved':Math.max(0,Math.floor((Date.now()-Date.parse(started))/60000))+' min in meeting';},1000);
         window.addEventListener('beforeunload',e=>{if(dirty||saving||recording||mediaBusy||$('sales-information')?.hasPendingNotes?.()){e.preventDefault();e.returnValue='';}});
         window.addEventListener('pagehide',()=>{clearInterval(timer);if(recording)recorder.stop();stream?.getTracks().forEach(t=>t.stop());urls.forEach(url=>URL.revokeObjectURL(url));});
-    } catch(error) { $('meeting-status').textContent='Could not open meeting: '+error.message; }
+    } catch (error) {
+        const notice = $('meeting-status');
+        notice.hidden = false;
+        notice.textContent = id ? 'Could not open the meeting. Check your connection and access. ' : 'Open a meeting from its reminder or the calendar.';
+        if (id) {
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'btn btn-outline';
+            retry.textContent = 'Retry';
+            retry.onclick = () => location.reload();
+            notice.append(retry);
+        }
+    }
 })();

@@ -57,7 +57,7 @@ document.addEventListener('app:init', async () => {
                 for(const file of results[2].value.data?.attachments||[]){
                     if(!file.path)continue;
                     const url=supabaseClient.storage.from('message_attachments').getPublicUrl(file.path).data.publicUrl;
-                    card({name:file.name,type:file.type,url,source:'Project upload · '+new Date(file.created_at).toLocaleDateString()});
+                    card({name:file.name,type:file.type,url,source:'Saved to project · '+new Date(file.created_at).toLocaleDateString()});
                 }
             }else warnings.push('Project uploads could not be loaded.');
             if(results[0].status==='fulfilled'){
@@ -73,7 +73,7 @@ document.addEventListener('app:init', async () => {
                     for(const file of await localFiles(results[1].value)){
                         const url=URL.createObjectURL(file.blob);urls.push(url);
                         const category={plans:'Files & plans',scope:'Scope photos & videos'}[file.category]||'Meeting capture';
-                        card({name:file.label||file.name,type:file.type,url,meeting:file.event.id,source:category+' · '+file.event.title+' · This device only'});
+                        card({name:file.label||file.name,type:file.type,url,meeting:file.event.id,source:category+' · '+file.event.title+' · Available on this device only'});
                     }
                 }catch(_){warnings.push('Meeting captures on this device could not be loaded.');}
             }else warnings.push('Meeting files could not be loaded.');

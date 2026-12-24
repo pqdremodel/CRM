@@ -8,7 +8,7 @@
 .lead-name-link i{font-size:12px;margin-left:8px;color:#285f7b}
 .lead-card-avatar{display:grid;place-items:center;flex:0 0 44px;height:44px;border:1px solid #8cabbc;border-radius:50%;background:#e6f3fa;color:#285f7b;font-size:16px;font-weight:600}
 .lead-card-facts{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin:18px 0}
-.lead-card-field{min-width:0}.lead-card-label{display:block;font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:#647783;margin-bottom:7px}
+.lead-card-field{min-width:0}.lead-card-label{display:block;font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:#465e6c;margin-bottom:7px}
 .lead-card-field strong{font-size:16px;font-weight:600;line-height:1.5;color:#18384a;overflow-wrap:anywhere}
 .lead-card-cost strong{font-size:20px;color:#17394e;letter-spacing:-.6px}
 .lead-card-status{align-self:end;justify-self:end;border:1px solid #8ba8b8;border-radius:20px;padding:5px 12px;color:#264c62;background:#edf4f8;font-size:12px;font-weight:600}

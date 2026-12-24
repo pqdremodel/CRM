@@ -8,6 +8,13 @@ document.addEventListener('app:init', async () => {
 
 
     
+    const toggle = document.querySelector('.overview-toggle');
+    toggle.addEventListener('click', () => {
+        const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.textContent = expanded ? 'Hide project details' : 'Project details';
+    });
+
     // Get client UUID from URL query parameter
     const urlParams = new URLSearchParams(window.location.search);
     const clientId = urlParams.get('id');
@@ -39,7 +46,7 @@ document.addEventListener('app:init', async () => {
                         if(!value)continue;
                         const link=document.createElement('a');link.href=prefix+value;link.textContent=value;link.setAttribute('aria-label',label+': '+value);info.append(link);
                     }
-                    document.getElementById('project-client-display').after(info);
+                    document.getElementById('overview-facts').after(info);
                 });
             }
             if(client.awaiting_consultation) {
@@ -95,18 +102,11 @@ document.addEventListener('app:init', async () => {
             document.title = `${client.project_name || client.name} - CRM Dashboard`;
         } else {
             console.error("Error fetching client details:", error);
-            document.getElementById('client-name-display').textContent = "Project Not Found";
+            recordUnavailable(document.getElementById('client-name-display'),'Project');
+            return;
         }
 
-        // Auto-save logic with debounce
-        let saveTimeout = null;
-        const saveIndicator = document.getElementById('save-indicator');
-
-        async function saveChanges() {
-            if (!saveIndicator) return;
-            saveIndicator.textContent = "Saving...";
-            saveIndicator.style.opacity = "1";
-
+        const handleInput = recordAutosave(document.getElementById('client-notes'), 'project', () => {
             const updatedAddress = JSON.stringify({
                 street: document.getElementById('client-address-street') ? document.getElementById('client-address-street').value : '',
                 unit: document.getElementById('client-address-unit')?.value.trim() || '',
@@ -116,30 +116,11 @@ document.addEventListener('app:init', async () => {
             });
             const updatedNotes = document.getElementById('client-notes').value;
 
-            const { error: updateError } = await supabaseClient
+            return supabaseClient
                 .from('clients')
                 .update({ address: updatedAddress, location: Object.values(JSON.parse(updatedAddress)).filter(Boolean).join(', '), notes: updatedNotes })
-                .eq('id', clientId);
-                
-            if (!updateError) {
-                saveIndicator.textContent = "Saved";
-                setTimeout(() => {
-                    saveIndicator.style.opacity = "0";
-                }, 2000);
-            } else {
-                console.error("Error updating client:", updateError);
-                saveIndicator.textContent = "Error saving";
-            }
-        }
-
-        function handleInput() {
-            if (!saveIndicator) return;
-            saveIndicator.textContent = "Unsaved changes...";
-            saveIndicator.style.opacity = "1";
-            
-            if (saveTimeout) clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(saveChanges, 1000); // 1s debounce
-        }
+                .eq('id', clientId).select('id').single();
+        });
 
         const addrStreetEl = document.getElementById('client-address-street');
         const addrUnitEl = document.getElementById('client-address-unit');
@@ -225,7 +206,8 @@ document.addEventListener('app:init', async () => {
                                 
                                 const fullStr = [street, city, state, zip].filter(Boolean).join(', ');
                                 
-                                const div = document.createElement('div');
+                                const div = document.createElement('button');
+                                div.type = 'button'; div.className = 'address-choice';
                                 div.style.padding = '10px 12px';
                                 div.style.cursor = 'pointer';
                                 div.style.borderBottom = '1px solid #eee';

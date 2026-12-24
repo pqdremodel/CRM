@@ -78,7 +78,7 @@
             <div><span class="lead-field-label"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Email</span><p id="lead-email-display">—</p></div>
             <div><span class="lead-field-label"><i class="fa-solid fa-phone" aria-hidden="true"></i> Phone</span><p id="lead-phone-display">—</p></div>
         </div>
-        <div class="lead-overview-address"><span class="lead-location-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><div><span class="lead-field-label">Jobsite address</span><p id="lead-address-display">No address added</p></div></div>
+        <div class="lead-overview-address"><span class="lead-location-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><div><span class="lead-field-label">Jobsite address</span><button type="button" id="lead-address-display" title="Open address in Maps" disabled>No address added</button></div></div>
         <span id="save-indicator" role="status" style="opacity:0">Saved</span>
     </section>
 
@@ -91,21 +91,21 @@
             <div class="card-body">
                 <div style="display: flex; flex-direction: column; gap: 12px;">
                     <div style="position: relative;">
-                        <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Street Address</label>
+                        <label for="main-address-street" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Street Address</label>
                         <input type="text" id="main-address-street" placeholder="123 Main St" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;" autocomplete="off">
                         <div id="main-address-suggestions" style="position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border-color); border-radius: 8px; max-height: 200px; overflow-y: auto; z-index: 1000; display: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"></div>
                     </div>
                     <div class="address-locality" style="display: flex; gap: 12px;">
                         <div style="flex: 2;">
-                            <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">City</label>
+                            <label for="main-address-city" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">City</label>
                             <input type="text" id="main-address-city" placeholder="City" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
                         </div>
                         <div style="flex: 1;">
-                            <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">State</label>
+                            <label for="main-address-state" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">State</label>
                             <input type="text" id="main-address-state" placeholder="State" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
                         </div>
                         <div style="flex: 1;">
-                            <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">ZIP</label>
+                            <label for="main-address-zip" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">ZIP</label>
                             <input type="text" id="main-address-zip" placeholder="ZIP" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
                         </div>
                     </div>
@@ -126,11 +126,11 @@
                 <div id="schedule-form-container">
                     <div style="display: flex; gap: 12px; margin-bottom: 12px;">
                         <div style="flex: 1;">
-                            <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Date</label>
+                            <label for="consultation-date" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Date</label>
                             <input type="date" id="consultation-date" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
                         </div>
                         <div style="flex: 1;">
-                            <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Time</label>
+                            <label for="consultation-time" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Time</label>
                             <input type="time" id="consultation-time" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;">
                         </div>
                     </div>
@@ -144,7 +144,7 @@
                 <h3>NOTES</h3>
             </div>
             <div class="card-body">
-                <textarea id="lead-notes" placeholder="Add notes about this lead here..." style="width: 100%; height: 200px; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; resize: vertical; font-family: inherit;"></textarea>
+                <textarea aria-label="Lead notes" id="lead-notes" placeholder="Add notes about this lead here..." style="width: 100%; height: 200px; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; resize: vertical; font-family: inherit;"></textarea>
             </div>
         </div>
     </div>
@@ -152,27 +152,27 @@
     </div>
     
     <!-- Edit Lead Modal -->
-    <div id="edit-lead-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <dialog id="edit-lead-modal" class="lead-dialog" aria-labelledby="lead-edit-heading">
         <div style="background: white; border-radius: 12px; width: 90%; max-width: 400px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin: 0;">Edit Lead Info</h3>
-                <i class="fa-solid fa-xmark" id="btn-close-edit-modal" style="cursor: pointer; color: var(--text-muted); font-size: 20px;"></i>
+                <h3 id="lead-edit-heading" style="margin: 0;">Edit Lead Info</h3>
+                <button type="button" id="btn-close-edit-modal" class="close-btn" data-dismiss-lead aria-label="Close lead editor"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div style="display: flex; flex-direction: column; gap: 16px;">
                 <div>
-                    <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Name</label>
-                    <input type="text" id="edit-lead-name" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
+                    <label for="edit-lead-name" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Name</label>
+                    <input type="text" id="edit-lead-name" required autofocus style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
                 </div>
                 <div>
-                    <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Email</label>
+                    <label for="edit-lead-email" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Email</label>
                     <input type="email" id="edit-lead-email" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
                 </div>
                 <div>
-                    <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Phone</label>
+                    <label for="edit-lead-phone" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Phone</label>
                     <input type="text" id="edit-lead-phone" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
                 </div>
                 <div>
-                    <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Status</label>
+                    <label for="edit-lead-status" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Status</label>
                     <select id="edit-lead-status" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
                         <option value="New">New</option>
                         <option value="Contacted">Contacted</option>
@@ -184,33 +184,36 @@
                 
                 <h4 style="margin: 8px 0 0 0; border-top: 1px solid #eee; padding-top: 16px;">Address</h4>
                 <div style="position: relative;">
-                    <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Street Address</label>
+                    <label for="lead-address-street" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">Street Address</label>
                     <input type="text" id="lead-address-street" placeholder="123 Main St" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;" autocomplete="off">
                     <div id="address-suggestions" style="position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border-color); border-radius: 6px; max-height: 150px; overflow-y: auto; z-index: 1000; display: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"></div>
                 </div>
                 <div class="address-locality" style="display: flex; gap: 12px;">
                     <div style="flex: 2;">
-                        <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">City</label>
+                        <label for="lead-address-city" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">City</label>
                         <input type="text" id="lead-address-city" placeholder="City" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
                     </div>
                     <div style="flex: 1;">
-                        <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">State</label>
+                        <label for="lead-address-state" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">State</label>
                         <input type="text" id="lead-address-state" placeholder="State" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
                     </div>
                     <div style="flex: 1;">
-                        <label style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">ZIP</label>
+                        <label for="lead-address-zip" style="display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted);">ZIP</label>
                         <input type="text" id="lead-address-zip" placeholder="ZIP" style="width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px;">
                     </div>
                 </div>
-                <button id="btn-save-lead-info" class="btn btn-primary" style="margin-top: 8px; justify-content: center;">Save Changes</button>
+                <p id="edit-error" role="alert" hidden></p>
+                </div><div class="lead-edit-actions"><button type="button" class="btn btn-outline" data-dismiss-lead>Cancel</button><button id="btn-save-lead-info" class="btn btn-primary" style="margin-top: 8px; justify-content: center;">Save Changes</button>
             </div>
         </div>
-    </div>
+    </dialog>
 
     <!-- Auth Check & Core Scripts -->
+    <script src="lead-dialog.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase.js?v=nav-1"></script>
     <script src="lead-procedure.js?v=3"></script>
+    <script src="record-feedback.js"></script>
     <script src="lead-details.js?v=unified-handoff-1"></script>
 
     <script src="push.js"></script>

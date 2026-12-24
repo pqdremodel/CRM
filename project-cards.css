@@ -24,7 +24,7 @@
 @media(max-width:600px){.page-clients .project-name-link{font-size:18px}.project-progress-heading{flex-wrap:wrap}}
 
 .page-clients .client-card-list :is(.client-card-type,.client-card-location){font-size:16px;font-weight:600;line-height:1.5;color:#18384a}
-.page-clients td[data-label]::before{font-size:10px;font-weight:500;color:#647783;letter-spacing:1px;margin-bottom:7px}
+.page-clients td[data-label]::before{font-size:10px;font-weight:500;color:#465e6c;letter-spacing:1px;margin-bottom:7px}
 .project-step-value{display:flex;flex-direction:column;gap:6px;min-width:0}
 .project-step-value small{font-size:10px;font-weight:500;letter-spacing:.9px;color:#5a7280}
 .project-step-value>span{font-size:14px;line-height:1.45;font-weight:700;color:#17394e}

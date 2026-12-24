@@ -79,7 +79,14 @@ settingsForm.addEventListener('submit', async (e) => {
     const firstName = document.getElementById('settings-first-name').value.trim();
     const lastName = document.getElementById('settings-last-name').value.trim();
     
-    if (!firstName) return;
+    if (btn.disabled) return;
+    const status = document.getElementById('settings-status');
+    if (!firstName) {
+        status.textContent = 'Enter a first name.';
+        document.getElementById('settings-first-name').focus();
+        return;
+    }
+    status.textContent = '';
     
     const originalText = btn.textContent;
     btn.textContent = 'Saving...';
@@ -118,14 +125,14 @@ settingsForm.addEventListener('submit', async (e) => {
                 full_name: `${firstName} ${lastName}`.trim(),
                 avatar_url: avatarUrl
             })
-            .eq('id', currentUser.id);
+            .eq('id', currentUser.id).select('id').single();
             
         if (error) {
             console.error("DB Error:", error);
             throw new Error("Database Error: " + error.message);
         }
         
-        alert("Settings saved successfully!");
+        status.textContent = 'Profile saved.';
         
         // Update local session
         if (!currentUser.profile) currentUser.profile = {};
@@ -140,7 +147,7 @@ settingsForm.addEventListener('submit', async (e) => {
         
     } catch (error) {
         console.error("Error updating profile:", error);
-        alert(`Failed to save settings: ${error.message}.`);
+        status.textContent = 'Couldn’t save your profile. Check your connection and retry.';
     } finally {
         btn.textContent = originalText;
         btn.disabled = false;

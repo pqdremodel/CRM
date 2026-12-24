@@ -4,7 +4,8 @@
     const navigation = window.crmNavigation;
     const {icon} = navigation;
     const {join, projectUrl, projectName} = workspaceSearch;
-    const desktop = matchMedia('(min-width: 901px)');
+    // Narrow desktop windows keep the drawer but use the desktop header tools.
+    const desktop = matchMedia('(min-width: 901px), (min-width: 769px) and (pointer: fine)');
     const params = new URLSearchParams(location.search);
     const currentProject = location.pathname.endsWith('/project.html') ? params.get('id') : params.get('project');
     const paths = {
@@ -118,8 +119,20 @@
     function queueScroll() {
         if (!frame) frame = requestAnimationFrame(updateScroll);
     }
+    desktop.addEventListener('change',updateScroll);
     bottomBar.addEventListener('change',updateScroll);
     window.addEventListener('scroll',queueScroll,{passive:true});
+    document.addEventListener('focusin', event => {
+        const field = event.target;
+        if (desktop.matches || !bottomBar.matches || !field.closest('main') || field.closest('dialog')) return;
+        requestAnimationFrame(() => {
+            if (document.activeElement !== field || nav.hidden) return;
+            const bounds = field.getBoundingClientRect();
+            const bottom = document.body.classList.contains('dock-compact')
+                ? reveal.getBoundingClientRect().top : Math.min(nav.getBoundingClientRect().top,tools.getBoundingClientRect().top);
+            if (bounds.bottom > bottom - 12 || bounds.top < 58) field.scrollIntoView({block:'center'});
+        });
+    });
     window.addEventListener('resize',queueScroll);
     window.addEventListener('pageshow',queueScroll);
     new MutationObserver(queueScroll).observe(nav,{attributes:true,attributeFilter:['hidden']});

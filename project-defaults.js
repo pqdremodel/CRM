@@ -53,6 +53,18 @@ document.addEventListener('app:init', async () => {
     const container = document.getElementById('workflow-steps');
     const save = document.getElementById('workflow-save');
     let steps = [], revision = 0, dirty = false, editing = false, savedSteps = [];
+    const scope = document.getElementById('workflow-scope');
+    scope.textContent = 'Editing company defaults · Existing project checklists stay unchanged.';
+    const bar = form.querySelector('.workflow-toolbar');
+    function sizeEditor() {
+        if (!editing || !bar) return;
+        const view = window.visualViewport;
+        const keyboard = view && view.scale === 1 ? Math.max(0,innerHeight-view.height-view.offsetTop) : 0;
+        document.body.style.setProperty('--editor-keyboard',keyboard+'px');
+        document.body.style.setProperty('--editor-space', (bar.offsetHeight+keyboard+16)+'px');
+    }
+    window.visualViewport?.addEventListener('resize',sizeEditor);
+    if (window.ResizeObserver && bar) new ResizeObserver(sizeEditor).observe(bar);
     const openTasks = new Set();
     let draggedTaskId = null;
     let pointerMove = null;
@@ -182,6 +194,10 @@ document.addEventListener('app:init', async () => {
     function status(text, error = false) {
         message.textContent = text;
         message.dataset.error = String(error);
+        if (error && editing) {
+            document.getElementById('workflow-dirty').textContent = dirty ? 'Unsaved changes' : '';
+            message.scrollIntoView?.({block:'center'});
+        }
     }
     function changed() {
         dirty = true;
@@ -211,7 +227,8 @@ document.addEventListener('app:init', async () => {
         if (reorder) group.append(button('↓', `Move ${label} down`, () => move(1), index === items.length - 1));
         group.append(button('Remove', `Remove ${label}`, () => {
             if (!editing || save.disabled) return;
-            if (!window.confirm(projectMode ? `Remove ${label} from this project's procedure?` : `Remove ${label} from the ${procedure.name} defaults?`)) return;
+            const target = items[index].title || label;
+            if (!window.confirm(projectMode ? `Remove “${target}” from this project's procedure?` : `Remove “${target}” from the ${procedure.name} defaults?`)) return;
             items.splice(index, 1); changed(); render();
         }));
         return group;
@@ -220,10 +237,14 @@ document.addEventListener('app:init', async () => {
         if (!editing) {
             const text = document.createElement('p'); text.textContent = value; return text;
         }
-        const el = document.createElement('input');
-        el.type = 'text'; el.value = value; el.required = true; el.maxLength = 200;
+        const el = document.createElement('textarea');
+        el.rows = 1; el.value = value; el.required = true; el.maxLength = 200;
         el.setAttribute('aria-label', label); el.placeholder = label;
-        el.addEventListener('input', () => { change(el.value); changed(); });
+        el.addEventListener('input', () => {
+            el.value = el.value.replace(/[\r\n]+/g,' ');
+            growTitle(el);
+            change(el.value); changed();
+        });
         return el;
     }
     function textArea(value, caption, accessibleName, onChange) {
@@ -238,7 +259,19 @@ document.addEventListener('app:init', async () => {
         field.addEventListener('input', () => { onChange(field.value); changed(); });
         label.append(title, field); return label;
     }
+    function growTitle(field) {
+        if (!field.offsetWidth) return;
+        field.style.height = 'auto';
+        field.style.height = (field.scrollHeight + 3) + 'px';
+    }
+    function fitTitles() {
+        container.querySelectorAll('textarea.workflow-step-name,textarea.workflow-task-title').forEach(growTitle);
+    }
+    window.addEventListener('resize',fitTitles);
+    document.fonts?.ready.then(fitTitles);
     function render() {
+        form.dataset.editing = String(editing);
+        scope.hidden = !editing;
         window.crmNavigation?.focus('procedure', editing);
         pointerMove = null; clearDrag();
         container.replaceChildren(); count();
@@ -270,7 +303,10 @@ document.addEventListener('app:init', async () => {
                 const block = document.createElement('details'); block.className = 'workflow-task-block'; block.dataset.taskId = task.id;
                 block.open = openTasks.has(task.id) || !task.title;
                 block.addEventListener('toggle', () => {
-                    if (block.open) openTasks.add(task.id); else openTasks.delete(task.id);
+                    if (block.open) {
+                        openTasks.add(task.id);
+                        if (editing) growTitle(taskTitle);
+                    } else openTasks.delete(task.id);
                 });
                 const taskSummary = document.createElement('summary'); taskSummary.className = 'workflow-task-summary';
                 const titlePreview = document.createElement('span');
@@ -327,10 +363,11 @@ document.addEventListener('app:init', async () => {
             const add = button('+ Add task', `Add task to step ${i + 1}`, () => {
                 if (!editing || save.disabled) return;
                 step.tasks.push({ id: crypto.randomUUID(), title: '' }); changed(); render();
-                container.children[i].querySelectorAll('input')[step.tasks.length].focus();
+                container.children[i].querySelectorAll('textarea.workflow-task-title')[step.tasks.length-1].focus();
             });
             add.className = 'btn btn-outline'; add.hidden = !editing; section.append(add); container.append(section);
         });
+        if (editing) window.requestAnimationFrame(() => { fitTitles(); sizeEditor(); });
     }
     window.addEventListener('beforeunload', event => {
         if (dirty) { event.preventDefault(); event.returnValue = ''; }
@@ -343,6 +380,7 @@ document.addEventListener('app:init', async () => {
     });
     document.getElementById('workflow-cancel').addEventListener('click', () => {
         if (save.disabled) return;
+        if (dirty && !window.confirm('Discard unsaved changes to this procedure?')) return;
         steps = JSON.parse(JSON.stringify(savedSteps)); editing = false; dirty = false;
         document.getElementById('workflow-dirty').textContent = '';
         render(); status(projectMode ? 'Changes canceled. This project’s saved procedure is unchanged.' : 'Changes canceled. Saved defaults are unchanged.');
@@ -350,7 +388,7 @@ document.addEventListener('app:init', async () => {
     document.getElementById('workflow-add').addEventListener('click', () => {
         if (!editing || save.disabled) return;
         steps.push({ id: crypto.randomUUID(), title: '', tasks: [] }); changed(); render();
-        container.lastElementChild.querySelector('input').focus();
+        container.lastElementChild.querySelector('.workflow-step-name').focus();
     });
     form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -379,6 +417,7 @@ document.addEventListener('app:init', async () => {
         const controls = [...form.querySelectorAll('button, input, textarea')];
         const disabled = controls.map(control => control.disabled);
         controls.forEach(control => control.disabled = true);
+        document.getElementById('workflow-dirty').textContent = 'Saving…';
         status(projectMode ? 'Saving changes…' : 'Saving defaults…');
         try {
             const query = projectMode
@@ -391,7 +430,8 @@ document.addEventListener('app:init', async () => {
             const { data, error } = await query.single();
             if (error || !data) throw new Error(error?.code === 'PGRST116'
                 ? 'Another teammate changed the procedure. Reload this page before editing again; your changes have not been saved.'
-                : error?.message || 'The procedure was not saved. Please try again.');
+                : error?.code === '42501' ? 'You do not have permission to edit this procedure.'
+                : 'Check your connection and edit access, then retry.');
             if (!projectMode) revision = data[revisionField];
             else projectRevision = data.checklist_revision;
             steps = snapshot; dirty = false; editing = false;
@@ -420,6 +460,7 @@ document.addEventListener('app:init', async () => {
             window.crmNavigation?.job(data.awaiting_consultation);
             steps = data[projectField]; projectRevision = data.checklist_revision; editing = true;
             const jobName = data.project_name || data.name || 'this job';
+            scope.textContent = 'Editing this project only · ' + jobName;
             document.getElementById('procedure-description').textContent =
                 `Changes apply only to ${jobName}. The default procedure and other projects stay unchanged.`;
             const back = document.getElementById('procedure-back');
@@ -436,7 +477,7 @@ document.addEventListener('app:init', async () => {
         if (!projectMode && ['42703', 'PGRST204'].includes(error.code)) {
             status(`${procedure.name} needs a database update. Ask your administrator to apply the procedure migration.`, true);
         } else {
-            status(projectMode ? 'This project’s procedure could not be loaded. ' + error.message : 'Procedure defaults could not be loaded. Check your connection or ask your administrator to finish setup.', true);
+            status(projectMode ? 'Couldn’t open this project procedure. Check the project and your access, then reload.' : 'Procedure defaults could not be loaded. Check your connection or ask your administrator to finish setup.', true);
         }
         console.error('Loading project defaults:', error);
     }

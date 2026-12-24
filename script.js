@@ -10,8 +10,15 @@ document.addEventListener('app:init', async () => {
     if (currentUser) {
         document.getElementById('profile-email').textContent = currentUser.getDisplayName();
         document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
-        globalThis.projectColors?.load();
-        await fetchClients();
+        await startDirectory(() => [
+            directoryRows('clients','id,name,project_name,client_name,location,price,status,project_steps,production_steps,completion_steps,warranty_steps,phase_assignments,created_at',q => q.eq('awaiting_consultation',false))
+        ], ([rows], firstPage, filtered) => {
+            clients = rows;
+            currentClientPage = firstPage ? 1 : window.crmNavigation?.state.page || 1;
+            renderClients();
+            document.getElementById('clients-empty').hidden = filtered || rows.length > 0;
+        });
+        window.crmNavigation?.restore();
 
     }
 
@@ -20,27 +27,8 @@ document.addEventListener('app:init', async () => {
 
 const tbody = document.getElementById('clients-body');
 
-async function fetchClients() {
-    const { data, error } = await supabaseClient
-        .from('clients')
-        .select('id,name,project_name,client_name,location,price,status,project_steps,production_steps,completion_steps,warranty_steps,created_at').eq('awaiting_consultation',false)
-        .order('created_at', { ascending: false });
-        
-    if (!error && data) {
-        clients = data;
-        const page = window.crmNavigation?.state.page;
-        if (Number.isInteger(page)) currentClientPage = Math.max(1, Math.min(page, Math.ceil(data.length / itemsPerPage)));
-        renderClients();
-        window.crmNavigation?.restore();
-    } else {
-        console.error("Error fetching clients:", error);
-        const empty = document.getElementById('clients-empty');
-        empty.hidden = false;
-        empty.textContent = 'Projects could not be loaded. Please refresh to try again.';
-    }
-}
-
 function renderClients() {
+    currentClientPage = Math.max(1, Math.min(currentClientPage, Math.ceil(clients.length / itemsPerPage)));
     if (window.crmNavigation) window.crmNavigation.state.page = currentClientPage;
     tbody.innerHTML = '';
     document.getElementById('clients-empty').hidden = clients.length > 0;
@@ -57,7 +45,6 @@ function renderClients() {
         const statusClass = overview.complete ? 'status-complete' : 'status-ongoing';
         
         tr.innerHTML = `
-            <td class="col-checkbox"><input type="checkbox" aria-label="Select project"></td>
             <td class="client-card-name">
                 <div class="client-name" style="cursor: pointer;">
                     <div class="client-icon" aria-hidden="true"></div>
@@ -72,8 +59,9 @@ function renderClients() {
                 <div class="project-progress-heading"><span class="project-step-value"><small>${overview.ongoingProject ? 'STATUS' : overview.step ? `CURRENT STEP · ${overview.index + 1}` : 'PROCEDURE'}</small><span>${escapeHTML(overview.ongoingProject ? overview.phaseLabel : overview.step?.title || 'No procedure assigned')}</span></span><strong>${overview.tasks.length ? overview.percent + '%' : '—'}</strong></div>
                 <div class="progress-track" role="progressbar" aria-label="Procedure completion" aria-valuenow="${overview.percent}" aria-valuemin="0" aria-valuemax="100"><span style="width:${overview.percent}%"></span></div>
                 <div class="project-progress-count">${overview.done} of ${overview.tasks.length} tasks complete</div>
+                ${overview.nextTask && !overview.complete ? `<p class="project-next-owner">${escapeHTML(assignmentLabel(overview.owner))} · ${escapeHTML(overview.nextTask.title)}</p>` : ''}
             </td>
-            <td class="col-actions"><button type="button" class="client-delete delete-btn" data-id="${client.id}" aria-label="Delete project"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></td>
+            <td class="col-actions"></td>
         `;
         
         // Add click listener to row cells except checkbox and actions
@@ -84,29 +72,10 @@ function renderClients() {
             });
         });
         
+        recordActions(tr.querySelector('.col-actions'),'clients',client);
         tbody.appendChild(tr);
     });
 
-    // Add event listeners to delete buttons
-    document.querySelectorAll('.delete-btn').forEach(btn => {
-        btn.addEventListener('click', async function(e) {
-            e.stopPropagation(); // prevent row click
-            const id = this.getAttribute('data-id');
-            const project = clients.find(item => item.id === id);
-            if (!window.confirm(`Delete ${project?.project_name || project?.name || 'this project'}?\n\nThis permanently deletes the project and its history. This cannot be undone. Choose Cancel to keep it.`)) return;
-            this.disabled = true;
-            const { error } = await supabaseClient.from('clients').delete().eq('id', id);
-            if (!error) {
-                clients = clients.filter(c => c.id !== id);
-                renderClients();
-            } else {
-                this.disabled = false;
-                console.error("Delete error:", error);
-                alert("Failed to delete project.");
-            }
-        });
-    });
-    
     renderPagination(clients.length, currentClientPage, itemsPerPage);
 }
 
@@ -128,7 +97,7 @@ function renderPagination(totalItems, currentPage, perPage) {
     
     if (controls) {
         let html = '';
-        html += `<button class="page-prev" ${currentPage === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i></button>`;
+        html += `<button class="page-prev" aria-label="Previous page" ${currentPage === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i></button>`;
         
         for (let i = 1; i <= totalPages; i++) {
             if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
@@ -138,7 +107,7 @@ function renderPagination(totalItems, currentPage, perPage) {
             }
         }
         
-        html += `<button class="page-next" ${currentPage === totalPages ? 'disabled' : ''}><i class="fa-solid fa-chevron-right"></i></button>`;
+        html += `<button class="page-next" aria-label="Next page" ${currentPage === totalPages ? 'disabled' : ''}><i class="fa-solid fa-chevron-right"></i></button>`;
         controls.innerHTML = html;
         
         controls.querySelectorAll('.page-num').forEach(btn => {
@@ -170,7 +139,6 @@ function renderPagination(totalItems, currentPage, perPage) {
         const end = Math.min(currentPage * perPage, totalItems);
         info.innerHTML = `
             Showing ${start}-${end} of ${totalItems} entries 
-            <span class="show-dropdown">Show ${perPage} <i class="fa-solid fa-chevron-up"></i></span>
         `;
     }
 }

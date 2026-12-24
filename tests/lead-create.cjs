@@ -1,13 +1,19 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
-async function setup(){
+async function setup({failContactsOnce = false} = {}){
  const els={},events={},calls=[];let route;
  function element(id){return els[id] ||= {id,value:'',disabled:false,hidden:false,style:{},children:[],listeners:{},classList:{add(){},remove(){}},addEventListener(e,fn){this.listeners[e]=fn;},replaceChildren(...c){this.children=c;},append(c){this.children.push(c);},focus(){},reset(){},reportValidity(){return true;},querySelector(){return element('submit');},querySelectorAll(){return [];}};}
  const document={getElementById:element,createElement:element,addEventListener:(e,fn)=>events[e]=fn};
  const location={search:'?create=1',pathname:'/leads.html',assign:url=>route=url};
  const ctx={URLSearchParams,document,window:{},location,history:{replaceState(){}},requireAuth:async()=>({id:'user'}),Option:function(text,value){return {text,value};},Intl,Date,Number,Object,Array,String,
- supabaseClient:{from(){return {select(){return this;},order:async()=>({data:[{id:'contact',name:'Existing Client'}]})};},rpc:async(name,args)=>{calls.push({name,args});return {data:[{id:'job',awaiting_consultation:true}]};}},uploadProjectAttachment:async()=>{},};
+ supabaseClient:{from(){return {select(){return this;},order:async()=>{
+     if (failContactsOnce) {
+         failContactsOnce = false;
+         throw new Error('Offline');
+     }
+     return {data:[{id:'contact',name:'Existing Client'}]};
+ }};},rpc:async(name,args)=>{calls.push({name,args});return {data:[{id:'job',awaiting_consultation:true}]};}},uploadProjectAttachment:async()=>{},};
  vm.createContext(ctx);vm.runInContext(fs.readFileSync('project-time.js','utf8'),ctx);vm.runInContext(fs.readFileSync('lead-create.js','utf8'),ctx);
  await events['app:init']();await new Promise(r=>setImmediate(r));
  const submit=()=>element('add-client-form').listeners.submit({preventDefault(){},target:element('add-client-form')});
@@ -40,4 +46,20 @@ test('switching away from referral hides and clears the previous client',async()
  assert.equal(s.element('referring-client-field').hidden,true);
  assert.equal(s.element('referring-client').value,'');await s.submit();
  assert.equal(s.calls[0].args.project.referred_by_client_id,null);
+});
+
+test('failed client lookup can retry without discarding the lead or submitting twice', async () => {
+    const s = await setup({failContactsOnce:true});
+    const notice = s.element('project-form-error');
+    assert.equal(notice.hidden, false);
+    assert.equal(s.element('submit').disabled, true);
+    await s.submit();
+    assert.equal(s.calls.length, 0);
+    notice.children[0].onclick();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(notice.hidden, true);
+    assert.equal(s.element('submit').disabled, false);
+    await s.submit();
+    assert.equal(s.calls.length, 1);
+    assert.equal(s.calls[0].args.project.new_client.name, 'Sample Client');
 });

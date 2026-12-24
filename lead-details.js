@@ -86,6 +86,7 @@ document.addEventListener('app:init', async () => {
                 const displayEl = document.getElementById('lead-address-display');
                 if (displayEl) {
                     const primary=document.createElement('strong'); primary.textContent=street || [city,state,zip].filter(Boolean).join(' ') || 'No address added';
+                    displayEl.disabled = ![street,city,state,zip].some(Boolean);
                     displayEl.replaceChildren(primary);
                     const locality=[city,[state,zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
                     if(street&&locality){const secondary=document.createElement('span');secondary.textContent=locality;displayEl.append(secondary);}
@@ -98,10 +99,16 @@ document.addEventListener('app:init', async () => {
             // Edit Modal Logic
             const btnEdit = document.getElementById('btn-edit-lead');
             const editModal = document.getElementById('edit-lead-modal');
-            const btnCloseEdit = document.getElementById('btn-close-edit-modal');
+
             const btnSaveEdit = document.getElementById('btn-save-lead-info');
 
             if (btnEdit && editModal) {
+                const error = document.getElementById('edit-error');
+                function closeEditor() {
+                    editor.close();
+                    window.crmNavigation?.focus('editLead', false);
+                }
+                const editor = leadDialog(editModal,btnEdit,closeEditor,() => btnSaveEdit.disabled);
                 btnEdit.addEventListener('click', () => {
                     document.getElementById('edit-lead-name').value = document.getElementById('lead-name-display').textContent;
                     const em = document.getElementById('lead-email-display').textContent;
@@ -110,16 +117,14 @@ document.addEventListener('app:init', async () => {
                     document.getElementById('edit-lead-phone').value = ph === 'No phone' ? '' : ph;
                     document.getElementById('edit-lead-status').value = lead.status;
 
-                    editModal.style.display = 'flex';
+                    error.hidden = true;
+                    editor.open();
                     window.crmNavigation?.focus('editLead', true);
                 });
 
-                btnCloseEdit.addEventListener('click', () => {
-                    editModal.style.display = 'none';
-                    window.crmNavigation?.focus('editLead', false);
-                });
-
                 btnSaveEdit.addEventListener('click', async () => {
+                    if (btnSaveEdit.disabled || ![...editModal.querySelectorAll('input')].every(el => el.reportValidity())) return;
+                    error.hidden = true;
                     const newName = document.getElementById('edit-lead-name').value.trim();
                     const newEmail = document.getElementById('edit-lead-email').value.trim();
                     const newPhone = document.getElementById('edit-lead-phone').value.trim();
@@ -131,15 +136,16 @@ document.addEventListener('app:init', async () => {
                         zip: document.getElementById('lead-address-zip').value.trim()
                     });
 
-                    if (!newName) { alert('Name is required'); return; }
+                    if (!newName) { error.textContent = 'Enter the lead name.'; error.hidden = false; document.getElementById('edit-lead-name').focus(); return; }
 
                     btnSaveEdit.textContent = 'Saving...';
                     btnSaveEdit.disabled = true;
 
-                    const { error: editErr } = await supabaseClient
+                    let editErr;
+                    try { ({error:editErr} = await supabaseClient
                         .from('leads')
                         .update({ name: newName, email: newEmail, phone: newPhone, status: newStatus, address: newAddressJSON })
-                        .eq('id', leadId);
+                        .eq('id', leadId).select('id').single()); } catch (err) { editErr = err; }
 
                     btnSaveEdit.textContent = 'Save Changes';
                     btnSaveEdit.disabled = false;
@@ -163,16 +169,16 @@ document.addEventListener('app:init', async () => {
 
                         document.title = `${newName} - Lead Details`;
                         updateHeaderAddressDisplay();
-                        editModal.style.display = 'none';
-                        window.crmNavigation?.focus('editLead', false);
+                        closeEditor();
                     } else {
-                        alert('Error saving lead info');
+                        error.textContent = 'Couldn’t save changes. Check your connection and retry.'; error.hidden = false;
                     }
                 });
             }
         } else {
             console.error("Error fetching lead details:", error);
-            document.getElementById('lead-name-display').textContent = "Lead Not Found";
+            recordUnavailable(document.getElementById('lead-name-display'),'Lead');
+            return;
         }
 
         // Fetch Scheduled Consultation
@@ -202,36 +208,13 @@ document.addEventListener('app:init', async () => {
             });
         }
 
-        // Auto-save logic with debounce
-        let saveTimeout = null;
         const saveIndicator = document.getElementById('save-indicator');
-
-        async function saveChanges() {
-            saveIndicator.textContent = "Saving...";
-            saveIndicator.style.opacity = "1";
-
-            const updatedNotes = document.getElementById('lead-notes').value;
-
-            const { error: updateError } = await supabaseClient
-                .from('leads')
-                .update({ notes: updatedNotes })
-                .eq('id', leadId);
-
-            if (!updateError) {
-                saveIndicator.textContent = "Saved";
-                setTimeout(() => {
-                    saveIndicator.style.opacity = "0";
-                }, 2000);
-            } else {
-                console.error("Error updating lead:", updateError);
-                saveIndicator.textContent = "Error saving";
-            }
-        }
-
-        function handleInput() {
-            saveIndicator.textContent = "Unsaved changes...";
-            saveIndicator.style.opacity = "1";
-
+        const notes = document.getElementById('lead-notes');
+        const handleInput = recordAutosave(notes, 'lead', () => supabaseClient
+            .from('leads').update({notes: notes.value}).eq('id',leadId).select('id').single());
+        function handleMainAddressInput() {
+            saveIndicator.textContent = 'Select Add Address to save';
+            saveIndicator.style.opacity = '1';
             // Sync header display for address
             let street = document.getElementById('lead-address-street').value.trim();
             let city = document.getElementById('lead-address-city').value.trim();
@@ -257,17 +240,12 @@ document.addEventListener('app:init', async () => {
             const displayEl = document.getElementById('lead-address-display');
             if (displayEl) {
                 const primary=document.createElement('strong'); primary.textContent=street || [city,state,zip].filter(Boolean).join(' ') || 'No address added';
+                    displayEl.disabled = ![street,city,state,zip].some(Boolean);
                     displayEl.replaceChildren(primary);
                     const locality=[city,[state,zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
                     if(street&&locality){const secondary=document.createElement('span');secondary.textContent=locality;displayEl.append(secondary);}
             }
 
-            if (saveTimeout) clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(saveChanges, 1000); // 1s debounce
-        }
-
-        function handleMainAddressInput() {
-            handleInput(); // Sync to header and show unsaved (but don't auto-save to DB for address here)
         }
 
         const mAddrStreetEl = document.getElementById('main-address-street');
@@ -303,8 +281,8 @@ document.addEventListener('app:init', async () => {
                 if (!updateError) {
                     lead.address = newAddressJSON;
                     document.getElementById('main-address-card').style.display = 'none';
-                    saveIndicator.textContent = "Saved";
-                    setTimeout(() => { saveIndicator.style.opacity = "0"; }, 2000);
+                    saveIndicator.textContent = 'Address saved to lead';
+                    saveIndicator.style.opacity = '1';
                 } else {
                     alert("Error saving address");
                     btnAddMainAddress.disabled = false;
@@ -323,7 +301,7 @@ document.addEventListener('app:init', async () => {
         if (displayEl) {
             displayEl.style.cursor = 'pointer';
             displayEl.addEventListener('click', () => {
-                const txt = displayEl.textContent;
+                const txt = Array.from(displayEl.children, el => el.textContent).join(', ');
                 if (txt && txt !== 'No Address') {
                     const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(txt)}`;
                     window.open(url, '_blank');
@@ -363,7 +341,8 @@ document.addEventListener('app:init', async () => {
 
                                 const fullStr = [street, city, state, zip].filter(Boolean).join(', ');
 
-                                const div = document.createElement('div');
+                                const div = document.createElement('button');
+                                div.type = 'button'; div.className = 'address-choice';
                                 div.style.padding = '10px 12px';
                                 div.style.cursor = 'pointer';
                                 div.style.borderBottom = '1px solid #eee';
@@ -432,7 +411,8 @@ document.addEventListener('app:init', async () => {
 
                                 const fullStr = [street, city, state, zip].filter(Boolean).join(', ');
 
-                                const div = document.createElement('div');
+                                const div = document.createElement('button');
+                                div.type = 'button'; div.className = 'address-choice';
                                 div.style.padding = '10px 12px';
                                 div.style.cursor = 'pointer';
                                 div.style.borderBottom = '1px solid #eee';
@@ -534,7 +514,7 @@ document.addEventListener('app:init', async () => {
                     document.getElementById('scheduled-datetime-text').textContent = evtDate.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
                 } else {
                     console.error("Error scheduling consultation:", scheduleError);
-                    alert("Failed to schedule. Did you create the 'events' table?");
+                    alert("Couldn’t schedule this consultation. Check the date and connection and retry.");
                     btnSchedule.innerHTML = '<i class="fa-regular fa-calendar"></i> Add to Calendar';
                     btnSchedule.disabled = false;
                 }

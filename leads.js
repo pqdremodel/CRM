@@ -1,3 +1,4 @@
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 let leads = [];
 let currentLeadPage = 1;
 const itemsPerPage = 10;
@@ -9,8 +10,18 @@ document.addEventListener('app:init', async () => {
     if (currentUser) {
         document.getElementById('profile-email').textContent = currentUser.getDisplayName();
         document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
-        try { await fetchLeads(); }
-        finally { window.crmNavigation?.restore('leads'); }
+        try {
+            await startDirectory(() => [
+                directoryRows('leads','*', q => q.is('workspace_job_id',null).is('converted_project_id',null)),
+                directoryRows('clients','id,project_name,client_name,location,address,price,sales_steps,phase_assignments,awaiting_consultation,created_at', q => q.eq('awaiting_consultation',true))
+            ], ([legacy, jobs], firstPage) => {
+                leads = legacy;
+                currentLeadPage = firstPage ? 1 : window.crmNavigation?.state.page || 1;
+                renderLeads();
+                renderConsultations(jobs, !legacy.length);
+            });
+        }
+        finally { window.crmNavigation?.restore('leads'); window.crmNavigation?.restore('consultations'); }
     }
 
 
@@ -18,24 +29,8 @@ document.addEventListener('app:init', async () => {
 
 const tbody = document.getElementById('leads-body');
 
-async function fetchLeads() {
-    const { data, error } = await supabaseClient
-        .from('leads')
-        .select('*')
-        .is('workspace_job_id',null).is('converted_project_id',null)
-        .order('created_at', { ascending: false });
-        
-    if (!error && data) {
-        leads = data;
-        const page = window.crmNavigation?.state.page;
-        if (Number.isInteger(page)) currentLeadPage = Math.max(1, Math.min(page, Math.ceil(data.length / itemsPerPage)));
-        renderLeads();
-    } else {
-        console.error("Error fetching leads:", error);
-    }
-}
-
 function renderLeads() {
+    currentLeadPage = Math.max(1, Math.min(currentLeadPage, Math.ceil(leads.length / itemsPerPage)));
     if (window.crmNavigation) window.crmNavigation.state.page = currentLeadPage;
     tbody.innerHTML = '';
     const table=tbody.closest('table'); if(table)table.hidden=leads.length===0;
@@ -58,48 +53,33 @@ function renderLeads() {
         else if (lead.status === 'Lost') statusClass = 'status-lost'; // assuming custom css or fallback
         
         tr.innerHTML = `
-            <td class="col-checkbox"><input type="checkbox"></td>
             <td>
                 <div class="client-name" style="cursor: pointer;">
                     <div class="client-icon">
-                        <img src="https://ui-avatars.com/api/?name=${lead.name.replace(' ', '+')}&background=random&size=18&font-size=0.4" width="18" height="18">
+                        <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(lead.name)}&background=random&size=18&font-size=0.4" width="18" height="18" alt="">
                     </div>
-                    <span>${lead.name}</span>
+                    <a href="lead-details.html?id=${encodeURIComponent(lead.id)}">${escapeHTML(lead.name)}</a>
                 </div>
             </td>
-            <td style="cursor: pointer;">${lead.service_type || ''}</td>
-            <td style="cursor: pointer;">${lead.phone || ''}</td>
-            <td style="cursor: pointer;">${lead.email || ''}</td>
-            <td style="cursor: pointer;"><span class="status-badge ${statusClass}">${lead.status}</span><small style="display:block;margin-top:6px;color:#526e7d">${procedureLabel}</small></td>
-            <td class="col-actions"><i class="fa-solid fa-trash more-action delete-btn" data-id="${lead.id}" style="color: #ff4d4f;"></i></td>
+            <td style="cursor: pointer;">${escapeHTML(lead.service_type)}</td>
+            <td style="cursor: pointer;">${escapeHTML(lead.phone)}</td>
+            <td style="cursor: pointer;">${escapeHTML(lead.email)}</td>
+            <td style="cursor: pointer;"><span class="status-badge ${statusClass}">${escapeHTML(lead.status)}</span><small style="display:block;margin-top:6px;color:#526e7d">${procedureLabel}</small></td>
+            <td class="col-actions"></td>
         `;
         
         // Add click listener to navigate to lead details page
         tr.querySelectorAll('td:not(.col-checkbox):not(.col-actions)').forEach(td => {
-            td.addEventListener('click', () => {
-                window.location.href = `lead-details.html?id=${lead.id}`;
+            td.addEventListener('click', event => {
+                if (event.target.closest('a')) return;
+                window.location.href = `lead-details.html?id=${escapeHTML(lead.id)}`;
             });
         });
         
+        recordActions(tr.querySelector('.col-actions'),'leads',lead);
         tbody.appendChild(tr);
     });
 
-    // Add event listeners to delete buttons
-    document.querySelectorAll('.delete-btn').forEach(btn => {
-        btn.addEventListener('click', async function(e) {
-            e.stopPropagation(); // prevent row click
-            const id = this.getAttribute('data-id');
-            const { error } = await supabaseClient.from('leads').delete().eq('id', id);
-            if (!error) {
-                leads = leads.filter(c => c.id !== id);
-                renderLeads();
-            } else {
-                console.error("Delete error:", error);
-                alert("Failed to delete lead.");
-            }
-        });
-    });
-    
     renderPagination(leads.length, currentLeadPage, itemsPerPage);
 }
 
@@ -121,7 +101,7 @@ function renderPagination(totalItems, currentPage, perPage) {
     
     if (controls) {
         let html = '';
-        html += `<button class="page-prev" ${currentPage === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i></button>`;
+        html += `<button class="page-prev" aria-label="Previous page" ${currentPage === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i></button>`;
         
         for (let i = 1; i <= totalPages; i++) {
             if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
@@ -131,7 +111,7 @@ function renderPagination(totalItems, currentPage, perPage) {
             }
         }
         
-        html += `<button class="page-next" ${currentPage === totalPages ? 'disabled' : ''}><i class="fa-solid fa-chevron-right"></i></button>`;
+        html += `<button class="page-next" aria-label="Next page" ${currentPage === totalPages ? 'disabled' : ''}><i class="fa-solid fa-chevron-right"></i></button>`;
         controls.innerHTML = html;
         
         controls.querySelectorAll('.page-num').forEach(btn => {
@@ -163,7 +143,6 @@ function renderPagination(totalItems, currentPage, perPage) {
         const end = Math.min(currentPage * perPage, totalItems);
         info.innerHTML = `
             Showing ${start}-${end} of ${totalItems} entries 
-            <span class="show-dropdown">Show ${perPage} <i class="fa-solid fa-chevron-up"></i></span>
         `;
     }
 }

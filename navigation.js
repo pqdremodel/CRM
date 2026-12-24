@@ -15,7 +15,7 @@
         ['messages', 'Messages', 'messages.html', 'M8 18l-5 3V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5ZM8 10h8m-8 4h5'],
         ['calendar', 'Calendar', 'calendar.html', 'M7 3v4m10-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm3 9h.3m4 0h.3m4 0h.3M8 17h.3m4 0h.3'],
         ['settings', 'Settings', 'settings.html', 'M3 7h4m6 0h8M3 17h8m6 0h4M13 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm4 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
-        ['account', 'My account', 'settings.html#profile-title', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1']
+        ['account', 'My profile', 'settings.html#profile-title', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1']
     ];
     const roots = Object.fromEntries(routes.map(([key,,href]) => [key,href]));
     const root = routes.find(([,,href]) => page === href)?.[0];
@@ -61,6 +61,15 @@
         }
     }
     select(current);
+    if (root === 'settings') {
+        const syncSection = () => {
+            const profile = location.hash === '#profile-title' && desktop.matches;
+            select(profile ? 'account' : 'settings');
+        };
+        window.addEventListener('hashchange',syncSection);
+        desktop.addEventListener('change',syncSection);
+        syncSection();
+    }
     function showUnread(count) {
         if (!Number.isSafeInteger(count) || count < 0) return;
         for (const link of links.filter(a => a.dataset.section === 'messages')) {

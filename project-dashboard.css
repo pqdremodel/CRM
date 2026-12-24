@@ -13,6 +13,13 @@
 .page-project .project-procedure-header {padding:16px;margin-bottom:12px;}
 .page-project .project-checklist .project-procedure-header h4 {font-size:18px;}
 .page-project .project-procedure-task {margin:8px 12px;}
+.page-project .project-procedure-task > .task-not-applicable {
+    margin: 0 16px 10px;
+    max-width: calc(100% - 32px);
+}
+@media (max-width: 600px) {
+    .page-project .project-procedure-task > .task-not-applicable { width: calc(100% - 32px); }
+}
 .page-project .project-procedure-task .workflow-task-summary {padding:13px 12px;gap:10px;}
 .page-project .workflow-task-title {font-size:14px;line-height:1.45;}
 .page-project .procedure-focus > .card-header { gap: 12px; flex-wrap: nowrap; padding: 12px 16px; }

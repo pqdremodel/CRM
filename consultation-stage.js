@@ -1,16 +1,10 @@
-document.addEventListener('app:init',async()=>{
- if(!await requireAuth())return;
+function renderConsultations(jobs, empty) {
  const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
  const list=document.getElementById('consultation-lead-list');
- if(list){
-  globalThis.projectColors?.load();
-  try{
-   const jobs=[];
-   for(let offset=0;;offset+=500){const {data,error}=await supabaseClient.from('clients').select('id,project_name,client_name,location,address,price,sales_steps').eq('awaiting_consultation',true).order('created_at',{ascending:false}).order('id').range(offset,offset+499);if(error)throw error;jobs.push(...data);if(data.length<500)break;}
    list.replaceChildren();
-   if(!jobs.length)list.append(node('p','No jobs in the sales procedure.'));
+   if(!jobs.length && empty)list.append(node('p','No jobs in the sales procedure.'));
    for(const job of jobs){
-    const overview=projectOverview({project_steps:job.sales_steps});
+    const overview=projectOverview(job);
     const card=node('article');card.className='consultation-lead-card';
     globalThis.projectColors?.paint(card, job.id);
     const header=node('div');header.className='lead-card-heading';
@@ -32,18 +26,29 @@ document.addEventListener('app:init',async()=>{
     const track=node('div');track.className='progress-track';track.setAttribute('role','progressbar');track.setAttribute('aria-label','Sales procedure completion');track.setAttribute('aria-valuenow',overview.percent);track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');
     const fill=node('span');fill.style.width=overview.percent+'%';track.append(fill);
     const count=node('p',overview.done+' of '+overview.tasks.length+' tasks complete');count.className='project-progress-count';progress.append(progressHeading,track,count);card.append(progress);
+    if (overview.nextTask) {
+     const next=node('p',assignmentLabel(overview.owner)+' · '+overview.nextTask.title);
+     next.className='project-next-owner';card.append(next);
+    }
     list.append(card);
    }
-  }catch(_){list.textContent='Unable to load sales jobs. Refresh to try again.';}
-  finally { window.crmNavigation?.restore('consultations'); }
- }
+}
+
+document.addEventListener('app:init',async()=>{
+ if(!await requireAuth())return;
+ const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
  const panel=document.getElementById('consultation-stage');
  if(!panel)return;
  const id=new URLSearchParams(location.search).get('id');
  try{
   const {data:job,error}=await supabaseClient.from('clients').select('id,project_name,status,awaiting_consultation,sales_steps').eq('id',id).single();if(error)throw error;
   if(!job.awaiting_consultation){
-   if(job.sales_steps){panel.hidden=false;panel.append(node('h2','Project · '+projectPhase(job).name),node('p','Sales handoff complete. Your consultation, files, notes, and previous sales steps are kept with this job.'));}
+   if(job.sales_steps?.length){
+    const handoff=node('details');
+    handoff.className='sales-handoff-info';
+    handoff.append(node('summary','Sales handoff'),node('p','Your consultation, files, notes, and previous sales steps are kept with this job.'));
+    document.getElementById('overview-facts')?.append(handoff);
+   }
    return;
   }
   panel.hidden=false;panel.append(node('h2','Lead · Sales & consultation'),node('p','Complete the sales steps, then select Start Pre-Construction. Finishing a meeting saves its details without moving this job out of Leads.'));

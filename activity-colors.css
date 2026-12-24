@@ -176,3 +176,66 @@
     .home-page .project-top .project-arrow { width: 28px; height: 28px; }
     .home-page :is(.project-top h3, .up-next-project)::before { align-self: flex-start; }
 }
+
+/* Project identity belongs to the surface, badge and progress, not every inset. */
+.home-page #project-list .project-item,.page-clients .client-card-list tr,.page-leads .consultation-lead-card {
+    padding:var(--card-pad);border:1px solid var(--project-line);border-radius:var(--radius-card);
+    background:color-mix(in srgb,var(--project-tint) 85%,white);box-shadow:none;
+    gap:var(--space-3);
+}
+@media (max-width:900px) {
+    /* One gap between rows, without adding the desktop row margins. */
+    .home-page #project-list .project-item {gap:var(--space-2)}
+    .home-page #project-list .project-item > :is(.project-phase,.project-step,.progress-track,.project-foot) {
+        margin-block:0;
+    }
+    .home-page #project-list .project-top h3 {margin-bottom:var(--space-1)}
+}
+.page-clients .client-card-list td.client-card-name {padding:0 42px 0 0;border:0}
+.page-clients .client-card-list tr .col-actions {top:12px;right:12px}
+.page-leads .lead-card-heading {border:0;padding-bottom:0}
+.page-leads .lead-card-facts {margin:var(--space-3) 0;gap:var(--space-3)}
+.home-page #project-list .project-top h3,.page-clients .client-card-list .project-name-link,.page-leads .lead-name-link {
+    font-size:var(--type-record);font-weight:600;overflow-wrap:anywhere;
+}
+.page-clients .client-card-list td.client-card-progress,.page-leads .consultation-lead-card .lead-card-progress {
+    padding:12px 0 0;border:0;border-top:1px solid var(--project-line);border-radius:0;background:transparent;
+}
+.page-clients .client-card-list td[data-label]::before,.page-leads .lead-card-label,
+.page-clients .project-step-value small,.page-leads .project-step-value small {
+    color:#3f5665;font-size:var(--type-label);letter-spacing:0;text-transform:none;
+}
+.page-clients .project-progress-count,.page-leads .project-progress-count,.home-page #project-list .project-foot {color:#405968;font-size:var(--type-meta)}
+.page-clients .project-next-owner,.page-leads .project-next-owner,.home-page #project-list .project-next-owner {
+    padding:var(--space-2) var(--space-3);border:0;border-radius:9px;background:#ffffffc9;
+    color:var(--project-color);font-size:14px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;
+}
+.page-clients .project-next-owner,.page-leads .project-next-owner {margin:10px 0 0}
+.page-project .project-header {padding:var(--card-pad)!important;margin-bottom:16px}
+.page-project .project-overview-facts {gap:10px 18px;margin-top:12px;max-width:none;grid-template-columns:repeat(3,minmax(0,1fr))}
+.page-project .project-overview-label {font-size:12px;text-transform:none;letter-spacing:0;color:#415865}
+.page-project .project-header .project-address-card {margin-top:10px;padding-top:10px}
+.page-project .project-procedure-header {padding:14px 16px}
+.page-project #project-task-message:empty {display:none!important}
+.page-project .overview-toggle {display:none}
+.sales-handoff-info {grid-column:1/-1;font-size:13px}
+.sales-handoff-info summary {cursor:pointer;color:var(--ui-link);font-weight:600}
+.page-project .job-client-contact {display:flex;flex-wrap:wrap;gap:0 14px;overflow-wrap:anywhere}
+.page-project .job-client-contact a {display:inline-flex;align-items:center;min-height:40px}
+.page-project .next-project-task .task-assignee::before {content:"Next · ";font-weight:600;color:var(--project-color)}
+@media(max-width:700px) {
+    .page-project .overview-toggle {display:inline-flex;align-items:center;min-height:44px;border:none;background:none;color:#164964;font:inherit;font-weight:600;gap:8px;cursor:pointer}
+    .page-project .overview-toggle::after {content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;width:7px;height:7px;transform:rotate(45deg)}
+    .page-project .overview-toggle[aria-expanded=true]::after {transform:rotate(225deg)}
+    .page-project .project-header:has(.overview-toggle[aria-expanded=false]) :is(#overview-facts,#overview-cost) {display:none}
+    .page-project .project-overview-facts {grid-template-columns:1fr 1fr}
+    .page-project .sales-handoff-info summary {padding:12px 0}
+    .page-project .project-overview-top {gap:6px}
+    .page-project .project-title h1 {font-size:21px;overflow-wrap:anywhere}
+    .page-project .project-address-row {gap:0}
+    .page-project .project-address-actions {margin:4px 0 0;gap:6px;flex-wrap:wrap}
+    .page-project .project-address-actions .btn {min-height:44px;padding:8px!important}
+    .page-project .project-header .project-address-card {margin-top:4px}
+    .page-project .project-checklist {padding:10px}
+    .page-project .project-procedure-task .workflow-task-summary {padding-block:8px}
+}

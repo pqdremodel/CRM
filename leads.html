@@ -73,24 +73,34 @@
         <main class="main-content">
             <header class="top-bar clients-toolbar">
                 <div class="actions">
-                    <button class="btn btn-outline"><i class="fa-solid fa-rotate-right"></i> Update</button>
-                    <button class="btn btn-outline"><i class="fa-solid fa-bars-staggered"></i> Filter</button>
-                    <button class="btn btn-outline"><i class="fa-solid fa-arrow-down-wide-short"></i> Sort</button>
+                    <button type="button" class="btn btn-outline" id="directory-refresh"><i aria-hidden="true" class="fa-solid fa-rotate-right"></i> Refresh</button>
+                    <button type="button" class="btn btn-outline" id="directory-filter" aria-controls="directory-filters" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-bars-staggered"></i> Filter<span id="directory-count"></span></button>
+                    <button type="button" class="btn btn-outline" id="directory-sort" aria-controls="directory-sorting" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-arrow-down-wide-short"></i> Sort</button>
                     <button class="btn btn-primary" id="btn-add-lead"><i class="fa-solid fa-plus"></i> Add Lead</button>
                 </div>
             </header>
+            <div class="directory-options">
+                <div id="directory-filters" hidden>
+                    <label>Status<select id="directory-phase"></select></label>
+                    <label>Current step<select id="directory-step"></select></label>
+                </div>
+                <div id="directory-sorting" hidden>
+                    <label>Sort each lead group<select id="directory-order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></label>
+                </div>
+                <span role="status" id="directory-status">Loading…</span>
+                <button type="button" class="btn btn-outline" id="directory-reset" hidden>Reset</button>
+            </div>
 
             <section id="consultation-leads" aria-label="Jobs in sales"><div id="consultation-lead-list" aria-live="polite">Loading…</div></section>
             <div class="table-container">
                 <table class="clients-table">
                     <thead>
                         <tr>
-                            <th class="col-checkbox"><input type="checkbox"></th>
-                            <th><i class="fa-regular fa-user"></i> Lead Name <i class="fa-solid fa-sort sort-icon"></i></th>
-                            <th><i class="fa-solid fa-briefcase"></i> Service Type <i class="fa-solid fa-sort sort-icon"></i></th>
-                            <th><i class="fa-solid fa-phone"></i> Phone <i class="fa-solid fa-sort sort-icon"></i></th>
-                            <th><i class="fa-solid fa-envelope"></i> Email <i class="fa-solid fa-sort sort-icon"></i></th>
-                            <th><i class="fa-regular fa-sun"></i> Status <i class="fa-solid fa-sort sort-icon"></i></th>
+                            <th><i class="fa-regular fa-user"></i> Lead Name</th>
+                            <th><i class="fa-solid fa-briefcase"></i> Service Type</th>
+                            <th><i class="fa-solid fa-phone"></i> Phone</th>
+                            <th><i class="fa-solid fa-envelope"></i> Email</th>
+                            <th><i class="fa-regular fa-sun"></i> Status</th>
                             <th class="col-actions"></th>
                         </tr>
                     </thead>
@@ -105,11 +115,11 @@
     </div>
 
     <!-- Add Lead Modal -->
-    <div id="add-client-modal" class="modal-overlay">
+    <dialog id="add-client-modal" class="modal-overlay lead-dialog" aria-labelledby="lead-create-heading">
         <div class="modal-content">
             <div class="modal-header">
-                <div><h2>Add new lead</h2><p class="lead-form-intro">Start with the client and jobsite. Add the rest when you’re ready.</p></div>
-                <button id="close-modal" class="close-btn" aria-label="Close new lead"><i class="fa-solid fa-xmark"></i></button>
+                <div><h2 id="lead-create-heading">Add new lead</h2><p class="lead-form-intro">Start with the client and jobsite. Add the rest when you’re ready.</p></div>
+                <button data-dismiss-lead id="close-modal" class="close-btn" aria-label="Close new lead"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form id="add-client-form">
                 <fieldset class="project-client-section">
@@ -196,17 +206,19 @@
                 <section class="project-upload-section"><label for="project-upload-input">Files & media <span>(optional)</span></label><p>Attach photos, videos, plans, or documents. Files upload after the lead is created.</p><input id="project-upload-input" type="file" multiple><ul id="project-upload-list" aria-live="polite"></ul><p id="project-upload-status" role="status"></p></section>
                 <p id="project-form-error" role="alert" style="color:#b42318" hidden></p>
                 <div class="modal-actions">
-                    <button type="button" id="cancel-modal" class="btn btn-outline">Cancel</button>
+                    <button type="button" data-dismiss-lead id="cancel-modal" class="btn btn-outline">Cancel</button>
                     <button type="submit" class="btn btn-primary">Create lead</button>
                 </div>
             </form>
         </div>
-    </div>
+    </dialog>
 
     <!-- Auth Check & Core Scripts -->
+    <script src="lead-dialog.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="project-colors.js?v=2"></script>
     <script src="supabase.js?v=nav-1"></script>
+    <script src="directory.js"></script>
     <script src="leads.js?v=nav-1"></script>
     <script src="project-time.js?v=3"></script>
     <script src="project-uploads.js?v=1"></script>

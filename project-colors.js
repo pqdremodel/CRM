@@ -80,8 +80,8 @@ globalThis.projectColors = (() => {
         buildDirectory(rows);
         return rows;
     }
-    function load() {
-        if (!loading) loading = fetchProjects().catch(error => {
+    function load(refresh = false) {
+        if (refresh || !loading) loading = fetchProjects().catch(error => {
             loading = null;
             console.warn('Project colors unavailable', error);
             return null;

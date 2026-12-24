@@ -96,7 +96,7 @@ test('Settings opens five independent procedures in order and preserves existing
         assert.equal(el('workflow-count').textContent, '0 steps · 0 tasks');
         await click(el('workflow-edit'));
         await click(el('workflow-add'));
-        const input = el('workflow-steps').querySelector('input');
+        const input = el('workflow-steps').querySelector('.workflow-step-name');
         input.value = name + ' checklist';
         input.listeners.input();
         await submit();
@@ -121,7 +121,7 @@ test('Project Completion opens the original procedure and saves edits to its own
     assert.equal(el('workflow-count').textContent, '4 steps · 13 tasks');
     assert.equal(el('workflow-steps').querySelectorAll('.workflow-template').filter(t => !t.hidden).length, 4);
     await click(el('workflow-edit'));
-    const name = el('workflow-steps').querySelector('input');
+    const name = el('workflow-steps').querySelector('.workflow-step-name');
     name.value = 'Revised preparation';
     name.listeners.input();
     await submit();
@@ -156,7 +156,7 @@ test('template edits add, remove and save while keeping step order fixed', async
     const { el, calls, click, submit } = await setup('project-defaults.js');
     await click(el('workflow-edit'));
     await click(el('workflow-add'));
-    let input = el('workflow-steps').children[1].querySelector('input'); input.value = 'Closeout'; input.listeners.input();
+    let input = el('workflow-steps').children[1].querySelector('.workflow-step-name'); input.value = 'Closeout'; input.listeners.input();
     assert.equal(el('workflow-steps').children[1].children[0].querySelectorAll('button').length, 1);
     await submit();
     const saved = calls.at(-1);
@@ -174,7 +174,7 @@ test('template edits add, remove and save while keeping step order fixed', async
 test('template conflict preserves unsaved edits and reports error', async () => {
     const { el, submit, click } = await setup('project-defaults.js', { conflict: true });
     await click(el('workflow-edit'));
-    const input = el('workflow-steps').querySelector('input'); input.value = 'My edit'; input.listeners.input();
+    const input = el('workflow-steps').querySelector('.workflow-step-name'); input.value = 'My edit'; input.listeners.input();
     await submit();
     assert.match(el('workflow-message').textContent, /Another teammate/);
     assert.equal(el('workflow-dirty').textContent, 'Unsaved changes');
@@ -220,12 +220,12 @@ test('defaults are read-only until edit is selected and cancel discards adjustme
     await submit();
     assert.equal(calls.some(call => call.update), false);
     await click(el('workflow-edit'));
-    const title = el('workflow-steps').querySelector('input');
+    const title = el('workflow-steps').querySelector('.workflow-step-name');
     title.value = 'Unsaved rename'; title.listeners.input();
     await click(el('workflow-cancel'));
-    assert.equal(el('workflow-steps').querySelectorAll('input').length, 0);
+    assert.equal(el('workflow-steps').querySelectorAll('textarea').length, 0);
     await click(el('workflow-edit'));
-    assert.equal(el('workflow-steps').querySelector('input').value, 'Planning');
+    assert.equal(el('workflow-steps').querySelector('.workflow-step-name').value, 'Planning');
     await submit();
     assert.equal(el('workflow-save').hidden, true);
     assert.equal(el('workflow-steps').querySelectorAll('input').length, 0);
@@ -309,7 +309,7 @@ test('job procedure editor saves only its project and preserves completion and a
     const { el, calls, submit } = await setup('project-defaults.js', { projectId: 'job-123', projectSteps });
     assert.equal(el('workflow-save').hidden, false);
     assert.equal(el('procedure-back').href, 'project.html?id=job-123');
-    const title = el('workflow-steps').querySelector('input'); title.value = 'Custom job plan'; title.listeners.input();
+    const title = el('workflow-steps').querySelector('.workflow-step-name'); title.value = 'Custom job plan'; title.listeners.input();
     await submit();
     const saved = calls.at(-1);
     assert.equal(saved.table, 'clients');
@@ -323,13 +323,13 @@ test('job procedure editor saves only its project and preserves completion and a
 });
 test('job procedure cancellation and stale saves never overwrite stored progress', async () => {
     const { el, click, calls, submit } = await setup('project-defaults.js', { projectId: 'job-123', conflict: true });
-    const title = el('workflow-steps').querySelector('input'); title.value = 'My edit'; title.listeners.input();
+    const title = el('workflow-steps').querySelector('.workflow-step-name'); title.value = 'My edit'; title.listeners.input();
     await submit();
     assert.match(el('workflow-message').textContent, /changed the procedure/);
-    assert.equal(el('workflow-steps').querySelector('input').value, 'My edit');
+    assert.equal(el('workflow-steps').querySelector('.workflow-step-name').value, 'My edit');
     await click(el('workflow-cancel'));
     await click(el('workflow-edit'));
-    assert.equal(el('workflow-steps').querySelector('input').value, 'Planning');
+    assert.equal(el('workflow-steps').querySelector('.workflow-step-name').value, 'Planning');
     assert.equal(calls.filter(call => call.update).length, 1);
     assert.equal(calls.some(call => call.table === 'project_defaults'), false);
 });

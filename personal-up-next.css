@@ -1,4 +1,4 @@
-.personal-up-next{margin:0 0 30px;border:1px solid #dce5ea;border-radius:18px;background:#fff;overflow:hidden}.personal-up-next>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;border-bottom:1px solid #dce5ea}.personal-up-next h2{font-size:22px;margin:0;color:#203744}.personal-up-next header p{font-size:13px;color:#697d88;margin-top:6px}.personal-up-next button{padding:10px 15px;min-height:44px;border:1px solid #9fb7c4;border-radius:10px;color:#205f7c;background:#fff;cursor:pointer}.personal-up-next button:disabled{opacity:.5;cursor:wait}.up-next-columns{display:grid;grid-template-columns:1fr 1fr}.up-next-columns>section{padding:22px 24px;min-width:0}.up-next-columns>section+section{border-left:1px solid #dce5ea}.up-next-columns h3{font-size:14px;margin:0 0 16px;color:#3d505b}.home-page .up-next-item{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid #b8cbd5;border-radius:12px;margin-top:10px;text-decoration:none;color:#203744;overflow-wrap:anywhere}.home-page .up-next-item:hover{background:#f0f7fa;border-color:#397b99}.up-next-project{font-size:16px;color:#205f7c;font-weight:600;text-decoration:underline;text-underline-offset:3px}.up-next-item strong{font-size:14px;font-weight:500}.up-next-item small,.up-next-empty{font-size:12px;color:#697d88;line-height:1.6}.up-next-preview{font-size:13px;color:#697d88;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.task-assignment{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px 20px;border-top:1px solid #dce5ea;font-size:13px;color:#697d88}.task-assignment select{max-width:100%;padding:10px;border:1px solid #9fb7c4;border-radius:10px;background:#fff;color:#203744;min-height:44px}.task-assignment-status{font-size:12px}.task-assignee{display:block;font-size:11px;font-weight:400;color:#697d88;margin-top:5px}@media(max-width:650px){.up-next-columns{grid-template-columns:1fr}.up-next-columns>section+section{border-left:0;border-top:1px solid #dce5ea}.personal-up-next>header,.up-next-columns>section{padding:18px}}
+.personal-up-next{margin:0 0 30px;border:1px solid #dce5ea;border-radius:18px;background:#fff;overflow:hidden}.personal-up-next>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;border-bottom:1px solid #dce5ea}.personal-up-next h2{font-size:22px;margin:0;color:#203744}.personal-up-next header p{font-size:13px;color:#465e6c;margin-top:6px}.personal-up-next button{padding:10px 15px;min-height:44px;border:1px solid #9fb7c4;border-radius:10px;color:#205f7c;background:#fff;cursor:pointer}.personal-up-next button:disabled{opacity:.5;cursor:wait}.up-next-columns{display:grid;grid-template-columns:1fr 1fr}.up-next-columns>section{padding:22px 24px;min-width:0}.up-next-columns>section+section{border-left:1px solid #dce5ea}.up-next-columns h3{font-size:14px;margin:0 0 16px;color:#3d505b}.home-page .up-next-item{display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid #b8cbd5;border-radius:12px;margin-top:10px;text-decoration:none;color:#203744;overflow-wrap:anywhere}.home-page .up-next-item:hover{background:#f0f7fa;border-color:#397b99}.up-next-project{font-size:16px;color:#205f7c;font-weight:600;text-decoration:underline;text-underline-offset:3px}.up-next-item strong{font-size:14px;font-weight:500}.up-next-item small,.up-next-empty{font-size:12px;color:#465e6c;line-height:1.6}.up-next-preview{font-size:13px;color:#465e6c;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.task-assignment{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px 20px;border-top:1px solid #dce5ea;font-size:13px;color:#465e6c}.task-assignment select{max-width:100%;padding:10px;border:1px solid #9fb7c4;border-radius:10px;background:#fff;color:#203744;min-height:44px}.task-assignment-status{font-size:12px}.task-assignee{display:block;font-size:11px;font-weight:400;color:#465e6c;margin-top:5px}@media(max-width:650px){.up-next-columns{grid-template-columns:1fr}.up-next-columns>section+section{border-left:0;border-top:1px solid #dce5ea}.personal-up-next>header,.up-next-columns>section{padding:18px}}
 
 
 /* One shared project heading above individually linked tasks. */
@@ -152,3 +152,30 @@
 .assignment-tool [hidden],.assignment-tool .task-assignment-status:empty {display:none!important}
 .project-procedure-task .assignment-tool {margin:10px 16px}
 .project-checklist .replace-assignments input:checked + span {text-decoration:none;color:inherit}
+
+.home-page #up-next-meetings {padding:12px var(--card-pad)}
+.home-page .meeting-reminder {
+    margin:0;gap:4px 12px;padding:14px 16px;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-areas:"time ack start" "title ack start" "date ack start" "place place place";
+}
+.home-page .meeting-reminder + .meeting-reminder {margin-top:10px}
+.meeting-reminder .meeting-reminder-label {grid-area:time;font-size:13px}
+.meeting-reminder .meeting-reminder-title {grid-area:title;font-size:16px;overflow-wrap:anywhere}
+.meeting-reminder>p:not(.meeting-address-missing) {grid-area:date}
+.meeting-reminder .meeting-location,.meeting-reminder .meeting-address-missing {grid-area:place}
+.meeting-location summary {cursor:pointer;color:var(--project-color);padding-block:6px;font-size:13px;font-weight:600}
+.meeting-location .meeting-reminder-address {display:inline-block;overflow-wrap:anywhere;max-width:100%}
+.meeting-reminder button {grid-area:ack}
+.home-page .meeting-reminder .meeting-start-button {grid-area:start;margin:0;min-height:44px;display:flex;align-items:center}
+.home-page .personal-up-next>header,.home-page .up-next-columns>section {padding:var(--card-pad)}
+@media(max-width:700px) {
+    .home-page .meeting-reminder {
+        grid-template-columns:1fr 1fr;gap:4px 8px;padding:12px;
+        grid-template-areas:"time time" "title title" "date date" "ack start" "place place";
+    }
+    .home-page .meeting-reminder :is(button,.meeting-start-button) {width:100%;justify-content:center;text-align:center;font-size:13px;padding:8px 4px}
+    .home-page .meeting-reminder .meeting-start-button:only-of-type {grid-column:1/-1}
+    .home-page #up-next-meetings {padding:10px 0}
+    .home-page .up-next-columns>section {padding:14px 0}
+    .home-page .meeting-location summary {padding-block:10px}
+}

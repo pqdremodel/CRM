@@ -225,3 +225,99 @@
         scroll-behavior: auto !important;
     }
 }
+
+/* Shared reading and interaction sizes. Navigation and calendar size themselves. */
+:root {
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+    --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px;
+    --type-page:24px; --type-section:20px; --type-subhead:16px;
+    --type-record:19px; --type-task:15px; --type-meta:13px; --type-label:12px;
+    --card-pad:var(--space-5); --radius-card:16px; --radius-input:10px;
+    --field-height:44px; --button-height:42px;
+}
+:is(.home-page,.crm-page) :is(.crm-banner-copy h1,.home-workspace-title) {
+    font-size:var(--type-page);font-weight:600;line-height:1.25;overflow-wrap:anywhere;
+}
+.home-page :is(#up-next-title,.home-projects-heading,.workspace-recent-activity h3),
+.crm-page :is(.settings-card-heading h2,.procedure-focus .card-header h3) {
+    font-size:var(--type-section);line-height:1.3;font-weight:600;
+}
+.home-page .up-next-columns > section h3 {font-size:var(--type-subhead);font-weight:600;color:var(--ui-ink)}
+.home-page .assigned-project li a,.crm-page .workflow-task-summary .workflow-task-title {
+    font-size:var(--type-task);line-height:1.45;font-weight:500;overflow-wrap:anywhere;
+}
+.crm-page :is(.task-assignee,.project-step-progress),.home-page .assigned-project small {
+    font-size:var(--type-meta);line-height:1.45
+}
+.crm-page .task-assignee {color:#425c6c}
+.crm-page .project-procedure-task[data-completed=true] .workflow-task-title {color:#486275}
+.crm-page :is(.btn:not(.btn-icon),.close-btn),.home-page .personal-up-next button {min-height:var(--button-height)}
+.crm-page .btn:not(.btn-icon):not(#send-btn) {border-radius:var(--radius-input)}
+.crm-page :is(.form-group,.card-body,.lead-dialog,#workflow-form,.settings-card) :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea) {
+    border-radius:var(--radius-input);min-height:var(--field-height);max-width:100%;min-width:0;
+}
+:is(.crm-page,.home-page) :is(a,select,textarea,input):focus-visible {outline:3px solid #146e96;outline-offset:2px}
+:is(.crm-page,.home-page) :is(.client-name,.lead-card-heading,.project-title,.project-top,.project-step-value,.project-address-copy,.workflow-task-title,.workflow-read-text,.contact-info,.project-next-owner) {
+    min-width:0;overflow-wrap:anywhere;
+}
+.page-messages .chat-window .chat-header {height:auto!important;min-height:64px}
+.page-messages .chat-window .chat-header-user h3 {text-overflow:clip;overflow:visible}
+.page-messages .chat-header-user img {flex-shrink:0}
+.page-messages #active-chat-status:empty {display:none}
+.page-messages #message-input {min-width:0}
+.page-messages #attach-btn,.crm-page .close-btn {min-width:40px;min-height:40px}
+.crm-page #project-task-list .task-check {
+    flex:0 0 44px;display:grid;place-items:center;width:44px;height:44px;
+    margin-inline:-10px -4px;cursor:pointer;align-self:center;
+}
+.crm-page #project-task-list .task-check input {margin:0}
+@media(max-width:900px){
+    :root {
+        --type-page:21px;--type-section:18px;--type-subhead:15px;--type-record:18px;
+        --field-type:16px;--field-height:48px;--button-height:44px;--card-pad:var(--space-4);
+    }
+    .home-page :is(#up-next-title,.home-projects-heading,#recent-activity-title),
+    .home-page .up-next-columns > section h3 {font-weight:700}
+    .home-page .assigned-project small {font-size:11px;line-height:1.4}
+    /* Override legacy inline field sizes without changing zoom settings. */
+    body:is(.crm-page,.home-page) :is(input:not([type=checkbox],[type=radio],[type=button],[type=submit]),select,textarea),
+    .crm-page #add-client-form :is(input,textarea,select),.crm-page #settings-form input,
+    .crm-page #workflow-form :is(input,textarea),.crm-page #project-task-list :is(select,textarea) {
+        font-size:16px!important;
+    }
+    .page-messages #attach-btn,.page-messages #send-btn,.crm-page .lead-dialog .close-btn,
+    .crm-page #add-client-modal .close-btn,.crm-page :is(.workflow-tools button,.workflow-drag-handle,.page-controls button) {
+        min-width:44px;min-height:44px;flex-shrink:0;
+    }
+    .page-messages #attach-btn {margin-block:0!important}
+    .crm-page .workflow-tools {flex-wrap:wrap;gap:var(--space-2)}
+    .crm-page .workflow-task-summary {min-height:48px}
+    .crm-page .actions button.btn {font-size:14px}
+    .crm-page #add-client-form input:not([type=file]) {min-height:48px}
+    .crm-page :is(.lead-edit-actions,.modal-actions) {flex-wrap:wrap;gap:var(--space-2)}
+}
+.record-actions {position:relative;display:inline-block}
+.record-actions summary {
+    display:grid;place-items:center;width:44px;height:44px;list-style:none;
+    color:#234757;letter-spacing:1px;cursor:pointer;border-radius:50%;
+}
+.record-actions summary::-webkit-details-marker {display:none}
+.record-actions[open] summary,.record-actions summary:hover {background:#ffffffc9}
+.record-actions button {
+    position:absolute;right:0;top:100%;width:max-content;min-height:44px;padding:10px 16px;
+    border:1px solid #ddbdbe;background:white;color:#a2252c;font:inherit;font-weight:600;
+    z-index:3;box-shadow:0 4px 12px #20374417;border-radius:10px;cursor:pointer;
+}
+.page-leads .clients-table td.col-actions {width:44px}
+.page-leads .clients-table .client-name a {color:#184c68;text-decoration:underline;overflow-wrap:anywhere}
+@media(max-width:768px) {
+    .page-leads .clients-table td:first-child {padding-right:48px}
+    .page-leads .clients-table td.col-actions {top:8px;right:8px}
+}
+button.address-choice {display:block;width:100%;min-height:44px;text-align:left;background:white;border:0;font:inherit;color:#203744}
+.page-lead-details #lead-address-display {display:grid;gap:4px;background:none;color:inherit;text-align:left;font:inherit;border:0;overflow-wrap:anywhere}
+.save-feedback {display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#42596a;font-size:13px;line-height:1.4}
+.save-feedback button {min-height:44px}
+
+.crm-page :is(#project-address-display,#lead-address-display) span {color:#40596a}
+.crm-page #activity-panel :is(.activity-header p,#activity-status,time) {color:#485f6d}

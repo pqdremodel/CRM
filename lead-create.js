@@ -3,8 +3,6 @@ let currentUser = null;
 // Modal Logic
 const modal = document.getElementById('add-client-modal');
 const btnAddClient = document.getElementById('btn-add-lead') || document.getElementById('btn-add-client');
-const btnCloseModal = document.getElementById('close-modal');
-const btnCancelModal = document.getElementById('cancel-modal');
 const addClientForm = document.getElementById('add-client-form');
 let createdUploadProject = null, projectUploadBusy = false;
 let projectUploadQueue = [];
@@ -32,17 +30,22 @@ async function finishProjectUploads(btn){
         }
         projectUploadBusy=false;const pending=createdUploadProject.awaiting_consultation;closeModal();if(pending)location.assign('leads.html');
     }catch(error){
-        formError.textContent='Lead created. Some files could not be uploaded: '+error.message+' Retry to finish uploading without creating another lead.';formError.hidden=false;
+        formError.textContent='Lead created. Some files could not be uploaded. Retry to finish uploading without creating another lead.';formError.hidden=false;
         document.getElementById('project-upload-status').textContent='Your selected files are kept here for retry.';
     }finally{projectUploadBusy=false;btn.disabled=false;uploadInput.disabled=false;btn.textContent=createdUploadProject?'Retry uploads':'Create lead';renderProjectUploads();}
 }
 
 
+let choicesVersion = 0;
+const dialog = window.leadDialog?.(modal, btnAddClient, closeModal,
+    () => projectUploadBusy || (contactsReady && addClientForm.querySelector('button[type=submit]').disabled),
+    () => projectUploadQueue.some(entry => !entry.done));
 function openModal() {
     modal.classList.add('active');
     window.crmNavigation?.focus('lead', true);
     loadClientChoices();
     clientChoice.value = 'new'; toggleNewClient();
+    dialog?.open();
     document.getElementById('client-name').focus();
 }
 
@@ -52,6 +55,8 @@ function closeModal() {
     document.getElementById('project-upload-status').textContent='';
     addClientForm.querySelectorAll('input,select,textarea').forEach(field=>field.disabled=false);
     addClientForm.querySelector('button[type=submit]').textContent='Create lead';
+    choicesVersion++;
+    dialog?.close();
     modal.classList.remove('active');
     window.crmNavigation?.focus('lead', false);
     addClientForm.reset();
@@ -61,16 +66,6 @@ function closeModal() {
 }
 
 btnAddClient.addEventListener('click', openModal);
-btnCloseModal.addEventListener('click', closeModal);
-btnCancelModal.addEventListener('click', closeModal);
-
-// Close on outside click
-modal.addEventListener('click', (e) => {
-    if (e.target === modal) {
-        closeModal();
-    }
-});
-
 const clientChoice = document.getElementById('client-choice');
 const newClientFields = document.getElementById('new-client-fields');
 const formError = document.getElementById('project-form-error');
@@ -93,16 +88,39 @@ function toggleNewClient() {
 }
 clientChoice.addEventListener('change', toggleNewClient);
 async function loadClientChoices() {
+    const version = ++choicesVersion;
     contactsReady = false;
     clientChoice.disabled = true;
     formError.hidden = true;
-    const { data, error } = await supabaseClient.from('client_contacts').select('*').order('name', { ascending: true });
-    clientChoice.disabled = false;
-    if (error) {
-        formError.textContent = 'Clients could not be loaded. Close this form and try again.';
+    const submit = addClientForm.querySelector('button[type=submit]');
+    submit.disabled = true;
+    submit.textContent = 'Loading clients…';
+    let data;
+    try {
+        const result = await supabaseClient.from('client_contacts').select('*').order('name', { ascending: true });
+        if (result.error) throw result.error;
+        data = result.data;
+    } catch (error) {
+        if (version !== choicesVersion) return;
+        submit.textContent = 'Create lead';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn-outline';
+        retry.textContent = 'Retry';
+        retry.onclick = () => {
+            document.getElementById('client-name').focus();
+            loadClientChoices();
+        };
+        formError.textContent = 'Clients could not be loaded. Check your connection. ';
+        formError.append(retry);
         formError.hidden = false;
+        formError.scrollIntoView?.({block:'nearest'});
         return;
     }
+    if (version !== choicesVersion) return;
+    clientChoice.disabled = false;
+    submit.disabled = false;
+    submit.textContent = 'Create lead';
     clientChoice.replaceChildren(new Option('+ Create new client', 'new', true, true));
     const existingGroup = document.createElement('optgroup'); existingGroup.label = 'Existing clients'; clientChoice.append(existingGroup);
     data.forEach(contact => existingGroup.append(new Option(contact.name + (contact.email ? ` — ${contact.email}` : ''), contact.id)));
@@ -115,6 +133,7 @@ async function loadClientChoices() {
 
 addClientForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if(projectUploadBusy)return;
     if(createdUploadProject){await finishProjectUploads(addClientForm.querySelector('button[type=submit]'));return;}
     if (!contactsReady || !addClientForm.reportValidity()) return;
     currentUser = currentUser || await requireAuth();
@@ -135,10 +154,10 @@ addClientForm.addEventListener('submit', async (e) => {
     const rawTime = document.getElementById('project-meeting-time').value.trim();
     const meetingTime = parseProjectTime(rawTime);
     if (rawTime && meetingTime === null) {
-        formError.textContent='Enter a valid time, such as 10:30 AM or 14:15.';formError.hidden=false;return;
+        meetingTimeInput.focus();formError.textContent='Enter a valid time, such as 10:30 AM or 14:15.';formError.hidden=false;return;
     }
     if (!!meetingDate !== !!meetingTime) {
-        formError.textContent='Choose both a date and time, or leave both blank to schedule later.';
+        document.getElementById(meetingDate?'project-meeting-time':'project-meeting-date').focus();formError.textContent='Choose both a date and time, or leave both blank to schedule later.';
         formError.hidden=false; return;
     }
     const meetingStart = meetingDate ? new Date(meetingDate+'T'+meetingTime) : null;
@@ -175,8 +194,9 @@ addClientForm.addEventListener('submit', async (e) => {
             await finishProjectUploads(btn);
         }else {closeModal();if(data[0].awaiting_consultation)location.assign('leads.html');}
     } catch (error) {
-        formError.textContent = 'Could not save the lead. ' + error.message;
+        formError.textContent = 'Could not save the lead. Check the details and connection, then try again.';
         formError.hidden = false;
+        formError.scrollIntoView?.({block:'nearest'});
     } finally { btn.textContent = createdUploadProject ? 'Retry uploads' : originalText; btn.disabled = false; }
 });
 

@@ -144,6 +144,7 @@ window.loadProjectChecklist = function(client) {
             }
             step.tasks.forEach((task, j) => {
                 const card = document.createElement('details'); card.className = 'workflow-task-block project-procedure-task';
+                if (!preview && task === overview.nextTask) card.classList.add('next-project-task');
                 card.open = openTasks.has(task.id);
                 card.dataset.completed = String(!!task.completed);
                 card.addEventListener('toggle', () => { if (card.open) openTasks.add(task.id); else openTasks.delete(task.id); });
@@ -158,7 +159,11 @@ window.loadProjectChecklist = function(client) {
                 assignee.textContent = owner.assigned_to ? 'Assigned to ' + assignmentLabel(owner) : 'Unassigned';
                 title.append(assignee);
                 const arrow = document.createElement('span'); arrow.className = 'workflow-task-arrow'; arrow.textContent = '+'; arrow.setAttribute('aria-hidden', 'true');
-                summary.append(checkbox, title, arrow); card.append(summary); section.append(card);
+                const target = document.createElement('label');
+                target.className = 'task-check';
+                target.addEventListener('click', event => event.stopPropagation());
+                target.append(checkbox);
+                summary.append(target, title, arrow); card.append(summary); section.append(card);
                 if (!preview) window.addTaskAssignment?.(card, task, async (assignedTo, assignedName) => {
                     if (busy) return;
                     return saveChanges(assignmentChanges(client,phase,i,j,assignedTo,assignedName), 'Assignment saved.');
@@ -192,7 +197,7 @@ window.loadProjectChecklist = function(client) {
                     }
                 });
                 if(completionMode && !preview) {
-                    const skip=document.createElement('button');skip.type='button';skip.className='btn btn-outline';
+                    const skip=document.createElement('button');skip.type='button';skip.className='btn btn-outline task-not-applicable';
                     skip.textContent=task.not_applicable?'Not applicable · Undo':'Mark not applicable';
                     skip.addEventListener('click',()=>{const next=JSON.parse(JSON.stringify(steps));next[i].tasks[j].not_applicable=!task.not_applicable;next[i].tasks[j].completed=!task.not_applicable;persist(next);});
                     card.append(skip);
@@ -260,7 +265,7 @@ window.loadProjectChecklist = function(client) {
                                 const {error}=await supabaseClient.rpc('crm_set_job_phase',{job_id:client.id,start_project:true});
                                 if(error)throw error;
                                 window.location.reload();
-                            } catch(error) {message.textContent=error.message || 'Unable to start Pre-Construction. Try again.';}
+                            } catch(error) {message.textContent = phaseError(error, 'start Pre-Construction');}
                             finally {busy=false;handoff.disabled=false;}
                         });
                         list.append(handoff);
@@ -301,6 +306,16 @@ window.loadProjectChecklist = function(client) {
         if (result.error || !Array.isArray(result.data?.[key])) throw new Error('Unable to load defaults. Please try again.');
         return result.data[key];
     }
+    function phaseError(error, action) {
+        // Keep actionable handoff requirements visible without displaying raw service errors.
+        const instructions = [
+            'Sign in to update this job', 'Job not found or access denied',
+            'Complete the sales procedure first', 'Complete every sales task before handoff',
+            'Finish the consultation before handoff', 'This project has no sales procedure to return to'
+        ];
+        return instructions.includes(error?.message) ? error.message
+            : 'Could not ' + action + '. Check your access and connection, then retry.';
+    }
     async function startPhase(target) {
         if (busy || !window.confirm(`Move this job to ${target.name}? Current progress will be saved. Only the new phase will appear in assigned tasks.`)) return;
         const changes = {status:target.status};
@@ -333,8 +348,15 @@ window.loadProjectChecklist = function(client) {
         const undo=document.createElement('button');undo.type='button';undo.className='btn btn-outline';undo.textContent='Return job to sales';
         undo.addEventListener('click',async()=>{
             if(!window.confirm('Return this job to Leads? All project progress, files, notes, and meetings will be kept.'))return;
-            undo.disabled=true;const {error}=await supabaseClient.rpc('crm_set_job_phase',{job_id:client.id,start_project:false});
-            if(error){message.textContent=error.message;undo.disabled=false;}else window.location.reload();
+            undo.disabled = true;
+            try {
+                const {error} = await supabaseClient.rpc('crm_set_job_phase',{job_id:client.id,start_project:false});
+                if (error) throw error;
+                window.location.reload();
+            } catch (error) {
+                message.textContent = phaseError(error, 'return this job to Leads');
+                undo.disabled = false;
+            }
         });
         archive.append(undo);list.after(archive);
         if(archivedTask) setTimeout(()=>archive.querySelector('.history-task-target')?.scrollIntoView({block:'center'}),0);

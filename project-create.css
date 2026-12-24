@@ -19,7 +19,7 @@
 #new-client-fields[hidden] { display:none; }
 .project-additional { border-top:1px solid #e7ebee; padding:14px 0; }
 .project-additional summary { cursor:pointer; font-size:14px; font-weight:500; }
-.project-additional summary span { display:inline-block; margin-left:10px; font-size:12px; color:#7a8287; font-weight:400; }
+.project-additional summary span { display:inline-block; margin-left:10px; font-size:12px; color:#465e6c; font-weight:400; }
 .project-additional-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding-top:16px; }
 #add-client-form .modal-actions { position:sticky; bottom:-24px; background:white; padding:16px 0 4px; margin:0; border-top:1px solid #e7ebee; z-index:1; }
 @media(max-width:520px) {
