@@ -10,7 +10,7 @@ class El {
 function setup(failure=false,note="Original",revision){
  const host=new El('section'),linkedNotes=new El('section'),calls=[],events={};
  const steps=[{id:'intake',tasks:[{id:'schedule',completed:true}]},{id:'info',kind:'shared',tasks:[{id:'contact',title:'Record Client Information',completed:false,project_notes:note,assigned_to:'person'}]}];
- const win={addTaskAssignment:(card,task,save,inherited)=>{win.assignment={save,inherited};},confirm:()=>true,addEventListener:(e,fn)=>events[e]=fn,dispatchEvent:e=>events[e.type]?.(e)};
+ const win={confirm:()=>true,addEventListener:(e,fn)=>events[e]=fn,dispatchEvent:e=>events[e.type]?.(e)};
  const context={window:win,location:{search:''},URLSearchParams,CustomEvent:class{constructor(type,props){this.type=type;Object.assign(this,props);}},Option:class extends El{constructor(text,value){super('option');this.textContent=text;this.value=value;}},
  document:{createElement:tag=>new El(tag),getElementById:id=>id==='visit-job-notes'?linkedNotes:null},supabaseClient:{from(){const q={update(value){calls.push({value,filters:[]});return q;},eq(...filter){calls.at(-1).filters.push(filter);return q;},select(){return q;},async single(){return failure?{error:{code:'PGRST116'}}:{data:{...calls.at(-1).value,...(revision == null ? {} : {checklist_revision:revision+calls.length})}};}};return q;}}};
  vm.createContext(context);
@@ -92,17 +92,18 @@ test('checklist suggestions stay hidden from Notes until actual text is entered'
  }
 });
 
-test('shared assignments inherit the Lead owner and advance the job revision for the next edit',async()=>{
- const {win,calls,host}=setup(false,'Keep this note',7);
- assert.equal(win.assignment.inherited.assigned_to,'val@pqdremodels.com');
- await win.assignment.save(undefined,null);
- const task=calls[0].value.sales_steps[1].tasks[0];
- assert.equal(task.assigned_to,undefined);
- assert.equal(task.project_notes,'Keep this note');
- assert.deepEqual(calls[0].filters,[['id','job'],['checklist_revision',7]]);
+test('shared status edits preserve assignments and advance revisions',async()=>{
+ const {calls,host}=setup(false,'Keep this note',7);
  const select=host.querySelectorAll('select')[0];
  select.value='in_progress';
  await select.listeners.change();
+ const task=calls[0].value.sales_steps[1].tasks[0];
+ assert.equal(task.assigned_to,'person');
+ assert.equal(task.project_notes,'Keep this note');
+ assert.deepEqual(calls[0].filters,[['id','job'],['checklist_revision',7]]);
+ const next=host.querySelectorAll('select')[0];
+ next.value='complete';
+ await next.listeners.change();
  assert.deepEqual(calls[1].filters,[['id','job'],['checklist_revision',8]]);
- assert.equal(calls[1].value.sales_steps[1].tasks[0].information_status,'in_progress');
+ assert.equal(calls[1].value.sales_steps[1].tasks[0].information_status,'complete');
 });

@@ -8,8 +8,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
-    <title>Project Details - PQD Remodels</title>
+    <title>Lead Details · PQD Remodels</title>
     <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#203744">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css?v=controls-1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
@@ -30,7 +35,6 @@
     </script>
     <link rel="stylesheet" href="home.css?v=nav-1">
     <link rel="stylesheet" href="app-theme.css?v=desktop-1">
-    <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="ui-consistency.css?v=desktop-1">
 <link rel="stylesheet" href="project-defaults.css?v=20261111-previous-step-1">
 <link rel="stylesheet" href="lead-procedure.css?v=1">
@@ -53,7 +57,7 @@
             <div class="crm-header-brand">
                 <a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a>
                 <div class="crm-banner-copy">
-                    <h1>Lead details</h1>
+                    <h1>Lead Details</h1>
                     <p>Contact details, consultation notes, and next steps.</p>
                 </div>
             </div>
@@ -71,14 +75,14 @@
         <!-- Main Content -->
         <main class="main-content" style="background: transparent; border: none; box-shadow: none;">
     <section class="lead-overview" aria-label="Lead overview">
-        <div class="lead-overview-top"><div><span class="lead-field-label">Lead overview</span><h1 id="lead-name-display">Loading…</h1></div><button id="btn-edit-lead" class="btn btn-outline"><i class="fa-solid fa-pen" aria-hidden="true"></i> Edit lead</button></div>
+        <div class="lead-overview-top"><div><span class="lead-field-label">Lead overview</span><h1 id="lead-name-display">Loading…</h1></div><button type="button" id="btn-edit-lead" aria-label="Edit lead" title="Edit lead" class="btn record-action btn-outline"><i class="fa-solid fa-pencil" aria-hidden="true"></i></button></div>
         <div class="lead-overview-grid">
             <div><span class="lead-field-label">Project type</span><p id="lead-type-display">—</p></div>
             <div><span class="lead-field-label">Status</span><span class="status-badge" id="lead-status-display">—</span></div>
             <div><span class="lead-field-label"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Email</span><p id="lead-email-display">—</p></div>
             <div><span class="lead-field-label"><i class="fa-solid fa-phone" aria-hidden="true"></i> Phone</span><p id="lead-phone-display">—</p></div>
         </div>
-        <div class="lead-overview-address"><span class="lead-location-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><div><span class="lead-field-label">Jobsite address</span><button type="button" id="lead-address-display" title="Open address in Maps" disabled>No address added</button></div></div>
+        <div class="lead-overview-address"><span class="lead-location-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><div><span class="lead-field-label">Jobsite address</span><button type="button" id="lead-address-display" title="Open address in Maps" disabled>Loading address…</button></div></div>
         <span id="save-indicator" role="status" style="opacity:0">Saved</span>
     </section>
 
@@ -211,6 +215,7 @@
     <!-- Auth Check & Core Scripts -->
     <script src="lead-dialog.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="presentation.js"></script>
     <script src="supabase.js?v=nav-1"></script>
     <script src="lead-procedure.js?v=3"></script>
     <script src="record-feedback.js"></script>

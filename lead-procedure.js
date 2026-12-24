@@ -119,7 +119,7 @@ window.loadLeadProcedure = function(lead) {
         count.textContent=tasks.filter(task=>task.completed).length+'/'+tasks.length+' complete';
         if(lead.converted_project_id) {
             status.textContent='Consultation completed and transferred to a project.';
-            const link=node('a','Open project →','btn btn-primary');
+            const link=node('a','Open project ›','btn btn-primary');
             link.href='project.html?id='+encodeURIComponent(lead.converted_project_id);host.append(link);return;
         }
         const index=Math.max(0,steps.findIndex(step=>!step.advanced || step.tasks.some(task=>!task.completed)));

@@ -113,7 +113,6 @@
         overflow-wrap: anywhere;
     }
     .page-clients .client-card-list tr { padding: 16px; gap: 16px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .page-clients .client-card-list td.col-checkbox { top: 24px; left: 10px; width: 28px; }
     .page-clients .client-card-list td.col-actions { top: 15px; right: 10px; }
     .page-clients .client-card-list td.client-card-name { padding: 0 34px 14px 24px; }
     .page-clients .client-name { align-items: flex-start; }
@@ -255,7 +254,7 @@ html:has(.lead-dialog[open]) {overflow:hidden}
     .crm-page.page-messages .main-content.chat-layout {
         grid-template-columns:clamp(265px,26vw,360px) minmax(0,1fr);padding-bottom:24px!important;
     }
-    .page-clients .client-card-list tbody,.page-leads #consultation-lead-list,.home-page #project-list {
+    .page-clients .client-card-list tbody,.page-leads #consultation-leads,.home-page #project-list {
         gap:var(--space-5);
         grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));
     }
@@ -292,4 +291,18 @@ html:has(.lead-dialog[open]) {overflow:hidden}
     }
     .page-calendar #calendar .fc-daygrid-day-frame {min-height:74px}
     .page-calendar #calendar .fc-daygrid-event {min-height:38px}
+}
+
+.page-settings :is(.company-settings,.settings-panels,.settings-card,#settings-form)[hidden] { display:none !important; }
+.page-settings .company-settings { max-width:760px; margin-inline:auto; }
+.page-settings .company-settings .settings-card + .settings-card { margin-top:20px; }
+.page-settings .settings-card { padding:20px; }
+.page-settings .settings-card-heading { margin-bottom:16px; gap:12px; }
+.page-settings .settings-card-heading p,.page-settings .settings-preference-row p { font-size:13px; line-height:1.45; }
+.page-settings .settings-preference-row { flex-wrap:wrap; gap:12px; padding-top:16px; }
+.page-settings #avatar-container { background:var(--ui-tint) !important; }
+.page-settings #avatar-container::before { content:none; }
+@media(max-width:600px) {
+    .page-settings .settings-card { padding:16px; }
+    .page-settings .settings-name-fields { grid-template-columns:minmax(0,1fr); gap:0; }
 }

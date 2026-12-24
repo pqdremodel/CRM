@@ -1,7 +1,7 @@
 let currentUser = null;
 
 document.addEventListener('app:init', async () => {
-        // Logout handling
+    // Logout handling
     const logoutBtn = document.getElementById('settings-logout-btn');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
@@ -13,28 +13,29 @@ document.addEventListener('app:init', async () => {
 
 
     currentUser = await requireAuth({ waitForProfile: true });
-    if (currentUser) {
-        window.crmNavigation?.restore();
-        document.getElementById('profile-email').textContent = currentUser.email;
-        document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
-        
-        document.getElementById('settings-email').value = currentUser.email;
-        document.getElementById('settings-avatar-preview').src = currentUser.getAvatarUrl();
-        
-        if (currentUser.profile) {
-            document.getElementById('settings-first-name').value = currentUser.profile.first_name || '';
-            document.getElementById('settings-last-name').value = currentUser.profile.last_name || '';
-        } else {
-            // Fallback for older profiles that only had full_name
-            const parts = (currentUser.profile?.full_name || '').split(' ');
-            document.getElementById('settings-first-name').value = parts[0] || '';
-            document.getElementById('settings-last-name').value = parts.slice(1).join(' ') || '';
-        }
+    if (!currentUser) return;
+    const profile = currentUser.profile || {};
+    const loading = document.getElementById('settings-loading');
+    document.getElementById('profile-email').textContent = currentUser.getDisplayName();
+    crmDisplay.setAvatar(document.getElementById('profile-avatar'), currentUser.getDisplayName(), profile.avatar_url);
+    if (!Object.keys(profile).length) {
+        loading.textContent = 'Couldn’t load your profile. Reload the page to retry.';
+        document.getElementById('settings-form').hidden = true;
+    } else {
+        loading.remove();
     }
+    const parts = (profile.full_name || '').trim().split(/\s+/);
+    const hasParts = profile.first_name || profile.last_name;
+    document.getElementById('settings-email').value = currentUser.email;
+    document.getElementById('settings-first-name').value = hasParts ? profile.first_name || '' : parts[0];
+    document.getElementById('settings-last-name').value = hasParts ? profile.last_name || '' : parts.slice(1).join(' ');
+    crmDisplay.setAvatar(avatarPreview, currentUser.getDisplayName(), profile.avatar_url);
+    document.getElementById('settings-save-btn').disabled = false;
+    document.querySelector('.settings-panels').hidden = false;
+    window.crmNavigation?.restore();
 
-
-    
     if (window.crmLocal) {
+        document.getElementById('password-card').hidden = true;
         document.getElementById('push-status-text').textContent = 'Not available in the local workspace';
         document.getElementById('enable-push-btn').disabled = true;
         document.getElementById('settings-logout-btn').textContent = 'Leave local workspace';
@@ -42,10 +43,14 @@ document.addEventListener('app:init', async () => {
         return;
     }
     // Check Notification Status
-    if (Notification.permission === 'granted') {
+    if (!('Notification' in window)) {
+        document.getElementById('push-status-text').textContent = 'Notifications are unavailable in this browser.';
+    } else if (Notification.permission === 'granted') {
         document.getElementById('push-status-text').textContent = 'Enabled';
         document.getElementById('enable-push-btn').textContent = 'Enabled';
         document.getElementById('enable-push-btn').disabled = true;
+    } else {
+        document.getElementById('enable-push-btn').disabled = false;
     }
 });
 
@@ -65,7 +70,7 @@ avatarInput.addEventListener('change', (e) => {
         selectedAvatarFile = file;
         const reader = new FileReader();
         reader.onload = (e) => {
-            avatarPreview.src = e.target.result;
+            crmDisplay.setAvatar(avatarPreview,currentUser.getDisplayName(),e.target.result);
         };
         reader.readAsDataURL(file);
     }
@@ -142,7 +147,9 @@ settingsForm.addEventListener('submit', async (e) => {
         currentUser.profile.avatar_url = avatarUrl;
         
         // Update global UI
-        document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
+        crmDisplay.setAvatar(document.getElementById('profile-avatar'), currentUser.getDisplayName(), avatarUrl);
+        document.getElementById('profile-email').textContent = currentUser.getDisplayName();
+        crmDisplay.setAvatar(avatarPreview,currentUser.getDisplayName(),avatarUrl);
         selectedAvatarFile = null;
         
     } catch (error) {

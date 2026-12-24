@@ -48,7 +48,7 @@ test('active projects shows the entire team across phases independently of the p
         loadWorkspaceActivity(){},startMeetingReminders:()=>({refresh(){}}),
         loadDemoConversations:async()=>[],supabaseClient:{from:table=>table==='messages' ? messages : query},console
     });
-    for (const file of ['project-progress.js','project-colors.js','personal-up-next.js','dashboard.js']) vm.runInContext(fs.readFileSync(file,'utf8'),page);
+    for (const file of ['presentation.js','project-progress.js','project-colors.js','personal-up-next.js','dashboard.js']) vm.runInContext(fs.readFileSync(file,'utf8'),page);
     await init();
     assert.equal(elements['load-status'],undefined);
     assert.equal(elements['load-error'].hidden,true);

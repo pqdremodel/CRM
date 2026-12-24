@@ -109,7 +109,7 @@
             backdrop-filter: saturate(150%) blur(18px);
         }
     }
-    .workspace-nav :is([data-section=settings], [data-section=account]) { display: none; }
+    .workspace-nav :is([data-section=contacts], [data-section=settings], [data-section=account]) { display: none; }
     .workspace-nav .nav-destination {
         flex: 1 1 0;
         flex-direction: column;

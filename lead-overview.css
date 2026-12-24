@@ -3,8 +3,6 @@
 .lead-overview h1{margin:0;color:#17394e;font-size:28px;line-height:1.25;overflow-wrap:anywhere}
 .lead-field-label{display:block;font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#617584;margin-bottom:7px;line-height:1.5}
 .lead-field-label i{margin-right:4px}
-.lead-overview #btn-edit-lead{font-size:12px;padding:8px 14px;flex-shrink:0}
-.lead-overview #btn-edit-lead i{margin-right:5px}
 .lead-overview-grid{display:grid;grid-template-columns:1fr .7fr 1.6fr 1fr;gap:24px;margin-top:24px}
 .lead-overview-grid>div{min-width:0}
 .lead-overview-grid p{margin:0;font-size:15px;font-weight:600;line-height:1.5;color:#294958;overflow-wrap:anywhere}

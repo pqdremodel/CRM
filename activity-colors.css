@@ -239,3 +239,22 @@
     .page-project .project-checklist {padding:10px}
     .page-project .project-procedure-task .workflow-task-summary {padding-block:8px}
 }
+
+/* The project panel already establishes the record boundary. */
+.page-project .project-meetings .completed-meeting {
+    background:transparent; border:0; border-radius:0; margin:0; padding:12px 4px;
+}
+.page-project .project-meetings .completed-meeting + .completed-meeting {border-top:1px solid var(--project-line)}
+.page-project .project-meetings .completed-meeting:is(:hover,:focus-visible) {background:var(--project-pale)}
+.page-project .project-meetings .completed-meeting strong {color:var(--project-color)}
+.home-page .up-next-item .up-next-preview {background:transparent; padding:0; border:0; color:var(--ui-ink)}
+
+.page-project #overview-facts > div { min-width:0; overflow-wrap:anywhere; }
+.page-project #overview-contact { display:grid; gap:4px; font-size:14px; line-height:1.45; margin-top:4px; }
+.page-project #overview-contact > * { min-width:0; }
+.page-project :is(#overview-contact, #project-client-display) a { color:#163b51; text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:768px) {
+    .page-project #overview-facts > div:first-child { grid-column:1/-1; }
+    .page-project #overview-contact { gap:0; }
+    .page-project :is(#overview-contact, #project-client-display) a { display:block; min-height:44px; padding-block:10px; }
+}

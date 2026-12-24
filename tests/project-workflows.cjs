@@ -21,10 +21,13 @@ class Element {
     setPointerCapture() {}
     focus() {}
     reportValidity() { return true; }
+    after(item) { this.nextElementSibling = item; }
+    showModal() { this.open = true; }
+    close() { this.open = false; }
 }
 const seed = [{ id: 's1', title: 'Planning', tasks: [{ id: 't1', title: 'Confirm scope', description: 'Confirm the requested scope.', template: 'Hello [[FirstName]],\nPlease confirm.' }] }];
-async function setup(file, { failure = false, conflict = false, projectSteps = seed, defaults = seed, projectId = null, taskId = null, leadDefaults = false, completionDefaults = false, completionMode = false, search = '', defaultsRow, job, assignmentUI = false } = {}) {
-    const elements = {}, calls = [], assignments = [];
+async function setup(file, { failure = false, conflict = false, projectSteps = seed, defaults = seed, projectId = null, taskId = null, leadDefaults = false, completionDefaults = false, completionMode = false, search = '', defaultsRow, job } = {}) {
+    const elements = {}, calls = [];
     const el = id => elements[id] ||= new Element();
     let init;
     const events = {}; let hit = null;
@@ -57,21 +60,16 @@ async function setup(file, { failure = false, conflict = false, projectSteps = s
         }; return query;
     } };
     const context = { document, supabaseClient: client, requireAuth: async () => ({ getDisplayName: () => 'Tester', getAvatarUrl: () => '' }),
-        URLSearchParams, window: { addTaskAssignment: (card, task, save) => assignments.push({task,save}), location: { search: taskId ? '?task=' + taskId : (projectId ? '?project=' + projectId : search) }, addEventListener() {}, confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }) }, crypto: require('node:crypto').webcrypto, console: { error() {} } };
-    if (assignmentUI) {
-        context.Option = class extends Element {
-            constructor(text, value) { super('option'); this.textContent = text; this.value = String(value); }
-        };
-        context.window.location.reload = () => {};
-    }
+        URLSearchParams, window: { location: { search: taskId ? '?task=' + taskId : (projectId ? '?project=' + projectId : search) }, addEventListener() {}, confirm: () => true, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false }) }, crypto: require('node:crypto').webcrypto, console: { error() {} } };
     vm.createContext(context);
     vm.runInContext(fs.readFileSync('project-progress.js','utf8'), context);
-    if (assignmentUI) vm.runInContext(fs.readFileSync('task-assignment.js','utf8'), context);
+    vm.runInContext(fs.readFileSync('lead-dialog.js','utf8'),context);
+    vm.runInContext(fs.readFileSync('task-assignment.js','utf8'), context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
     if (init) await init(); else context.window.loadProjectChecklist(structuredClone(record));
     const click = async element => { await element.listeners.click({ preventDefault() {}, stopPropagation() {} }); await new Promise(resolve => setImmediate(resolve)); };
     const submit = async () => { await form.listeners.submit({ preventDefault() {} }); };
-    return { el, calls, assignments, click, submit, events, record, body: document.body, hit: value => { hit = value; } };
+    return { el, calls, click, submit, events, record, body: document.body, hit: value => { hit = value; } };
 }
 test('Settings opens five independent procedures in order and preserves existing defaults', async () => {
     const settings = fs.readFileSync(path.join(__dirname, '..', 'settings.html'), 'utf8');
@@ -354,24 +352,56 @@ test('return to previous step saves position, preserves completion, and allows f
     assert.equal(list.querySelector('h4').textContent, '2. Second');
 });
 
-test('task assignment persists per project, can be cleared, and survives completion', async () => {
-    const {el,calls,assignments} = await setup('project-checklist.js');
-    await assignments.at(-1).save('user-a','Alex');
-    assert.equal(calls.at(-1).update.project_steps[0].tasks[0].assigned_to,'user-a');
+async function openOwners(page, template=false) {
+    const {el,click} = page;
+    const dialog = el('project-edit-menu');
+    await click(el(template ? 'workflow-assign' : 'project-edit-toggle'));
+    if (!template) await click(dialog.querySelectorAll('.procedure-option')[2]);
+    assert.equal(dialog.open,true);
+    assert.equal(dialog.querySelectorAll('input').length,0);
+    const controls = () => dialog.querySelectorAll('.owner-choice');
+    const names = () => controls().map(button => button.children[0].textContent);
+    const choose = async (index,name) => {
+        await click(controls()[index]);
+        const options = dialog.querySelectorAll('.owner-option');
+        assert.ok(options.every(option=>!/^Assigned to |^Inherit |^Use default/.test(option.textContent)));
+        const pick = options.filter(option=>option.textContent===name);
+        assert.equal(pick.length,1);
+        await click(pick[0]);
+    };
+    return {dialog,choose,names,save:()=>click(dialog.querySelector('.assignment-save')),
+        undo:()=>click(dialog.querySelector('.assignment-undo')),cancel:()=>click(dialog.querySelector('.procedure-close'))};
+}
+
+test('task changes survive project checkoffs and an explicit Unassigned choice', async () => {
+    const page = await setup('project-checklist.js');
+    const {el,calls,record} = page;
+    let owners = await openOwners(page);
+    await owners.choose(2,'Alex');
+    await owners.save();
+    assert.equal(record.project_steps[0].tasks[0].assigned_to,'alex-id');
     const checkbox=el('project-task-list').querySelector('input');
     checkbox.checked=true;checkbox.listeners.change();
     await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(calls.at(-1).update.project_steps[0].tasks[0].assigned_to,'user-a');
+    assert.equal(calls.at(-1).update.project_steps[0].tasks[0].assigned_to,'alex-id');
     assert.equal(calls.at(-1).update.project_steps[0].tasks[0].completed,true);
-    await assignments.at(-1).save(null,null);
-    assert.equal(calls.at(-1).update.project_steps[0].tasks[0].assigned_to,null);
+    owners = await openOwners(page);
+    await owners.choose(2,'Unassigned');
+    await owners.save();
+    assert.equal(record.project_steps[0].tasks[0].unassigned,true);
     assert.equal(seed[0].tasks[0].assigned_to,undefined);
 });
-test('conflicting assignment save retains saved assignee and reports conflict', async () => {
-    const {el,assignments} = await setup('project-checklist.js',{conflict:true});
-    await assignments.at(-1).save('user-a','Alex');
-    assert.equal(assignments.at(-1).task.assigned_to,undefined);
-    assert.match(el('project-task-message').textContent,/changed elsewhere/);
+test('conflicting assignment save preserves the draft and the saved record',async()=>{
+    const page = await setup('project-checklist.js',{conflict:true});
+    const owners = await openOwners(page);
+    await owners.choose(0,'Sam Kuksa');
+    await owners.save();
+    assert.equal(owners.dialog.open,true);
+    assert.deepEqual(owners.names(),Array(3).fill('Sam Kuksa'));
+    assert.equal(page.record.phase_assignments,undefined);
+    assert.match(owners.dialog.querySelector('.procedure-feedback').textContent,/changed elsewhere/);
+    await owners.cancel();
+    assert.deepEqual((await openOwners(page)).names(),Array(3).fill('Alex'));
 });
 
 test('history links preview completed earlier tasks without changing saved step', async () => {
@@ -418,64 +448,52 @@ test('failed task note saves keep the draft available for retry', async () => {
     assert.match(el('project-task-message').textContent,/changed elsewhere/);
 });
 
-test('Edit reveals project controls without moving task-level assignment controls', async () => {
-    const {el,click} = await setup('project-checklist.js',{assignmentUI:true});
-    const menu = el('project-edit-menu'), toggle = el('project-edit-toggle');
-    assert.equal(toggle.hidden,false);
-    assert.equal(menu.hidden,true);
-    await click(toggle);
-    assert.equal(menu.hidden,false);
-    const summaries = el('project-edit-tools').querySelectorAll('summary').map(item => item.textContent);
-    assert.match(summaries[0], /^Manage assignments/);
-    assert.equal(summaries[1], 'Change active phase');
-    const tasks = el('project-task-list').querySelectorAll('.assignment-tool');
-    assert.deepEqual(tasks.map(item => item.querySelector('summary').textContent), ['Change assignee']);
-    await click(toggle);
-    assert.equal(menu.hidden,true);
-    await click(toggle);
-    menu.listeners.keydown({key:'Escape'});
-    assert.equal(menu.hidden,true);
+test('Edit opens three separate destinations and closes on Escape',async()=>{
+    const {el,click} = await setup('project-checklist.js');
+    const dialog = el('project-edit-menu');
+    await click(el('project-edit-toggle'));
+    assert.equal(dialog.open,true);
+    assert.deepEqual(dialog.querySelectorAll('strong').map(n=>n.textContent),['Active phase','Steps & tasks','Assignments']);
+    assert.equal(dialog.querySelectorAll('.owner-choice').length,0);
+    assert.equal(dialog.querySelectorAll('select').length,0);
+    assert.equal(el('project-task-list').querySelectorAll('.assignment-tool').length,0);
+    dialog.listeners.keydown({key:'Escape',preventDefault(){}});
+    assert.equal(dialog.open,false);
 });
 
-test('Manage assignments saves the selected phase, step and task for this project with a revision guard', async () => {
-    const job = {id:'one',status:'Project Completion',checklist_revision:7,phase_assignments:{},project_steps:seed,
-        completion_steps:[{title:'Final review',tasks:[{id:'a',title:'Walkthrough'},{id:'b',title:'Payment'}]}]};
-    const {el,click,calls,record} = await setup('project-checklist.js',{assignmentUI:true,job});
-    const list = el('project-task-list');
+test('project assignments cover every phase without switching the active phase or rewriting unrelated checklists',async()=>{
+    const fields={sales:'sales_steps',project:'project_steps',production:'production_steps',completion:'completion_steps',warranty:'warranty_steps'};
+    const job={id:'one',status:'Project Completion',checklist_revision:7,phase_assignments:{project:{assigned_to:'alex-id'}}};
+    for(const key of Object.values(fields)) job[key]=structuredClone(seed);
+    job.completion_steps[0].tasks[0].completed=true;
+    job.completion_steps[0].tasks[0].project_notes='Keep';
+    job.completion_steps[0].phase_default={assigned_to:'val',assigned_name:'Val'};
+    const {el,calls,record,...rest}=await setup('project-checklist.js',{job});
     assert.equal(el('edit-project-procedure').href,'project-defaults.html?project=one&phase=completion');
-    const choose = (select,value) => {
-        select.value = value;
-        select.selectedOptions = select.children.filter(option => option.value === value);
-        assert.equal(select.selectedOptions.length,1);
-        select.listeners.change?.();
-    };
-    async function save(step,task,person,replace=false) {
-        const panel = el('project-edit-tools').querySelector('.assignment-tool');
-        panel.open = true;
-        await panel.listeners.toggle();
-        const [phaseSelect,stepSelect,taskSelect,owner] = panel.querySelectorAll('select');
-        assert.equal(phaseSelect.value,'completion');
-        choose(stepSelect,step);
-        if (task) choose(taskSelect,task);
-        choose(owner,person);
-        panel.querySelector('input').checked = replace;
-        await click(panel.querySelector('button'));
+    const owners=await openOwners({el,...rest});
+    const phase=owners.dialog.querySelector('select');
+    assert.equal(phase.value,'completion');
+    for(const k of Object.keys(fields)){
+        phase.value=k;phase.listeners.change();
+        await owners.choose(0,'Sam Kuksa');
+        await owners.choose(1,'Alex');
+        await owners.choose(2,'Unassigned');
+        assert.deepEqual(owners.names(),['Sam Kuksa','Alex','Unassigned']);
     }
-    await save('','','alex-id');
-    assert.equal(record.phase_assignments.completion.assigned_name,'Alex');
-    assert.equal(calls.at(-1).filters[1][0],'checklist_revision');
-    assert.equal(calls.at(-1).filters[1][1],7);
-    await save('0','','sam-id');
-    assert.equal(record.completion_steps[0].assigned_name,'Sam Kuksa');
-    assert.equal(calls.at(-1).filters[1][1],8);
-    await save('0','0','val@pqdremodels.com');
-    assert.equal(record.completion_steps[0].tasks[0].assigned_name,'Val');
-    assert.equal(record.completion_steps[0].tasks[1].assigned_name,undefined);
-    await save('','','inherit',true);
-    assert.deepEqual(record.phase_assignments,{});
-    assert.deepEqual(record.completion_steps,job.completion_steps);
-    assert.deepEqual(record.project_steps,job.project_steps);
-    assert.equal(list.querySelector('.task-assignee').textContent,'Assigned to Vadim');
+    await owners.save();
+    assert.equal(record.status,job.status);
+    assert.equal(record.completion_steps[0].tasks[0].completed,true);
+    assert.equal(record.completion_steps[0].tasks[0].project_notes,'Keep');
+    assert.deepEqual(record.completion_steps[0].phase_default,job.completion_steps[0].phase_default);
+    for(const [key,field] of Object.entries(fields)){
+        assert.equal(record.phase_assignments[key].assigned_to,'sam-id');
+        assert.equal(record[field][0].assigned_to,'alex-id');
+        assert.equal(record[field][0].tasks[0].unassigned,true);
+    }
+    assert.equal(calls.filter(c=>c.update).length,1);
+    assert.deepEqual(calls.at(-1).filters,[['id','one'],['checklist_revision',7]]);
+    assert.equal(calls.at(-1).update.status,undefined);
+    assert.equal(el('project-task-list').querySelector('.task-assignee').textContent,'Unassigned');
 });
 
 test('switching phases copies a missing checklist once and preserves existing work',async()=>{
@@ -484,10 +502,12 @@ test('switching phases copies a missing checklist once and preserves existing wo
     const production = [{title:'Build',tasks:[{id:'start',title:'Site setup'}]}];
     async function change(target) {
         const {el,click,record,calls} = await setup('project-checklist.js',
-            {assignmentUI:true, job, defaultsRow:{production_steps:production}});
-        const panel = el('project-edit-tools').querySelectorAll('.assignment-tool')[1];
+            {job, defaultsRow:{production_steps:production}});
+        await click(el('project-edit-toggle'));
+        const panel = el('project-edit-menu');
+        await click(panel.querySelector('.procedure-option'));
         panel.querySelector('select').value=target;
-        await click(panel.querySelector('button'));
+        await click(panel.querySelector('.btn-primary'));
         return {record,calls};
     }
     const first = await change('production');
@@ -542,4 +562,134 @@ test('completion default editor updates only completion fields',async()=>{
  await click(el('workflow-edit'));await submit();
  const update=calls.find(c=>c.update)?.update;
  assert.ok(update.completion_steps);assert.equal(update.completion_revision,2);assert.equal(update.steps,undefined);assert.equal(update.lead_steps,undefined);
+});
+
+test('all five Settings templates cascade, undo, cancel and save assignments separately from structure',async()=>{
+    for (const [prefix,options] of [
+        ['lead_',{leadDefaults:true}],['',{}],['production_',{search:'?procedure=production'}],
+        ['completion_',{search:'?procedure=project-completion'}],['warranty_',{search:'?procedure=warranty'}]
+    ]) {
+        const key=prefix+'steps';
+        const defaultsRow={[key]:[...structuredClone(seed),{id:'s2',title:'Review',tasks:[{id:'t2',title:'Call'},{id:'t3',title:'Email'}]}],[prefix+'revision']:3};
+        const page=await setup('project-defaults.js',{...options,defaultsRow});
+        let owners=await openOwners(page,true);
+        await owners.choose(0,'Alex');
+        assert.deepEqual(owners.names(),Array(6).fill('Alex'));
+        await owners.choose(5,'Unassigned');
+        assert.deepEqual(owners.names(),['Alex','Alex','Alex','Alex','Alex','Unassigned']);
+        await owners.choose(3,'Sam Kuksa');
+        assert.deepEqual(owners.names(),['Alex','Alex','Alex','Sam Kuksa','Sam Kuksa','Sam Kuksa']);
+        await owners.choose(0,'Alex');
+        assert.deepEqual(owners.names(),Array(6).fill('Alex'));
+        await owners.undo();
+        await owners.choose(4,'Unassigned');
+        assert.equal(page.calls.some(c=>c.update),false);
+        await owners.save();
+        assert.equal(defaultsRow[key][0].phase_default.assigned_to,'alex-id');
+        assert.equal(defaultsRow[key][1].assigned_to,'sam-id');
+        assert.equal(defaultsRow[key][1].tasks[0].unassigned,true);
+        assert.equal(defaultsRow[key][1].tasks[1].assigned_to,undefined);
+        assert.equal(defaultsRow[prefix+'revision'],4);
+        assert.equal(page.calls.at(-1).table,'project_defaults');
+        owners=await openOwners(page,true);
+        assert.deepEqual(owners.names(),['Alex','Alex','Alex','Sam Kuksa','Unassigned','Sam Kuksa']);
+        await owners.choose(0,'Unassigned');
+        await owners.cancel();
+        await page.click(page.el('workflow-edit'));
+        assert.equal(page.el('workflow-assign').hidden,true);
+        assert.equal(page.el('workflow-steps').querySelectorAll('.owner-choice').length,0);
+        await page.submit();
+        assert.equal(defaultsRow[key][0].phase_default.assigned_to,'alex-id');
+        assert.equal(defaultsRow[key][1].assigned_to,'sam-id');
+    }
+});
+
+test('removing the first step keeps phase ownership and step names wrap only in read mode', async () => {
+    const defaultsRow = {steps:[{...seed[0],phase_default:{assigned_to:'sam-id',assigned_name:'Sam'}},
+        {id:'s2',title:'Planning part two',tasks:[]}],revision:1};
+    const {el,click,submit} = await setup('project-defaults.js',{defaultsRow});
+    const list = el('workflow-steps');
+    await click(el('workflow-edit'));
+    const trash = list.querySelector('.remove-step');
+    assert.equal(trash.textContent,'');
+    assert.equal(trash.parentNode.parentNode.tag,'header');
+    assert.equal(trash.title,'Remove step 1');
+    await click(trash);
+    const name = list.querySelector('.workflow-step-name');
+    assert.equal(name.tag,'input');
+    name.value='Planning '.repeat(18).trim();
+    name.listeners.input();
+    await submit();
+    assert.equal(defaultsRow.steps[0].phase_default.assigned_to,'sam-id');
+    assert.equal(list.querySelector('.workflow-step-name').tag,'p');
+    assert.equal(list.querySelector('.workflow-step-name').textContent,name.value);
+});
+
+test('editing a project checklist leaves the phase owner, exceptions and completion intact',async()=>{
+    const job={id:'p1',project_steps:structuredClone(seed),checklist_revision:7,phase_assignments:{project:{assigned_to:'alex-id'}}};
+    job.project_steps[0].phase_default={assigned_to:'sam-id',assigned_name:'Sam'};
+    Object.assign(job.project_steps[0].tasks[0],{completed:true,unassigned:true});
+    const {el,submit,calls,record}=await setup('project-defaults.js',{projectId:job.id,job});
+    assert.equal(el('workflow-assign').hidden,true);
+    assert.equal(el('workflow-steps').querySelectorAll('select').length,0);
+    await submit();
+    assert.deepEqual(record.project_steps,job.project_steps);
+    assert.equal(calls.at(-1).update.phase_assignments,undefined);
+    assert.equal(calls.some(c=>c.table==='project_defaults'),false);
+});
+
+test('project and dashboard owner resolution apply exceptions before copied phase defaults', () => {
+    const context = vm.createContext({});
+    vm.runInContext(fs.readFileSync('project-progress.js','utf8'),context);
+    const project = {project_steps:structuredClone(seed),phase_assignments:{}};
+    const step = project.project_steps[0], task = step.tasks[0];
+    const owner = () => context.projectOverview(project).owner.assigned_to;
+    step.phase_default = {assigned_to:'copied'};
+    assert.equal(owner(),'copied');
+    project.phase_assignments.project = {assigned_to:'project'};
+    assert.equal(owner(),'project');
+    step.assigned_to = 'step';
+    assert.equal(owner(),'step');
+    task.assigned_to = 'task';
+    assert.equal(owner(),'task');
+    context.clearAssignmentOverrides([step],true);
+    assert.equal(owner(),'project');
+    delete project.phase_assignments.project;
+    assert.equal(owner(),'copied');
+});
+
+test('a stale Settings assignment stays editable without changing company defaults', async () => {
+    const defaultsRow={steps:structuredClone(seed),revision:4};
+    const page=await setup('project-defaults.js',{defaultsRow,conflict:true});
+    const owners=await openOwners(page,true);
+    await owners.choose(0,'Sam Kuksa');
+    await owners.save();
+    assert.equal(owners.dialog.open,true);
+    assert.match(owners.dialog.querySelector('.procedure-feedback').textContent,/teammate changed/);
+    assert.deepEqual(owners.names(),Array(3).fill('Sam Kuksa'));
+    assert.deepEqual(defaultsRow,{steps:seed,revision:4});
+    await owners.undo();
+    assert.deepEqual(owners.names(),Array(3).fill('Alex'));
+});
+
+test('a project can assign a future phase without starting it or importing default exceptions', async () => {
+    const job={id:'one',status:'Ongoing',checklist_revision:7,phase_assignments:{},project_steps:seed,production_steps:null};
+    const production_steps=[{title:'Build',assigned_to:'prior',tasks:[{title:'Set up site',unassigned:true}]}];
+    const page=await setup('project-checklist.js',{job,defaultsRow:{production_steps}});
+    const owners=await openOwners(page);
+    const phase=owners.dialog.querySelector('select');
+    phase.value='production';
+    phase.listeners.change();
+    await owners.choose(0,'Sam Kuksa');
+    await owners.save();
+    assert.equal(page.record.production_steps,null);
+    assert.equal(page.record.status,'Ongoing');
+    assert.equal(page.record.phase_assignments.production.assigned_to,'sam-id');
+    await page.click(page.el('project-edit-toggle'));
+    await page.click(owners.dialog.querySelector('.procedure-option'));
+    owners.dialog.querySelector('select').value='production';
+    await page.click(owners.dialog.querySelector('.btn-primary'));
+    assert.equal(page.record.status,'Production');
+    assert.deepEqual(page.record.production_steps,[{title:'Build',tasks:[{title:'Set up site'}]}]);
+    assert.equal(production_steps[0].assigned_to,'prior');
 });

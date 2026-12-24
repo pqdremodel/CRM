@@ -11,7 +11,7 @@ document.addEventListener('app:init', async () => {
         document.getElementById('profile-email').textContent = currentUser.getDisplayName();
         document.getElementById('profile-avatar').src = currentUser.getAvatarUrl();
         await startDirectory(() => [
-            directoryRows('clients','id,name,project_name,client_name,location,price,status,project_steps,production_steps,completion_steps,warranty_steps,phase_assignments,created_at',q => q.eq('awaiting_consultation',false))
+            directoryRows('clients','id,name,project_name,client_name,contact:crm_contacts!client_id(name),location,price,status,project_steps,production_steps,completion_steps,warranty_steps,phase_assignments,created_at',q => q.eq('awaiting_consultation',false))
         ], ([rows], firstPage, filtered) => {
             clients = rows;
             currentClientPage = firstPage ? 1 : window.crmNavigation?.state.page || 1;
@@ -48,12 +48,12 @@ function renderClients() {
             <td class="client-card-name">
                 <div class="client-name" style="cursor: pointer;">
                     <div class="client-icon" aria-hidden="true"></div>
-                    <a class="project-name-link" href="project.html?id=${encodeURIComponent(client.id)}">${escapeHTML(client.project_name || client.name)} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                    <a class="project-name-link" href="project.html?id=${encodeURIComponent(client.id)}">${escapeHTML(client.project_name || client.name)}</a>
                 </div>
             </td>
             <td class="client-card-type" data-label="Client" style="cursor: pointer;">${escapeHTML(client.client_name || client.name)}</td>
             <td class="client-card-location" data-label="Address" style="cursor: pointer;">${escapeHTML(client.location)}</td>
-            <td class="client-card-price" data-label="Project value" style="cursor: pointer;">${escapeHTML(client.price || 'Not set')}</td>
+            <td class="client-card-price" data-label="Project value" style="cursor: pointer;">${escapeHTML(crmDisplay.money(client.price))}</td>
             <td class="client-card-status" style="cursor: pointer;"><span class="status-badge ${statusClass}">${escapeHTML(overview.complete ? client.status : overview.phase.name)}</span></td>
             <td class="client-card-progress">
                 <div class="project-progress-heading"><span class="project-step-value"><small>${overview.ongoingProject ? 'STATUS' : overview.step ? `CURRENT STEP · ${overview.index + 1}` : 'PROCEDURE'}</small><span>${escapeHTML(overview.ongoingProject ? overview.phaseLabel : overview.step?.title || 'No procedure assigned')}</span></span><strong>${overview.tasks.length ? overview.percent + '%' : '—'}</strong></div>
@@ -64,8 +64,8 @@ function renderClients() {
             <td class="col-actions"></td>
         `;
         
-        // Add click listener to row cells except checkbox and actions
-        tr.querySelectorAll('td:not(.col-checkbox):not(.col-actions)').forEach(td => {
+        // Open a project from its data cells and leave the actions menu independent.
+        tr.querySelectorAll('td:not(.col-actions)').forEach(td => {
             td.addEventListener('click', (event) => {
                 if (event.target.closest('a')) return;
                 window.location.href = `project.html?id=${client.id}`;

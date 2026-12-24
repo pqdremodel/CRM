@@ -31,9 +31,9 @@ document.addEventListener('app:init', async () => {
                 row.className='activity-'+({meeting_completed:'meeting',message_sent:'message',file_uploaded:'file',task_completed:'procedure',task_reopened:'procedure'}[entry.kind]||'other');
                 const marker = document.createElement('span'); marker.className='activity-marker'; marker.textContent=({ meeting_completed:'✓', task_completed:'✓', task_reopened:'↻', file_uploaded:'↑', message_sent:'↗' })[entry.kind] || '•'; marker.setAttribute('aria-hidden','true');
                 const body = document.createElement('div');
-                const label = historyAction(entry, activityLabel(entry) + ' ↗'); label.classList.add('activity-label');
+                const label = historyAction(entry, activityLabel(entry)); label.classList.add('activity-label');
                 const meta = document.createElement('div'); meta.className='activity-meta';
-                const time = document.createElement('time'); time.dateTime=entry.created_at; time.textContent=new Date(entry.created_at).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+                const time = document.createElement('time'); time.dateTime=entry.created_at; time.textContent=crmDisplay.timestamp(entry.created_at,false); time.title=crmDisplay.timestamp(entry.created_at,false);
                 meta.append(time);
                 body.append(label,meta);
                 if (entry.detail) { const detail=document.createElement('p'); detail.className='activity-detail'; detail.textContent=entry.detail; body.append(detail); }

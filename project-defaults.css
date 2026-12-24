@@ -34,8 +34,8 @@
 .workflow-step { padding:0 0 22px; margin:32px 0 44px; background:#f3f6f8; border:1px solid #d8e1e7; border-radius:22px; overflow:hidden; box-shadow:0 5px 18px #172b3a08; }
 .workflow-step header { margin:0 0 22px; padding:24px; background:#203745; color:white; gap:14px; border-bottom:5px solid #47bff0; }
 .workflow-number { color:#7cd5fc; text-transform:uppercase; font-size:15px; letter-spacing:1.5px; }
-.workflow-step textarea.workflow-step-name { flex-basis:100%; width:100%; margin:0; padding:4px 0; background:transparent; color:white; border:1px solid transparent; border-radius:5px; font-size:23px; font-weight:600; }
-.workflow-step textarea.workflow-step-name:hover, .workflow-step textarea.workflow-step-name:focus { border-color:#66808f; }
+.workflow-step input.workflow-step-name { flex-basis:100%; width:100%; margin:0; padding:4px 0; background:transparent; color:white; border:1px solid transparent; border-radius:5px; font-size:23px; font-weight:600; }
+.workflow-step input.workflow-step-name:hover, .workflow-step input.workflow-step-name:focus { border-color:#66808f; }
 .workflow-step header .workflow-tools button { background:#ffffff10; border-color:#ffffff30; color:white; }
 .workflow-step > .btn { margin:8px 24px 0; }
 .workflow-task-block { margin:10px 24px; padding:0; border:1px solid #dce3e8; border-radius:12px; background:white; overflow:hidden; }
@@ -51,7 +51,7 @@
 .workflow-task-body { padding:8px 20px 22px; }
 @media(max-width:600px) {
     .workflow-step header { padding:20px 16px; }
-    .workflow-step textarea.workflow-step-name { font-size:19px; }
+    .workflow-step input.workflow-step-name { font-size:19px; }
     .workflow-task-block { margin:10px 12px; }
     .workflow-task-summary { padding:16px 12px; gap:10px; }
     .workflow-task-body { padding:8px 12px 18px; }
@@ -67,11 +67,11 @@
 .workflow-step header { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; column-gap:10px; }
 .workflow-step header .workflow-number { grid-column:1; grid-row:1; font-size:23px; letter-spacing:0; color:white; align-self:start; line-height:1.4; padding:4px 0; }
 .workflow-step header .workflow-step-name { grid-column:2; grid-row:1; min-width:0; }
-.workflow-step header p.workflow-step-name { padding:4px 0; }
+.workflow-step header p.workflow-step-name { padding:4px 0; overflow-wrap:anywhere; white-space:normal; }
 .workflow-step header .workflow-tools { grid-column:3; grid-row:1; }
 @media(max-width:600px) {
     .workflow-step header .workflow-number, .workflow-step header p.workflow-step-name { font-size:19px; }
-    .workflow-step header .workflow-tools { grid-column:2; grid-row:2; }
+    .workflow-step header { padding:12px; gap:8px; }
 }
 .workflow-drag-handle { border:1px solid #ccdbe3; border-radius:7px; background:#f3f7fa; color:#426478; font-size:24px; line-height:1; padding:6px 10px; cursor:grab; flex-shrink:0; }
 .workflow-drag-handle:active { cursor:grabbing; }
@@ -133,19 +133,21 @@
 .editing-scope {font-size:14px;font-weight:600;line-height:1.35;color:#19394d;overflow-wrap:anywhere}
 #workflow-form[data-editing=true] .workflow-edit-actions {grid-area:1/2/3/3;align-self:center;flex-wrap:wrap}
 #workflow-form[data-editing=true] #workflow-dirty {font-size:13px;line-height:1.4;color:#445d6f;overflow-wrap:anywhere}
-#workflow-form .workflow-step textarea:is(.workflow-step-name,.workflow-task-title) {
+#workflow-form .workflow-step :is(input.workflow-step-name,textarea.workflow-task-title) {
     font:inherit;font-weight:600;font-size:16px;line-height:1.4;resize:none;overflow:hidden;overflow-wrap:anywhere;
     min-height:44px;max-width:100%;padding:8px;margin:0;
 }
-#workflow-form .workflow-step textarea.workflow-step-name {
+#workflow-form .workflow-step input.workflow-step-name {
     background:#ffffff0a!important;color:white;border:1px solid #9cb6c7!important;font-size:18px;
+    min-width:0; width:100%; white-space:nowrap; overflow-wrap:normal; overflow-x:auto;
 }
-#workflow-form .workflow-step textarea.workflow-step-name::placeholder {color:#c6dbe7}
-#workflow-form .workflow-step textarea.workflow-step-name:focus {outline-color:#fff}
+#workflow-form .workflow-step input.workflow-step-name:not(:focus) { text-overflow:ellipsis; }
+#workflow-form .workflow-step input.workflow-step-name::placeholder {color:#c6dbe7}
+#workflow-form .workflow-step input.workflow-step-name:focus {outline-color:#fff}
 #workflow-form .workflow-step {margin-block:16px 24px}
 #workflow-form .workflow-tools button:last-child {margin-inline-start:12px;color:#982227;background:white;border-color:#dfbaba}
 #workflow-form .workflow-tools button:not(:last-child) {color:#203744}
-#workflow-form[data-editing=true] :is(textarea,button,summary) {scroll-margin-block:110px 16px}
+#workflow-form[data-editing=true] :is(textarea,input,select,button,summary) {scroll-margin-block:110px 16px}
 @media(max-width:900px) {
     #workflow-form[data-editing=true] > .workflow-toolbar:first-child {
         position:fixed;top:auto;bottom:var(--editor-keyboard,0px);left:0;right:0;grid-template-columns:1fr;padding:10px 16px max(8px,env(safe-area-inset-bottom));
@@ -155,11 +157,155 @@
     #workflow-form[data-editing=true] .editing-scope {font-size:13px;max-height:3.2em;overflow:auto}
     #workflow-form[data-editing=true] .workflow-edit-actions {grid-area:auto;display:flex;flex-wrap:nowrap;width:100%}
     #workflow-form[data-editing=true] .workflow-edit-actions button {flex:1;min-width:0;padding:8px!important}
-    #workflow-form[data-editing=true] :is(textarea,button,summary) {scroll-margin-block:12px 128px}
+    #workflow-form[data-editing=true] :is(textarea,input,select,button,summary) {scroll-margin-block:12px 128px}
     #workflow-form[data-editing=true] .workflow-tools {max-width:100%;flex-wrap:wrap}
     body.page-settings:has(#workflow-form[data-editing=true]) .main-content {padding-bottom:var(--editor-space,156px)!important}
 }
 @media(min-width:901px) {
     body.page-settings:has(#workflow-form) :is(.dashboard-container,main.main-content) {overflow:visible!important}
     body.page-settings:has(#workflow-form) {overflow:visible!important}
+}
+
+#workflow-form[data-editing=true] .workflow-step header .workflow-number { align-self:center; }
+#workflow-form .workflow-step header .workflow-tools .remove-step {
+    display:grid; place-items:center; width:44px; height:44px; padding:0; margin:0;
+    border-radius:10px; color:white; border:1px solid #ffffff70; background:#ffffff10; font-size:16px;
+}
+#workflow-form .workflow-step header .workflow-tools .remove-step:enabled:is(:hover,:active) {
+    background:#93272b; border-color:#ffd4d4; color:white;
+}
+#workflow-form .remove-step:focus-visible { outline:2px solid white; outline-offset:2px; }
+
+
+.workflow-phase-owner:not([hidden]) {
+    margin-top:16px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px;
+    padding:16px 20px; background:#f3f7fa; border:1px solid #c4d4dd; border-radius:16px;
+    color:#19394d; font-size:15px; overflow-wrap:anywhere;
+}
+.workflow-phase-owner strong { font-weight:600; }
+#workflow-form .owner-line { display:block; color:#3f5969; font:500 13px/1.45 Inter,sans-serif; overflow-wrap:anywhere; }
+.workflow-step > header:has(+ .owner-line) { margin-bottom:12px; }
+.workflow-step > .owner-line { margin:0 24px 12px; }
+.workflow-task-body > .owner-line { margin-bottom:12px; }
+#workflow-form:not([data-editing=true]) .workflow-edit-actions { flex-wrap:wrap; gap:8px; }
+@media(max-width:768px) {
+    .workflow-phase-owner:not([hidden]) { padding:12px 16px; }
+    .workflow-step > .owner-line { margin-inline:12px; }
+    #workflow-form .workflow-step input.workflow-step-name { font-size:16px; }
+    #workflow-form:not([data-editing=true]) .workflow-edit-actions button { padding-inline:12px!important; }
+}
+
+/* The procedure chooser and its editors share one native modal and focus boundary. */
+body:has(.procedure-dialog[open]) { overflow:hidden; }
+.procedure-dialog {
+    --inset:20px;
+    --available:calc(var(--visible-height,100dvh) - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    position:fixed; inset:calc(var(--visible-top,0px) + env(safe-area-inset-top)) 0 auto;
+    transform:translateY(calc(var(--available) / 2 + 16px - 50%));
+    box-sizing:border-box; width:min(460px,100% - 24px); max-width:none; max-height:var(--available);
+    border:1px solid #d5e1e9; background:white; padding:0; margin:0 auto; border-radius:18px;
+    color:#193749; font:400 14px/1.42 Inter,sans-serif; box-shadow:0 20px 60px #132d4538;
+    overflow:hidden;
+}
+.procedure-dialog[data-mode=assignments] { width:min(640px,100% - 24px); }
+.procedure-dialog::backdrop { background:rgb(13 35 50 / .42); }
+.procedure-dialog .procedure-window {
+    display:flex; flex-direction:column; max-height:calc(var(--available) - 2px); min-width:0;
+}
+.procedure-dialog .procedure-window > header, .procedure-dialog footer:not([hidden]) {
+    flex:none; display:flex; justify-content:space-between; align-items:center; gap:8px;
+    padding:12px var(--inset); background:#fff;
+}
+.procedure-window > header { border-bottom:1px solid #d5e1e9; }
+.procedure-window > header div { min-width:0; }
+.procedure-dialog .procedure-window h2 { margin:0; font-size:20px; font-weight:600; line-height:1.35; }
+.procedure-window header p { font-size:13px; color:#4a6274; margin:3px 0 0; overflow-wrap:anywhere; max-height:4em; overflow:auto; }
+.procedure-dialog button, .procedure-dialog select { font:inherit; cursor:pointer; }
+.procedure-dialog .procedure-close {
+    flex:none; width:44px; height:44px; border:0; border-radius:10px; background:#f1f6fa; color:#203744; font-size:17px;
+}
+.procedure-dialog .procedure-content { min-height:0; overflow:auto; overscroll-behavior:contain; }
+.procedure-dialog .procedure-option {
+    display:grid; align-items:center; grid-template-columns:24px minmax(0,1fr) 16px; gap:12px;
+    text-align:left; color:#193749; background:white; border:none; text-decoration:none;
+    width:100%; padding:16px var(--inset); min-height:64px; border-radius:0;
+}
+.procedure-dialog .procedure-option[hidden] { display:none; }
+.procedure-option + .procedure-option { border-top:1px solid #d5e1e9; }
+.procedure-option i { font-size:16px; color:#17678a; text-align:center; }
+.procedure-option i:last-child { font-size:12px; }
+.procedure-option strong { font-weight:600; font-size:16px; }
+.procedure-option small { display:block; font-size:13px; color:#4b6576; margin-top:3px; }
+.procedure-dialog .procedure-option:disabled { opacity:1; color:#5b6e7a; background:#f7f9fb; cursor:default; }
+.procedure-option:disabled i:last-child { visibility:hidden; }
+.procedure-dialog .procedure-phase-field { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap;
+    padding:12px var(--inset); font-size:13px; font-weight:500; }
+.procedure-dialog .procedure-phase-field select { min-height:44px; flex:1 1 190px; min-width:0; width:100%;
+    background:#fff; color:#193749; font-size:14px; border:1px solid #9fb9c9; padding:8px; border-radius:10px; }
+.procedure-dialog .procedure-content > p, .procedure-dialog .owner-empty { margin:16px var(--inset); }
+.procedure-dialog .procedure-content > .btn { margin:12px var(--inset); }
+.procedure-dialog .procedure-feedback { margin:0; padding:10px var(--inset) 0; font-size:13px; color:#4b6576;
+    border-top:1px solid #d5e1e9; overflow:auto; max-height:6em; flex:none; }
+.procedure-dialog .procedure-feedback:empty { display:none; }
+.procedure-dialog .procedure-feedback[data-error=true] { color:#9a2922; }
+.procedure-dialog .procedure-window footer { justify-content:flex-end; }
+.procedure-dialog footer .assignment-undo { margin-right:auto; }
+.procedure-dialog .owner-row {
+    display:grid; grid-template-columns:minmax(0,1fr) 150px; align-items:center; gap:12px; padding:8px var(--inset);
+}
+.procedure-dialog .owner-phase { padding-block:16px; background:#203d50; color:#fff; }
+.procedure-dialog .owner-step { padding-block:12px; background:#f2f7fa; border-bottom:1px solid #d5e1e9; }
+.procedure-dialog .owner-row + .owner-row:not(.owner-phase) { border-top:1px solid #d5e1e9; }
+.procedure-dialog .owner-step + .owner-task { border-top:none; }
+.owner-row small { display:block; color:#4b6676; font:500 12px/1.4 Inter,sans-serif; margin-bottom:3px; }
+.owner-phase small { color:#c2e2f4; }
+.owner-text { overflow-wrap:anywhere; font-size:16px; font-weight:600; }
+.owner-phase .owner-text { font-size:18px; }
+.owner-task .owner-text { display:flex; align-items:baseline; gap:10px; font-size:15px; font-weight:500; }
+.owner-task small { flex:none; }
+.owner-anchor { position:relative; }
+.procedure-dialog .owner-choice {
+    display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; min-height:44px;
+    padding:8px 12px; font-weight:600; font-size:14px; color:#193749; background:white;
+    border:1px solid #9fb9c9; border-radius:10px; overflow-wrap:anywhere; text-align:left;
+}
+.procedure-dialog .owner-task .owner-choice { font-weight:500; border-color:#ccdce6; }
+.owner-choice i { color:#4b6676; font-size:12px; }
+.owner-choice[aria-expanded=true] i { transform:rotate(180deg); }
+.procedure-dialog .owner-options {
+    position:absolute; z-index:5; top:calc(100% + 4px); right:0; padding:4px; width:192px;
+    border-radius:12px; background:white; border:1px solid #bdced9; box-shadow:0 6px 20px #15354b29;
+    overflow:auto; overscroll-behavior:contain;
+}
+.procedure-dialog .owner-options.above { top:auto; bottom:calc(100% + 4px); }
+.procedure-dialog .owner-option {
+    display:block; border:0; min-height:44px; width:100%; color:#193749; text-align:left; background:white;
+    padding:8px 12px; border-radius:8px; overflow-wrap:anywhere;
+}
+.procedure-dialog .owner-option[aria-pressed=true], .procedure-dialog .owner-choice[aria-expanded=true] {
+    color:#085f87; background:#e1f2fc; font-weight:600;
+}
+.procedure-dialog :is(.procedure-option,.owner-option):focus-visible { outline-offset:-3px; }
+@media(hover:hover) {
+    .procedure-dialog :is(.owner-choice,.owner-option,.procedure-option,.procedure-close):not(:disabled):hover { background:#eaf5fa; }
+}
+@media(max-width:680px) {
+    .procedure-dialog { --inset:14px; }
+    .procedure-dialog .owner-row { grid-template-columns:minmax(0,1fr) 112px; gap:8px; }
+    .procedure-dialog .owner-choice { font-size:13px; padding-inline:8px; }
+    .procedure-dialog .owner-text { font-size:15px; }
+    .procedure-dialog .owner-phase .owner-text { font-size:16px; }
+    .procedure-dialog .owner-task .owner-text { font-size:14px; gap:6px; }
+    .procedure-dialog .procedure-window h2 { font-size:18px; }
+    .procedure-dialog .procedure-phase-field select { font-size:16px; }
+    .procedure-dialog .procedure-window footer button { min-height:44px; padding:8px 12px!important; }
+}
+@media(max-width:360px) {
+    .procedure-dialog { --inset:10px; }
+    .procedure-dialog .owner-task small { display:none; }
+}
+@media(max-height:480px) {
+    .procedure-dialog .procedure-window > header,.procedure-dialog footer:not([hidden]) { padding-block:4px; }
+    .procedure-window header p { max-height:1.5em; }
+    .procedure-dialog .procedure-feedback { padding-top:4px; max-height:3.3em; }
 }

@@ -79,12 +79,52 @@ function toggleReferral() {
 }
 leadSource.addEventListener('change', toggleReferral);
 toggleReferral();
-let contactsReady = false;
+let contactsReady = false, contacts = [];
+const selectedContact = document.getElementById('selected-contact');
+const duplicateHint = document.getElementById('possible-client');
+function matchesExistingClient() {
+    const name = document.getElementById('client-name').value.trim().toLowerCase();
+    const email = document.getElementById('client-email').value.trim().toLowerCase();
+    const digits = phone => (phone || '').replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+    const phone = digits(document.getElementById('client-phone').value);
+    return contacts.filter(c => (email && c.email?.trim().toLowerCase() === email) ||
+        (phone.length >= 10 && digits(c.phone) === phone) ||
+        (name && c.name.trim().toLowerCase() === name));
+}
+function showMatches() {
+    const matches = contactsReady && clientChoice.value === 'new' ? matchesExistingClient() : [];
+    duplicateHint.hidden = !matches.length;
+    duplicateHint.replaceChildren();
+    if (!matches.length) return;
+    duplicateHint.textContent = 'Possible existing client. Check before creating a separate record.';
+    for (const contact of matches.slice(0,3)) {
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'btn btn-outline';
+        use.textContent = 'Use ' + [contact.name,contact.email,crmDisplay.phone(contact.phone)].filter(Boolean).join(' · ');
+        use.onclick = () => {
+            clientChoice.value = contact.id;
+            toggleNewClient();
+            clientChoice.focus();
+        };
+        duplicateHint.append(use);
+    }
+}
+newClientFields.addEventListener('input',showMatches);
 function toggleNewClient() {
     const creating = clientChoice.value === 'new';
     newClientFields.hidden = !creating;
     newClientFields.querySelectorAll('input').forEach(field => field.disabled = !creating);
     document.getElementById('client-name').required = creating;
+    const person = contacts.find(c => c.id === clientChoice.value);
+    selectedContact.hidden = !person;
+    selectedContact.replaceChildren();
+    if (person) {
+        const home = document.createElement('span');
+        home.textContent = 'Home address · ' + ('home_address' in person ? person.home_address || 'Not provided' : 'Unavailable in this workspace');
+        selectedContact.append(crmDisplay.contactLink('phone',person.phone),crmDisplay.contactLink('email',person.email),home);
+    }
+    showMatches();
 }
 clientChoice.addEventListener('change', toggleNewClient);
 async function loadClientChoices() {
@@ -97,9 +137,8 @@ async function loadClientChoices() {
     submit.textContent = 'Loading clients…';
     let data;
     try {
-        const result = await supabaseClient.from('client_contacts').select('*').order('name', { ascending: true });
-        if (result.error) throw result.error;
-        data = result.data;
+        data = await workspaceSearch.rows('client_contacts','*');
+        data.sort((a,b) => a.name.localeCompare(b.name));
     } catch (error) {
         if (version !== choicesVersion) return;
         submit.textContent = 'Create lead';
@@ -118,14 +157,15 @@ async function loadClientChoices() {
         return;
     }
     if (version !== choicesVersion) return;
+    contacts = data;
     clientChoice.disabled = false;
     submit.disabled = false;
     submit.textContent = 'Create lead';
     clientChoice.replaceChildren(new Option('+ Create new client', 'new', true, true));
     const existingGroup = document.createElement('optgroup'); existingGroup.label = 'Existing clients'; clientChoice.append(existingGroup);
-    data.forEach(contact => existingGroup.append(new Option(contact.name + (contact.email ? ` — ${contact.email}` : ''), contact.id)));
+    data.forEach(contact => existingGroup.append(new Option([contact.name,contact.email,crmDisplay.phone(contact.phone)].filter(Boolean).join(' · '), contact.id)));
     referringClient.replaceChildren(new Option(data.length ? 'Select previous client' : 'No previous clients available', ''));
-    data.forEach(contact => referringClient.append(new Option(contact.name + (contact.email ? ` — ${contact.email}` : ''), contact.id)));
+    data.forEach(contact => referringClient.append(new Option([contact.name,contact.email,crmDisplay.phone(contact.phone)].filter(Boolean).join(' · '), contact.id)));
     contactsReady = true;
     toggleReferral();
     toggleNewClient();
@@ -164,8 +204,13 @@ addClientForm.addEventListener('submit', async (e) => {
     if (meetingStart && !Number.isFinite(meetingStart.getTime())) {
         formError.textContent='Enter a valid consultation date and time.'; formError.hidden=false; return;
     }
+    if (clientChoice.value === 'new' && matchesExistingClient().length &&
+        !window.confirm('Similar client information exists. Create a separate client anyway?')) {
+        clientChoice.focus();
+        return;
+    }
     btn.textContent = 'Saving...'; btn.disabled = true;
-    // A new client and its first project are committed together by the local adapter.
+    // The existing creation flow accepts either a contact ID or a new contact, never both.
     const project = {
         name, project_name: name,
         notes: document.getElementById('project-notes').value.trim(),

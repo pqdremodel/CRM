@@ -1,5 +1,4 @@
-// Phase defaults apply to existing snapshots as well as new jobs. Individual
-// overrides stay on the project, so editing a template never changes ownership.
+// These built-in owners apply wherever no explicit or copied assignment exists.
 const procedurePhases = [
     { key: 'sales', name: 'Lead', field: 'sales_steps', defaults: 'lead_steps', owner: 'Val' },
     { key: 'project', name: 'Pre-Construction', field: 'project_steps', defaults: 'steps', owner: 'Alex', status: 'Ongoing' },
@@ -10,6 +9,24 @@ const procedurePhases = [
 const procedureOwners = {
     Val: 'val@pqdremodels.com', Alex: 'alex@pqdremodels.com', Vadim: 'vadim@pqdremodels.com'
 };
+// Use the same profile IDs and display names in default and per-project controls.
+async function assignmentPeople(includePhaseOwners = true) {
+    const {data, error} = await supabaseClient.from('profiles')
+        .select('id,first_name,last_name,email').order('email', {ascending:true});
+    if (error) throw error;
+    const owners = new Map(Object.entries(procedureOwners).map(([name,email]) => [email,name]));
+    const choices = new Map(includePhaseOwners ? owners : []);
+    // Resolve legacy email assignments to the same option as the profile ID.
+    const profileIds = new Map();
+    for (const profile of data || []) {
+        const email = profile.email?.toLowerCase();
+        const name = owners.get(email) || [profile.first_name,profile.last_name].filter(Boolean).join(' ') || profile.email || 'Team member';
+        if (email) profileIds.set(email,profile.id);
+        choices.delete(email);
+        choices.set(profile.id, name);
+    }
+    return {choices, profileIds};
+}
 function projectPhase(project) {
     if (project.awaiting_consultation) return procedurePhases[0];
     const status = String(project.status || '').trim().toLowerCase();
@@ -22,8 +39,14 @@ function hasAssignment(item) {
     // Old cleared assignments had a null ID. Only a deliberate opt-out blocks inheritance.
     return !!item?.assigned_to || item?.unassigned === true;
 }
+// A template's phase owner travels with the copied checklist, never via a live defaults lookup.
+function checklistDefault(phase, steps) {
+    const configured = steps?.[0]?.phase_default;
+    return hasAssignment(configured) ? configured : defaultAssignment(phase);
+}
 function projectAssignment(project, phase, step, task) {
-    return [task, step, project.phase_assignments?.[phase.key]].find(hasAssignment) || defaultAssignment(phase);
+    return [task, step, project.phase_assignments?.[phase.key]].find(hasAssignment)
+        || checklistDefault(phase, project[phase.field]);
 }
 function assignmentLabel(assignment) {
     return assignment.assigned_name || (assignment.assigned_to ? 'Team member' : 'Unassigned');
@@ -56,9 +79,16 @@ function projectOverview(project, phase = projectPhase(project)) {
         complete: ['complete', 'completed', 'closed', 'cancelled', 'canceled'].includes(String(project.status || '').trim().toLowerCase()) };
 }
 
-// Build a single atomic update. Keep explicit exceptions unless the user requests
-// a full reassignment, and never rewrite unrelated checklists.
-function assignmentChanges(project, phase, stepIndex, taskIndex, id, name, replace) {
+function clearAssignmentOverrides(steps, wholePhase) {
+    for (const step of steps) {
+        if (wholePhase) setAssignment(step, undefined);
+        for (const task of step.tasks) setAssignment(task, undefined);
+    }
+}
+
+// A broader choice always replaces assignments below it. Work on a copy so
+// Cancel and Undo can restore even deliberate unassigned exceptions.
+function assignmentChanges(project, phase, stepIndex, taskIndex, id, name) {
     const changes = {};
     const phaseLevel = stepIndex == null;
     const taskLevel = taskIndex != null;
@@ -71,15 +101,12 @@ function assignmentChanges(project, phase, stepIndex, taskIndex, id, name, repla
         }
         changes.phase_assignments = assignments;
     }
-    if (!phaseLevel || (replace && project[phase.field]?.length)) {
+    if (!phaseLevel || project[phase.field]?.length) {
         const steps = JSON.parse(JSON.stringify(project[phase.field]));
         if (taskLevel) setAssignment(steps[stepIndex].tasks[taskIndex], id, name);
         else if (!phaseLevel) setAssignment(steps[stepIndex], id, name);
-        if (replace && !taskLevel) {
-            for (const step of phaseLevel ? steps : [steps[stepIndex]]) {
-                if (phaseLevel) setAssignment(step, undefined);
-                for (const task of step.tasks) setAssignment(task, undefined);
-            }
+        if (!taskLevel) {
+            clearAssignmentOverrides(phaseLevel ? steps : [steps[stepIndex]], phaseLevel);
         }
         changes[phase.field] = steps;
     }

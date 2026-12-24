@@ -39,14 +39,14 @@ document.addEventListener('app:init', async () => {
         }
         return result;
     }
+    const ownerPhase = projectMode ? phase : procedurePhases.find(item => item.name === procedure.name);
     const title = projectMode
         ? `Edit ${phase.name} Procedure`
         : procedure.name + ' Procedure';
-    document.title = title + ' - PQD Remodels';
+    document.title = title + ' · PQD Remodels';
     document.getElementById('procedure-page-title').textContent = title;
     if (!projectMode) {
-        document.getElementById('procedure-description').textContent = procedure.description +
-            ' Default assignee · ' + assignmentLabel(defaultAssignment(procedurePhases.find(item => item.name === procedure.name)));
+        document.getElementById('procedure-description').textContent = procedure.description;
         status(`Loading ${title}…`);
     }
     const form = document.getElementById('workflow-form');
@@ -225,24 +225,41 @@ document.addEventListener('app:init', async () => {
         };
         if (reorder) group.append(button('↑', `Move ${label} up`, () => move(-1), index === 0));
         if (reorder) group.append(button('↓', `Move ${label} down`, () => move(1), index === items.length - 1));
-        group.append(button('Remove', `Remove ${label}`, () => {
+        const remove = button(reorder ? 'Remove' : '', `Remove ${label}`, () => {
             if (!editing || save.disabled) return;
             const target = items[index].title || label;
             if (!window.confirm(projectMode ? `Remove “${target}” from this project's procedure?` : `Remove “${target}” from the ${procedure.name} defaults?`)) return;
             items.splice(index, 1); changed(); render();
-        }));
+        });
+        if (!reorder) {
+            remove.className = 'remove-step';
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-trash-can';
+            icon.setAttribute('aria-hidden','true');
+            remove.append(icon);
+        }
+        group.append(remove);
         return group;
     }
-    function input(value, label, change) {
+    function input(value, label, change, singleLine = false) {
         if (!editing) {
             const text = document.createElement('p'); text.textContent = value; return text;
         }
-        const el = document.createElement('textarea');
-        el.rows = 1; el.value = value; el.required = true; el.maxLength = 200;
+        const el = document.createElement(singleLine ? 'input' : 'textarea');
+        if (singleLine) {
+            el.type = 'text';
+            el.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && !event.isComposing) {
+                    event.preventDefault();
+                    el.blur();
+                }
+            });
+        } else el.rows = 1;
+        el.value = value; el.required = true; el.maxLength = 200;
         el.setAttribute('aria-label', label); el.placeholder = label;
         el.addEventListener('input', () => {
             el.value = el.value.replace(/[\r\n]+/g,' ');
-            growTitle(el);
+            if (!singleLine) growTitle(el);
             change(el.value); changed();
         });
         return el;
@@ -265,15 +282,64 @@ document.addEventListener('app:init', async () => {
         field.style.height = (field.scrollHeight + 3) + 'px';
     }
     function fitTitles() {
-        container.querySelectorAll('textarea.workflow-step-name,textarea.workflow-task-title').forEach(growTitle);
+        container.querySelectorAll('textarea.workflow-task-title').forEach(growTitle);
     }
     window.addEventListener('resize',fitTitles);
     document.fonts?.ready.then(fitTitles);
+    const phasePanel = document.getElementById('workflow-phase-owner');
+    let projectOwners = {};
+    const assign = document.getElementById('workflow-assign');
+    function assignmentData(item) {
+        if (!hasAssignment(item)) return {};
+        if (!item.assigned_to) return {unassigned:true, assigned_to:null, assigned_name:null};
+        return {assigned_to:item.assigned_to, assigned_name:item.assigned_name};
+    }
+
+    function ownerText(step, task) {
+        const owner = projectAssignment({[ownerPhase.field]:steps, phase_assignments:projectOwners},ownerPhase,step,task);
+        const text = document.createElement('span');
+        text.className = 'owner-line';
+        text.textContent = owner.assigned_to ? 'Assigned to ' + assignmentLabel(owner) : 'Unassigned';
+        return text;
+    }
+    async function saveDefaults(snapshot) {
+        const {data,error} = await supabaseClient.from('project_defaults')
+            .update({[stepsField]:snapshot,[revisionField]:revision+1})
+            .eq('id',true).eq(revisionField,revision).select(revisionField).single();
+        if (error || !data) throw new Error(saveError(error));
+        revision = data[revisionField];
+    }
+    function saveError(error) {
+        if (error?.code === 'PGRST116') return 'Another teammate changed the procedure. Reload this page before editing again; your changes have not been saved.';
+        if (error?.code === '42501') return 'You do not have permission to edit this procedure.';
+        return 'Check your connection and edit access, then retry.';
+    }
+    if (!projectMode) window.setupProcedureEditor({
+        trigger:assign, phase:ownerPhase, getDefaults:() => steps,
+        async save(draft) {
+            const next = draft[ownerPhase.field].slice();
+            const phaseOwner = draft.phase_assignments?.[ownerPhase.key];
+            if (phaseOwner) next[0] = {...next[0], phase_default:assignmentData(phaseOwner)};
+            await saveDefaults(next);
+            steps = next;
+            savedSteps = JSON.parse(JSON.stringify(next));
+            render();
+            status(ownerPhase.name + ' assignments saved. Existing project checklists stay unchanged.');
+        }
+    });
+
     function render() {
         form.dataset.editing = String(editing);
         scope.hidden = !editing;
         window.crmNavigation?.focus('procedure', editing);
         pointerMove = null; clearDrag();
+        assign.hidden = editing || projectMode;
+        phasePanel.hidden = editing;
+        if (!editing) {
+            const phaseLabel = document.createElement('strong');
+            phaseLabel.textContent = ownerPhase.name + ' · Phase owner';
+            phasePanel.replaceChildren(phaseLabel,ownerText());
+        }
         container.replaceChildren(); count();
         save.hidden = !editing;
         document.getElementById('workflow-cancel').hidden = !editing;
@@ -288,11 +354,12 @@ document.addEventListener('app:init', async () => {
             const section = document.createElement('section'); section.className = 'workflow-step';
             const header = document.createElement('header');
             const number = document.createElement('h3'); number.className = 'workflow-number'; number.textContent = step.kind === "shared" ? "" : `${i + 1}.`;
-            header.append(number, tools(steps, i, `step ${i + 1}`, false));
-            const name = input(step.title, `Step ${i + 1} name`, value => step.title = value);
+            header.append(number);
+            const name = input(step.title, `Step ${i + 1} name`, value => step.title = value, true);
             name.className = 'workflow-step-name';
-            header.append(name);
+            header.append(name, tools(steps, i, `step ${i + 1}`, false));
             section.append(header);
+            if (!editing) section.append(ownerText(step));
             if(step.kind==='shared' || step.kind==='consultation') {
                 const help=document.createElement('p');help.className='workflow-empty';
                 help.textContent=step.kind==='shared'?'Available during Intake, Consultation, Handoff, and in Projects.':'Use the meeting workspace and shared Job information checklist. Completing the meeting advances to Handoff.';
@@ -345,6 +412,7 @@ document.addEventListener('app:init', async () => {
                 const row = document.createElement('div'); row.className = 'workflow-task';
                 row.hidden = !editing;
                 row.append(tools(step.tasks, j, `task ${j + 1} in step ${i + 1}`));
+                if (!editing) body.append(ownerText(step,task));
                 body.append(row, textArea(task.description, 'Description', `Step ${i + 1}, task ${j + 1} description`, value => task.description = value));
                 const details = document.createElement('details'); details.className = 'workflow-template';
                 const templateType = completionDefaults ? 'Message' : 'Email';
@@ -395,18 +463,23 @@ document.addEventListener('app:init', async () => {
         if (!editing || save.disabled || !form.reportValidity()) return;
         const preserveFields = projectMode || completionDefaults;
         const snapshot = steps.map(step => ({
-            ...(preserveFields ? step : {}),
+            ...(preserveFields ? step : assignmentData(step)),
             ...(leadDefaults && step.kind ? {kind: step.kind} : {}),
             id: step.id,
             title: step.title.trim(),
             tasks: step.tasks.map(task => ({
-                ...(preserveFields ? task : {}),
+                ...(preserveFields ? task : assignmentData(task)),
                 id: task.id,
                 title: task.title.trim(),
                 description: task.description || '',
                 template: task.template || ''
             }))
         }));
+        // Keep one copy of template metadata, independent of step order and exceptions.
+        for (const step of snapshot) delete step.phase_default;
+        const templateOwner = savedSteps[0]?.phase_default;
+        if (snapshot.length && hasAssignment(templateOwner)) snapshot[0].phase_default = assignmentData(templateOwner);
+        const projectUpdate = {[projectField]:snapshot};
         if (leadDefaults && (!snapshot.length || snapshot.some(step=>!['consultation','shared'].includes(step.kind) && !step.tasks.length))) {
             status('Each lead stage needs at least one task, and the procedure needs at least one stage.',true); return;
         }
@@ -414,31 +487,24 @@ document.addEventListener('app:init', async () => {
             status('Give every step and task a name before saving.', true); return;
         }
         // Freeze editing until this exact snapshot has been acknowledged.
-        const controls = [...form.querySelectorAll('button, input, textarea')];
+        const controls = [...form.querySelectorAll('button, input, textarea, select')];
         const disabled = controls.map(control => control.disabled);
         controls.forEach(control => control.disabled = true);
         document.getElementById('workflow-dirty').textContent = 'Saving…';
         status(projectMode ? 'Saving changes…' : 'Saving defaults…');
         try {
-            const query = projectMode
-                ? supabaseClient.from('clients').update({ [projectField]: snapshot }).eq('id', projectId).eq(
+            if (projectMode) {
+                const {data,error} = await supabaseClient.from('clients').update(projectUpdate).eq('id', projectId).eq(
                     projectRevision == null ? projectField : 'checklist_revision', projectRevision ?? JSON.stringify(savedSteps)
-                ).select(projectRevision == null ? projectField : 'checklist_revision')
-                : supabaseClient.from('project_defaults')
-                    .update({ [stepsField]: snapshot, [revisionField]: revision + 1 })
-                    .eq('id', true).eq(revisionField, revision).select(revisionField);
-            const { data, error } = await query.single();
-            if (error || !data) throw new Error(error?.code === 'PGRST116'
-                ? 'Another teammate changed the procedure. Reload this page before editing again; your changes have not been saved.'
-                : error?.code === '42501' ? 'You do not have permission to edit this procedure.'
-                : 'Check your connection and edit access, then retry.');
-            if (!projectMode) revision = data[revisionField];
-            else projectRevision = data.checklist_revision;
+                ).select(projectRevision == null ? projectField : 'checklist_revision').single();
+                if (error || !data) throw new Error(saveError(error));
+                projectRevision = data.checklist_revision;
+            } else await saveDefaults(snapshot);
             steps = snapshot; dirty = false; editing = false;
             savedSteps = JSON.parse(JSON.stringify(steps));
             render();
             document.getElementById('workflow-dirty').textContent = 'All changes saved';
-            status(projectMode ? 'Procedure saved for this job.' : `${procedure.name} defaults saved.`);
+            status(projectMode ? 'Procedure saved for this project.' : `${procedure.name} defaults saved.`);
         } catch (error) { status(`Could not save changes. ${error.message}`, true); }
         finally { controls.forEach((control, i) => control.disabled = disabled[i]); }
     });
@@ -458,8 +524,10 @@ document.addEventListener('app:init', async () => {
         if (projectMode) {
             if (!Array.isArray(data[projectField])) throw new Error('This project has no procedure yet. Apply a procedure from its project page first.');
             window.crmNavigation?.job(data.awaiting_consultation);
-            steps = data[projectField]; projectRevision = data.checklist_revision; editing = true;
-            const jobName = data.project_name || data.name || 'this job';
+            steps = data[projectField]; projectRevision = data.checklist_revision;
+            projectOwners = data.phase_assignments || {};
+            editing = true;
+            const jobName = data.project_name || data.name || 'this project';
             scope.textContent = 'Editing this project only · ' + jobName;
             document.getElementById('procedure-description').textContent =
                 `Changes apply only to ${jobName}. The default procedure and other projects stay unchanged.`;
@@ -472,7 +540,7 @@ document.addEventListener('app:init', async () => {
         }
         savedSteps = JSON.parse(JSON.stringify(steps));
         render(); form.hidden = false;
-        status(projectMode ? 'Edit this job’s steps and tasks, then save your changes.' : (steps.length ? 'Open a task to view its details. Select Edit steps & tasks to make changes.' : ''));
+        status(projectMode ? 'Edit this project’s steps and tasks, then save your changes.' : (steps.length ? 'Open a task for details or select Assignments to change owners.' : ''));
     } catch (error) {
         if (!projectMode && ['42703', 'PGRST204'].includes(error.code)) {
             status(`${procedure.name} needs a database update. Ask your administrator to apply the procedure migration.`, true);

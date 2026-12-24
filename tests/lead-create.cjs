@@ -14,7 +14,9 @@ async function setup({failContactsOnce = false} = {}){
      }
      return {data:[{id:'contact',name:'Existing Client'}]};
  }};},rpc:async(name,args)=>{calls.push({name,args});return {data:[{id:'job',awaiting_consultation:true}]};}},uploadProjectAttachment:async()=>{},};
- vm.createContext(ctx);vm.runInContext(fs.readFileSync('project-time.js','utf8'),ctx);vm.runInContext(fs.readFileSync('lead-create.js','utf8'),ctx);
+ vm.createContext(ctx);
+ for(const file of ['presentation.js','workspace-search.js']) vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
+ vm.runInContext(fs.readFileSync('project-time.js','utf8'),ctx);vm.runInContext(fs.readFileSync('lead-create.js','utf8'),ctx);
  await events['app:init']();await new Promise(r=>setImmediate(r));
  const submit=()=>element('add-client-form').listeners.submit({preventDefault(){},target:element('add-client-form')});
  for(const [id,value] of Object.entries({'client-name':'Sample Client','client-choice':'new','project-address-street':'100 Example Lane','project-address-city':'Sample City','project-address-state':'WA','project-address-zip':'98660','project-price':'25000','project-notes':'Requested kitchen refresh','project-type':'Kitchen','lead-source':'Referral'}))element(id).value=value;

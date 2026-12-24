@@ -23,14 +23,13 @@ window.mountSalesInformation = function(job, host) {
         next.filter(s=>s.kind==='shared').forEach(s=>s.tasks.forEach(task=>{
             if(isDemoNote(task.project_notes)){task.project_notes='';task.note_suggestion=suggestion;}
         }));
-        if ('assigned_to' in patch) setAssignment(next[i].tasks[j], patch.assigned_to, patch.assigned_name);
-        else Object.assign(next[i].tasks[j],patch);
+        Object.assign(next[i].tasks[j],patch);
         try {
             const query = supabaseClient.from('clients').update({sales_steps:next}).eq('id',job.id);
             const {data,error} = await (job.checklist_revision == null
                 ? query.eq('sales_steps',JSON.stringify(steps)).select('sales_steps')
                 : query.eq('checklist_revision',job.checklist_revision).select('sales_steps,checklist_revision')).single();
-            if(error || !data)throw Error(error?.code==='PGRST116'?'This job changed elsewhere. Reload before saving.':'Unable to save. Please try again.');
+            if(error || !data)throw Error(error?.code==='PGRST116'?'This project changed elsewhere. Reload before saving.':'Unable to save. Please try again.');
             Object.assign(job,data);
             steps=job.sales_steps;
             if('project_notes' in patch)drafts.delete(next[i].tasks[j].id);
@@ -82,8 +81,8 @@ window.mountSalesInformation = function(job, host) {
         host.replaceChildren();checklistInputs.clear();
         const tasks=steps.filter(s=>s.kind==='shared').flatMap(s=>s.tasks);
         const heading=node('div',undefined,'sales-info-heading');
-        heading.append(node('h2','Job information'),node('span',tasks.filter(t=>t.completed).length+'/'+tasks.length+' complete'));
-        const progress=node('progress');progress.max=tasks.length;progress.value=tasks.filter(t=>t.completed).length;progress.setAttribute('aria-label','Job information completed');
+        heading.append(node('h2','Project information'),node('span',tasks.filter(t=>t.completed).length+'/'+tasks.length+' complete'));
+        const progress=node('progress');progress.max=tasks.length;progress.value=tasks.filter(t=>t.completed).length;progress.setAttribute('aria-label','Project information completed');
         host.append(heading,progress,node('p','Collect and confirm these details whenever they become available.','sales-info-help'),message);
         steps.forEach((step,i)=>{
             if(step.kind!=='shared')return;
@@ -115,14 +114,13 @@ window.mountSalesInformation = function(job, host) {
                 select.value=task.completed?'complete':task.information_status || 'not_started';
                 select.addEventListener('change',()=>save(i,j,{completed:select.value==='complete',information_status:select.value}));
                 label.append(select);body.append(label);
-                const noteLabel=node('label','Notes for this job');
+                const noteLabel=node('label','Notes for this project');
                 const notes=node('textarea');notes.rows=3;checklistInputs.set(task.id,notes);notes.value=drafts.get(task.id) ?? noteText(task);notes.placeholder=noteHint(task);
                 notes.addEventListener('input',()=>{drafts.set(task.id,notes.value);renderLinkedNotes();});noteLabel.append(notes);
                 const button=node('button','Save notes','btn btn-outline');button.type='button';button.addEventListener('click',()=>save(i,j,{project_notes:notes.value}));
                 body.append(noteLabel,button);
                 if(task.template)body.append(node('pre',task.template));
                 card.append(body);host.append(card);
-                window.addTaskAssignment?.(card,task,(assigned_to,assigned_name)=>save(i,j,{assigned_to,assigned_name}),projectAssignment(job,lead,step));
             });
         });
     }

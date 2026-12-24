@@ -1,5 +1,5 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const source=fs.readFileSync('meeting-up-next.js','utf8');
+const source=fs.readFileSync('presentation.js','utf8')+fs.readFileSync('meeting-up-next.js','utf8');
 const now=Date.parse('2026-11-12T18:00:00Z');
 const event=(id,minutes)=>({id,title:'Consultation',start_time:new Date(now+minutes*60000).toISOString()});
 test('30 minute boundary, overdue priority, acknowledgment and rescheduling',()=>{

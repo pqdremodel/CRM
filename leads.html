@@ -8,8 +8,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
-    <title>PQD Remodels</title>
+    <title>Leads · PQD Remodels</title>
     <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#203744">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css?v=controls-1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
@@ -30,7 +35,6 @@
     </script>
     <link rel="stylesheet" href="home.css?v=nav-1">
     <link rel="stylesheet" href="app-theme.css?v=desktop-1">
-    <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="ui-consistency.css?v=desktop-1">
 
 <link rel="stylesheet" href="consultation-stage.css?v=project-colors-1">
@@ -73,13 +77,17 @@
         <main class="main-content">
             <header class="top-bar clients-toolbar">
                 <div class="actions">
-                    <button type="button" class="btn btn-outline" id="directory-refresh"><i aria-hidden="true" class="fa-solid fa-rotate-right"></i> Refresh</button>
-                    <button type="button" class="btn btn-outline" id="directory-filter" aria-controls="directory-filters" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-bars-staggered"></i> Filter<span id="directory-count"></span></button>
-                    <button type="button" class="btn btn-outline" id="directory-sort" aria-controls="directory-sorting" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-arrow-down-wide-short"></i> Sort</button>
-                    <button class="btn btn-primary" id="btn-add-lead"><i class="fa-solid fa-plus"></i> Add Lead</button>
+                    <button type="button" class="btn record-action btn-outline" id="directory-search" aria-label="Search leads" title="Search leads" aria-controls="directory-searching" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-magnifying-glass"></i></button>
+                    <button type="button" class="btn record-action btn-outline" id="directory-refresh" aria-label="Refresh" title="Refresh"><i aria-hidden="true" class="fa-solid fa-rotate-right"></i></button>
+                    <button type="button" class="btn record-action btn-outline" id="directory-filter" aria-label="Filter" title="Filter" aria-controls="directory-filters" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-filter"></i><span id="directory-count"></span></button>
+                    <button type="button" class="btn record-action btn-outline" id="directory-sort" aria-label="Sort" title="Sort" aria-controls="directory-sorting" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-arrow-down-wide-short"></i></button>
+                    <button type="button" class="btn record-action btn-primary" id="btn-add-lead" aria-label="Add lead" title="Add lead"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
                 </div>
             </header>
             <div class="directory-options">
+                <div id="directory-searching" hidden>
+                    <input id="directory-query" type="search" placeholder="Search leads by name, client or address" aria-label="Search leads" autocomplete="off">
+                </div>
                 <div id="directory-filters" hidden>
                     <label>Status<select id="directory-phase"></select></label>
                     <label>Current step<select id="directory-step"></select></label>
@@ -91,25 +99,10 @@
                 <button type="button" class="btn btn-outline" id="directory-reset" hidden>Reset</button>
             </div>
 
-            <section id="consultation-leads" aria-label="Jobs in sales"><div id="consultation-lead-list" aria-live="polite">Loading…</div></section>
-            <div class="table-container">
-                <table class="clients-table">
-                    <thead>
-                        <tr>
-                            <th><i class="fa-regular fa-user"></i> Lead Name</th>
-                            <th><i class="fa-solid fa-briefcase"></i> Service Type</th>
-                            <th><i class="fa-solid fa-phone"></i> Phone</th>
-                            <th><i class="fa-solid fa-envelope"></i> Email</th>
-                            <th><i class="fa-regular fa-sun"></i> Status</th>
-                            <th class="col-actions"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="leads-body">
-                        <!-- Rows will be populated by JS -->
-                    </tbody>
-                </table>
-            </div>
-            
+            <section id="consultation-leads" aria-label="Leads">
+                <div id="consultation-lead-list"></div>
+                <div id="leads-body"></div>
+            </section>
             <div class="pagination" style="display:none"><div class="page-controls"></div><div class="entries-info"></div></div>
         </main>
     </div>
@@ -128,10 +121,12 @@
                         <label for="client-choice">Who is this project for?</label>
                         <select id="client-choice" required><option value="new" selected>+ Create new client</option><option value="" disabled>Or select an existing client</option></select>
                     </div>
+                    <div id="selected-contact" aria-live="polite" hidden></div>
                     <div id="new-client-fields" hidden>
                         <div class="form-group"><label for="client-name">Client name</label><input id="client-name" type="text" maxlength="200" autocomplete="name" disabled></div>
                         <div class="form-group"><label for="client-email">Email (optional)</label><input id="client-email" type="email" autocomplete="email" disabled></div>
                         <div class="form-group"><label for="client-phone">Phone (optional)</label><input id="client-phone" type="tel" autocomplete="tel" disabled></div>
+                        <div id="possible-client" role="status" hidden></div>
                     </div>
                 </fieldset>
 
@@ -217,6 +212,7 @@
     <script src="lead-dialog.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="project-colors.js?v=2"></script>
+    <script src="presentation.js"></script>
     <script src="supabase.js?v=nav-1"></script>
     <script src="directory.js"></script>
     <script src="leads.js?v=nav-1"></script>

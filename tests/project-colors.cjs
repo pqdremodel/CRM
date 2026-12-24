@@ -99,7 +99,7 @@ test('calendar events match their project, including multiple meetings and an un
             gte(){return this;},lte(){return {data:events};}
         };}},console
     });
-    for(const file of ['project-colors.js','meeting-up-next.js','calendar.js']) vm.runInContext(fs.readFileSync(file,'utf8'),page);
+    for(const file of ['presentation.js','project-colors.js','meeting-up-next.js','calendar.js']) vm.runInContext(fs.readFileSync(file,'utf8'),page);
     await init();
     await options.events({},entries=>rendered=entries,assert.fail);
     const colors=directory();

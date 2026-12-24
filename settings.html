@@ -8,8 +8,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
-    <title>Settings - PQD Remodels</title>
+    <title>Settings · PQD Remodels</title>
     <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#203744">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css?v=controls-1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
@@ -31,7 +36,6 @@
     <link rel="stylesheet" href="home.css?v=nav-1">
     <link rel="stylesheet" href="app-theme.css?v=desktop-1">
     <style>#local-backup-card[hidden] { display:none !important; }</style>
-    <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="ui-consistency.css?v=desktop-1">
     <link rel="stylesheet" href="controls.css?v=desktop-1">
     <link rel="stylesheet" href="activity-colors.css?v=project-colors-2">
@@ -51,7 +55,7 @@
                 <a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a>
                 <div class="crm-banner-copy">
                     <h1>Settings</h1>
-                    <p>Your profile, preferences, and account.</p>
+                    <p>Company defaults and shared workflows.</p>
                 </div>
             </div>
         </header>
@@ -67,61 +71,31 @@
 
         <!-- Main Content -->
         <main class="main-content">
-            <div class="settings-panels">
-                <section class="settings-card settings-profile-card" aria-labelledby="profile-title">
-                    <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-regular fa-user" aria-hidden="true"></i></span><div><h2 id="profile-title">Your profile</h2><p>A familiar face for your team.</p></div></div>
-                    <form id="settings-form">
-                        <div class="settings-photo-row">
-                            <div id="avatar-container" role="button" tabindex="0" aria-label="Change profile photo" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); document.getElementById('settings-avatar-input').click(); }">
-                                <img id="settings-avatar-preview" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E">
-                                <div id="avatar-overlay"><i class="fa-solid fa-camera" aria-hidden="true"></i></div>
-                                <input type="file" id="settings-avatar-input" accept="image/*" hidden>
-                            </div>
-                            <div><strong>Profile photo</strong><p>Tap to change your photo</p></div>
-                        </div>
-                        <div class="settings-name-fields">
-                            <div class="form-group"><label for="settings-first-name">First name</label><input type="text" id="settings-first-name" autocomplete="given-name" required></div>
-                            <div class="form-group"><label for="settings-last-name">Last name</label><input type="text" id="settings-last-name" autocomplete="family-name"></div>
-                        </div>
-                        <div class="form-group settings-email-field"><label for="settings-email">Email address <span>Read only</span></label><input type="email" id="settings-email" disabled></div>
-                        <div class="settings-save-row"><span role="status" id="settings-status"></span><button type="submit" class="btn btn-primary" id="settings-save-btn">Save changes <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button></div>
-                    </form>
+            <p id="settings-loading" role="status">Loading company settings…</p>
+            <div class="company-settings" hidden>
+                <section class="settings-card" aria-labelledby="procedures-title">
+                    <div class="settings-card-heading">
+                        <span class="settings-card-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
+                        <div><h2 id="procedures-title">Default procedures</h2><p>Manage default steps, tasks, and message templates. Changes apply to new projects and leave existing checklists intact.</p></div>
+                    </div>
+                    <ol class="settings-procedures">
+                        <li><a href="lead-defaults.html">Lead</a></li>
+                        <li><a href="project-defaults.html">Pre-Construction</a></li>
+                        <li><a href="project-defaults.html?procedure=production">Production</a></li>
+                        <li><a href="project-defaults.html?procedure=project-completion">Project Completion</a></li>
+                        <li><a href="project-defaults.html?procedure=warranty">Warranty</a></li>
+                    </ol>
                 </section>
-                <div class="settings-preferences">
-                    <section class="settings-card" aria-labelledby="procedures-title">
-                        <div class="settings-card-heading">
-                            <span class="settings-card-icon"><i class="fa-solid fa-list-check" aria-hidden="true"></i></span>
-                            <div><h2 id="procedures-title">Procedures</h2><p>Manage default steps, tasks, and message templates.</p></div>
-                        </div>
-                        <ol class="settings-procedures">
-                            <li><a href="lead-defaults.html">Lead</a></li>
-                            <li><a href="project-defaults.html">Pre-Construction</a></li>
-                            <li><a href="project-defaults.html?procedure=production">Production</a></li>
-                            <li><a href="project-defaults.html?procedure=project-completion">Project Completion</a></li>
-                            <li><a href="project-defaults.html?procedure=warranty">Warranty</a></li>
-                        </ol>
-                    </section>
-                    <section class="settings-card" id="local-backup-card" hidden aria-labelledby="backup-title">
-                        <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-solid fa-download" aria-hidden="true"></i></span><div><h2 id="backup-title">Back up your workspace</h2><p>Keep a copy of your local work.</p></div></div>
-                        <p class="settings-card-description">Download your projects, clients, procedures, and task progress. Choose SQL for a file you can run directly in Supabase’s SQL Editor.</p>
-                        <div style="display:flex;gap:12px;flex-wrap:wrap;">
-                            <button type="button" class="btn btn-outline" id="download-local-backup">Download backup</button>
-                            <button type="button" class="btn btn-primary" id="download-local-sql">Download Supabase SQL</button>
-                        </div>
-                        <p style="font-size:13px;color:#777;margin-top:16px;">The SQL saves a separate copy in Supabase. It does not connect this app or change existing server data.</p>
-                        <p id="local-backup-status" role="status" style="font-size:13px;margin-top:12px;"></p>
-                    </section>
-                    <section class="settings-card" aria-labelledby="notifications-title">
-                        <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-regular fa-bell" aria-hidden="true"></i></span><div><h2 id="notifications-title">Notifications</h2><p>Stay in the loop.</p></div></div>
-                        <p class="settings-card-description">Get notified about new messages and lead updates.</p>
-                        <div class="settings-preference-row"><div><strong>Push notifications</strong><p id="push-status-text">Currently disabled on this device</p></div><button class="btn btn-primary" id="enable-push-btn">Enable</button></div>
-                    </section>
-                    <section class="settings-card" aria-labelledby="account-title">
-                        <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i></span><div><h2 id="account-title">Your account</h2><p>Manage this session.</p></div></div>
-                        <p class="settings-card-description">Sign out of your account on this device.</p>
-                        <button class="btn btn-outline" id="settings-logout-btn">Sign out <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-                    </section>
-                </div>
+                <section class="settings-card" id="local-backup-card" hidden aria-labelledby="backup-title">
+                    <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-solid fa-download" aria-hidden="true"></i></span><div><h2 id="backup-title">Back up your workspace</h2><p>Keep a copy of your local work.</p></div></div>
+                    <p class="settings-card-description">Download your projects, clients, procedures, and task progress. Choose SQL for a file you can run directly in Supabase’s SQL Editor.</p>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-outline" id="download-local-backup">Download backup</button>
+                        <button type="button" class="btn btn-primary" id="download-local-sql">Download Supabase SQL</button>
+                    </div>
+                    <p style="font-size:13px;color:#777;margin-top:16px;">The SQL saves a separate copy in Supabase. It does not connect this app or change existing server data.</p>
+                    <p id="local-backup-status" role="status" style="font-size:13px;margin-top:12px;"></p>
+                </section>
             </div>
         </main>
     </div>
@@ -129,11 +103,11 @@
     <!-- Auth Check & Core Scripts -->
     <script src="project-template.js?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="presentation.js"></script>
     <script src="supabase.js?v=nav-1"></script>
-    <script src="settings.js?v=nav-1"></script>
+    <script src="company-settings.js"></script>
     <script src="workspace-backup.js?v=1"></script>
 
-    <script src="push.js"></script>
     <nav id="main-navigation" class="workspace-nav" aria-label="Main navigation"></nav>
     <script src="project-progress.js?v=tools-1"></script>
     <script src="project-uploads.js?v=tools-1"></script>

@@ -8,8 +8,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
-    <title>Project Details - PQD Remodels</title>
+    <title>Project Details · PQD Remodels</title>
     <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#203744">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css?v=controls-1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
@@ -30,13 +35,12 @@
     </script>
     <link rel="stylesheet" href="home.css?v=nav-1">
     <link rel="stylesheet" href="app-theme.css?v=desktop-1">
-    <meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="project-defaults.css?v=20261111-previous-step-1">
+<link rel="stylesheet" href="project-defaults.css?v=assignment-editor">
     <link rel="stylesheet" href="project-history.css?v=3">
     <link rel="stylesheet" href="ui-consistency.css?v=desktop-1">
     <link rel="stylesheet" href="personal-up-next.css?v=desktop-1">
     <link rel="stylesheet" href="history-links.css?v=1">
-    <link rel="stylesheet" href="project-dashboard.css?v=edit-menu-1">
+    <link rel="stylesheet" href="project-dashboard.css?v=assignment-editor">
 
 <link rel="stylesheet" href="consultation-stage.css?v=project-colors-1">
 <link rel="stylesheet" href="job-handoff.css?v=1">
@@ -57,7 +61,7 @@
             <div class="crm-header-brand">
                 <a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a>
                 <div class="crm-banner-copy">
-                    <h1>Job details</h1>
+                    <h1>Project Details</h1>
                     <p>Project details, tasks, and activity.</p>
                 </div>
             </div>
@@ -77,20 +81,21 @@
             
             <div class="project-header">
                 <div class="project-overview-top">
-                    <div class="project-title"><span class="project-overview-label">Job overview</span><h1 id="client-name-display">Project</h1></div>
+                    <div class="project-title"><span class="project-overview-label">Project Overview</span><h1 id="client-name-display">Loading project…</h1></div>
                     <div class="project-cost" id="overview-cost"><span>Estimated cost</span><strong id="client-price-display">—</strong></div>
                 </div>
                 <button type="button" class="overview-toggle" aria-expanded="false" aria-controls="overview-facts overview-cost">Project details</button>
                 <div id="overview-facts" class="project-overview-facts">
-                    <div><span class="project-overview-label">Client</span><p id="project-client-display">—</p></div>
+                    <div><span class="project-overview-label">Client</span><p id="project-client-display">—</p>
+                        <div id="overview-contact" aria-live="polite"></div></div>
                     <div><span class="project-overview-label">Project type</span><p id="client-type-display">—</p></div>
-                    <div><span class="project-overview-label">Source</span><p id="lead-source-display">Not set</p></div>
+                    <div><span class="project-overview-label">Source</span><p id="lead-source-display">—</p></div>
                 </div>
                 <span id="save-indicator" role="status" style="opacity:0">Saved</span>
 <div class="card project-address-card">
                     <div class="project-address-row">
                         <div class="project-address-copy"><span class="address-location-icon" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><span class="project-overview-label">Jobsite address</span><p id="project-address-display">Loading address…</p></div>
-                        <div class="project-address-actions"><button type="button" id="edit-project-address" class="btn btn-outline" aria-expanded="false" aria-controls="project-address-fields">Edit address</button><button id="btn-open-map" class="btn btn-outline"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Open in Maps</button></div>
+                        <div class="project-address-actions"><button type="button" id="edit-project-address" class="btn btn-outline" aria-expanded="false" aria-controls="project-address-fields">Edit address</button><button id="btn-open-map" class="btn btn-outline"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open in Maps</button></div>
                     </div>
                     <div class="card-body" id="project-address-fields" hidden>
                         <div style="display: flex; flex-direction: column; gap: 12px;">
@@ -128,17 +133,13 @@
     <section class="card procedure-focus">
         <div class="card-header">
             <div>
-                <h3>Pre-Construction procedure</h3>
+                <h3>Procedure</h3>
                 <span id="project-task-count"></span>
             </div>
             <button type="button" id="project-edit-toggle" class="btn btn-outline"
-                    aria-expanded="false" aria-controls="project-edit-menu" hidden>Edit</button>
+                    aria-haspopup="dialog" aria-controls="project-edit-menu" hidden>Edit</button>
         </div>
         <div class="project-checklist">
-            <div id="project-edit-menu" hidden>
-                <div id="project-edit-tools"></div>
-                <a id="edit-project-procedure" class="btn btn-outline" hidden>Edit steps &amp; tasks</a>
-            </div>
             <p id="project-task-message" role="status">Loading tasks…</p>
             <div id="project-task-list"></div>
             <button type="button" class="btn btn-outline" id="apply-project-defaults" hidden>Apply current defaults</button>
@@ -162,15 +163,20 @@
 <section id="activity-panel" aria-labelledby="activity-title"><header class="activity-header"><div><h2 id="activity-title">History</h2><p>Meetings, tasks, messages, and uploaded attachments for this project.</p></div><div class="activity-controls"><select id="activity-filter" aria-label="Filter history"><option value="">All activity</option><option value="meeting_completed">Completed meetings</option><option value="task_completed">Completed tasks</option><option value="file_uploaded">Uploads</option><option value="message_sent">Messages</option></select><button type="button" id="activity-refresh" class="btn btn-outline">Refresh</button></div></header><ol id="activity-list" aria-live="polite"></ol><div class="activity-footer"><p id="activity-status" role="status">Loading history…</p><button type="button" id="activity-more" class="btn btn-outline" hidden>Show more</button></div></section>
         </main>
     </div>
+    <dialog id="project-edit-menu" class="procedure-dialog" aria-labelledby="procedure-edit-title">
+        <a id="edit-project-procedure" hidden>Steps &amp; tasks</a>
+    </dialog>
     <!-- Auth Check & Core Scripts -->
     <script src="project-template.js?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="project-colors.js?v=2"></script>
+    <script src="presentation.js"></script>
     <script src="supabase.js?v=nav-1"></script>
-    <script src="project-progress.js?v=task-save-1"></script>
-    <script src="task-assignment.js?v=phases-3"></script>
-    <link rel="stylesheet" href="sales-information.css?v=6"><script src="sales-information.js?v=controls-1"></script>
-<script src="project-checklist.js?v=step-navigation-1"></script>
+    <script src="project-progress.js?v=assignment-editor"></script>
+    <script src="lead-dialog.js"></script>
+    <script src="task-assignment.js?v=assignment-editor"></script>
+    <link rel="stylesheet" href="sales-information.css?v=6"><script src="sales-information.js?v=assignment-editor"></script>
+<script src="project-checklist.js?v=assignment-editor"></script>
     <script src="record-feedback.js"></script>
     <script src="project.js?v=nav-1"></script>
     <script src="consultation-stage.js?v=nav-1"></script>

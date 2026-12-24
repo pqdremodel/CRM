@@ -1,5 +1,5 @@
 .page-leads #consultation-leads{margin:0 0 28px}
-.page-leads #consultation-lead-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.page-leads #consultation-leads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .page-leads .consultation-lead-card{min-width:0;padding:24px;border:1px solid #7893a3;border-top:4px solid #294e65;border-radius:16px;background:#fff;box-shadow:0 4px 12px #20374412}
 .page-leads .consultation-lead-card:hover{border-color:#294e65;background:#f8fbfd;box-shadow:0 5px 16px #20374420}
 .lead-card-heading{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid #b4c5cf}
@@ -16,5 +16,21 @@
 .page-leads .progress-track{height:7px;border-radius:8px;background:#d1dfe8;margin-top:10px;overflow:hidden}
 .page-leads .progress-track span{display:block;height:100%;background:var(--project-color,#206d92);border-radius:8px}
 .page-leads .lead-card-progress .project-progress-count{margin:9px 0 0;font-size:12px;color:#425e6e}
-@media(max-width:900px){.page-leads #consultation-lead-list{grid-template-columns:1fr;gap:17px}.page-leads .consultation-lead-card{padding:20px}}
+@media(max-width:900px){.page-leads #consultation-leads{grid-template-columns:1fr;gap:17px}.page-leads .consultation-lead-card{padding:20px}}
 @media(max-width:600px){.page-leads .lead-card-heading .lead-name-link{font-size:18px}}
+
+.page-leads #consultation-lead-list,.page-leads #leads-body {display:contents}
+.page-leads #consultation-leads {align-items:start}
+.page-leads .contact-lead {cursor:pointer}
+.page-leads .contact-lead .lead-email {grid-column:1/-1}
+.page-leads .contact-lead .lead-card-progress {display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+.page-leads .contact-lead .lead-card-status {grid-area:1/2/3/3;align-self:center;max-width:100%;overflow-wrap:anywhere}
+.page-leads .contact-lead .lead-card-progress strong {grid-column:1;font-size:14px}
+.page-leads .contact-lead .lead-card-label {letter-spacing:0}
+.page-leads .contact-lead .lead-card-progress {margin-top:0}
+.page-leads .contact-lead .record-actions {margin-left:auto;flex:none}
+.page-leads .contact-lead .record-actions summary {height:34px}
+.page-leads .lead-card-facts {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){
+    .page-leads .contact-lead .record-actions summary {height:44px}
+}

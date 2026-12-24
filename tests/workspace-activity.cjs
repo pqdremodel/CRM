@@ -45,7 +45,7 @@ function setup(rows = [entry], conflict = false) {
             };
         }}
     });
-    for (const file of ['project-progress.js','workspace-activity.js']) {
+    for (const file of ['presentation.js','project-progress.js','workspace-activity.js']) {
         vm.runInContext(fs.readFileSync(file, 'utf8'),context);
     }
     return {context, writes, elements};

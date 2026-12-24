@@ -172,7 +172,6 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 .page-clients .client-card-list tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .page-clients .client-card-list tr { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; position: relative; padding: 24px; margin: 0; border: 1px solid #e6e6e6; border-radius: 25px; background: #fff; box-shadow: 0 5px 18px #00000005; }
 .page-clients .client-card-list td { display: block; padding: 0; border: 0; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
-.page-clients .client-card-list td.col-checkbox { display: block; position: absolute; top: 34px; left: 20px; }
 .page-clients .client-card-list td.client-card-name { grid-column: 1 / -1; padding: 0 30px 15px 24px; margin: 0; border-bottom: 1px solid #eee; }
 .page-clients .client-name { color: #303030; font-weight: 600; font-size: 18px; gap: 12px; letter-spacing: -.4px; }
 .page-clients .client-icon { width: 44px; height: 44px; flex-shrink: 0; border: 0; background: #edf7fc; overflow: hidden; }
@@ -275,7 +274,6 @@ html:has(body.crm-page), body.crm-page { height: auto !important; overflow-y: au
 @media (max-width: 768px) {
     .page-clients .client-card-list tbody { grid-template-columns: 1fr; gap: 17px; }
     .page-clients .client-card-list tr { padding: 20px; }
-    .page-clients .client-card-list td.col-checkbox { top: 31px; left: 16px; }
     .page-clients .client-card-list td.col-actions { top: 23px; right: 16px; }
     .page-clients .client-name { font-size: 17px; }
     .crm-page .settings-panels { grid-template-columns: 1fr; gap: 18px; }

@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 function searchWith(database) {
     const ctx = vm.createContext({supabaseClient:database});
-    for (const script of ['project-progress.js','workspace-search.js']) {
+    for (const script of ['presentation.js','project-progress.js','workspace-search.js']) {
         vm.runInContext(fs.readFileSync(script,'utf8'),ctx);
     }
     return vm.runInContext('workspaceSearch',ctx);
@@ -20,12 +20,12 @@ function directory() {
     };
 }
 
-test('a name, phone or address leads to the correct project or legacy lead',()=>{
+test('search opens contact details for names and phone numbers, and the right project or legacy lead for addresses',()=>{
     const search = searchWith();
     const data = directory();
     const url = 'project.html?id=oak%20%26%20pine';
-    assert.equal(search.find(data,'RENEE').Clients[0].href,url);
-    assert.equal(search.find(data,'360555').Clients[0].href,url);
+    assert.equal(search.find(data,'RENEE').Clients[0].href,'contacts.html?id=client');
+    assert.equal(search.find(data,'360555').Clients[0].href,'contacts.html?id=client');
     assert.equal(search.find(data,'Evergreen Vancouver').Projects[0].href,url);
     assert.equal(search.find(data,'Lake').Leads[0].href,'lead-details.html?id=lead');
     assert.equal(search.find(data,'walkthrough').Meetings[0].href,'meeting.html?id=visit');

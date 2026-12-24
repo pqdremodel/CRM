@@ -36,7 +36,7 @@ document.addEventListener('app:init', async () => {
             document.getElementById('lead-status-display').className = `status-badge ${statusClass}`;
 
             document.getElementById('lead-email-display').textContent = lead.email || 'No email';
-            document.getElementById('lead-phone-display').textContent = lead.phone || 'No phone';
+            document.getElementById('lead-phone-display').textContent = crmDisplay.phone(lead.phone) || 'No phone';
 
             // Populate Address and Notes
             try {
@@ -94,7 +94,7 @@ document.addEventListener('app:init', async () => {
             }
             updateHeaderAddressDisplay();
 
-            document.title = `${lead.name} - Lead Details`;
+            document.title = `${lead.name || 'Lead Details'} · PQD Remodels`;
 
             // Edit Modal Logic
             const btnEdit = document.getElementById('btn-edit-lead');
@@ -113,8 +113,7 @@ document.addEventListener('app:init', async () => {
                     document.getElementById('edit-lead-name').value = document.getElementById('lead-name-display').textContent;
                     const em = document.getElementById('lead-email-display').textContent;
                     document.getElementById('edit-lead-email').value = em === 'No email' ? '' : em;
-                    const ph = document.getElementById('lead-phone-display').textContent;
-                    document.getElementById('edit-lead-phone').value = ph === 'No phone' ? '' : ph;
+                    document.getElementById('edit-lead-phone').value = lead.phone ?? '';
                     document.getElementById('edit-lead-status').value = lead.status;
 
                     error.hidden = true;
@@ -159,7 +158,7 @@ document.addEventListener('app:init', async () => {
 
                         document.getElementById('lead-name-display').textContent = newName;
                         document.getElementById('lead-email-display').textContent = newEmail || 'No email';
-                        document.getElementById('lead-phone-display').textContent = newPhone || 'No phone';
+                        document.getElementById('lead-phone-display').textContent = crmDisplay.phone(newPhone) || 'No phone';
                         document.getElementById('lead-status-display').textContent = newStatus;
 
                         let sClass = 'status-ongoing';
@@ -167,7 +166,7 @@ document.addEventListener('app:init', async () => {
                         if (newStatus === 'Lost') sClass = 'status-lost';
                         document.getElementById('lead-status-display').className = `status-badge ${sClass}`;
 
-                        document.title = `${newName} - Lead Details`;
+                        document.title = `${newName} · PQD Remodels`;
                         updateHeaderAddressDisplay();
                         closeEditor();
                     } else {
@@ -196,7 +195,7 @@ document.addEventListener('app:init', async () => {
             const evtDate = new Date(evt.start_time);
             document.getElementById('scheduled-event-display').style.display = 'block';
             document.getElementById('schedule-form-container').style.display = 'none';
-            document.getElementById('scheduled-datetime-text').textContent = evtDate.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            document.getElementById('scheduled-datetime-text').textContent = crmDisplay.timestamp(evtDate,false);
         }
 
         const btnReschedule = document.getElementById('btn-show-reschedule');
@@ -511,7 +510,7 @@ document.addEventListener('app:init', async () => {
                     // Show in UI
                     const evtDate = new Date(startDateTime);
                     document.getElementById('scheduled-event-display').style.display = 'block';
-                    document.getElementById('scheduled-datetime-text').textContent = evtDate.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                    document.getElementById('scheduled-datetime-text').textContent = crmDisplay.timestamp(evtDate,false);
                 } else {
                     console.error("Error scheduling consultation:", scheduleError);
                     alert("Couldn’t schedule this consultation. Check the date and connection and retry.");

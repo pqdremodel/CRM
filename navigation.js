@@ -12,15 +12,17 @@
         ['home', 'Home', 'index.html', 'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z'],
         ['leads', 'Leads', 'leads.html', 'M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1M19 6v6m-3-3h6'],
         ['projects', 'Projects', 'clients.html', 'M2 7a2 2 0 0 1 2-2h5l2.5 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 11h20'],
+        ['contacts', 'Clients', 'contacts.html', 'M15 20v-1a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v1M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM16 4a3.5 3.5 0 0 1 0 7m1 3a5 5 0 0 1 5 5v1'],
         ['messages', 'Messages', 'messages.html', 'M8 18l-5 3V9a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5ZM8 10h8m-8 4h5'],
         ['calendar', 'Calendar', 'calendar.html', 'M7 3v4m10-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm3 9h.3m4 0h.3m4 0h.3M8 17h.3m4 0h.3'],
         ['settings', 'Settings', 'settings.html', 'M3 7h4m6 0h8M3 17h8m6 0h4M13 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm4 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
-        ['account', 'My profile', 'settings.html#profile-title', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1']
+        ['account', 'My Account', 'account.html', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1']
     ];
     const roots = Object.fromEntries(routes.map(([key,,href]) => [key,href]));
-    const root = routes.find(([,,href]) => page === href)?.[0];
+    const clientDetails = page === 'contacts.html' && params.has('id');
+    const root = clientDetails ? undefined : routes.find(([,,href]) => page === href)?.[0];
     const job = page === 'project-defaults.html' && params.get('project');
-    let current = root || (page === 'lead-details.html' ? 'leads' :
+    let current = root || (clientDetails ? 'contacts' : page === 'lead-details.html' ? 'leads' :
         page === 'project.html' || job ? 'projects' : 'settings');
 
     // Paths are bundled so the essential controls work without a font request.
@@ -51,7 +53,7 @@
         return link;
     }
     nav.replaceChildren(...routes.map(destination));
-    drawer.querySelector('nav').replaceChildren(...routes.slice(0,6).map(destination));
+    drawer.querySelector('nav').replaceChildren(...routes.map(destination));
     const links = [...document.querySelectorAll('.nav-destination')];
     function select(key) {
         current = key;
@@ -61,15 +63,6 @@
         }
     }
     select(current);
-    if (root === 'settings') {
-        const syncSection = () => {
-            const profile = location.hash === '#profile-title' && desktop.matches;
-            select(profile ? 'account' : 'settings');
-        };
-        window.addEventListener('hashchange',syncSection);
-        desktop.addEventListener('change',syncSection);
-        syncSection();
-    }
     function showUnread(count) {
         if (!Number.isSafeInteger(count) || count < 0) return;
         for (const link of links.filter(a => a.dataset.section === 'messages')) {

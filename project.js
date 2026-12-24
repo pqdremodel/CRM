@@ -38,17 +38,6 @@ document.addEventListener('app:init', async () => {
                     if(referrer) document.getElementById('lead-source-display').textContent = 'Referral — ' + referrer.name;
                 });
             }
-            if(client.awaiting_consultation && client.client_id) {
-                supabaseClient.from('client_contacts').select('email,phone').eq('id',client.client_id).single().then(({data:contact,error})=>{
-                    if(error || !contact)return;
-                    const info=document.createElement('div');info.className='job-client-contact';
-                    for(const [value,prefix,label] of [[contact.email,'mailto:','Email client'],[contact.phone,'tel:','Call client']]){
-                        if(!value)continue;
-                        const link=document.createElement('a');link.href=prefix+value;link.textContent=value;link.setAttribute('aria-label',label+': '+value);info.append(link);
-                    }
-                    document.getElementById('overview-facts').after(info);
-                });
-            }
             if(client.awaiting_consultation) {
                 document.querySelectorAll('.home-floating-nav a').forEach(link=>{
                     const active=link.getAttribute('href')==='leads.html';link.classList.toggle('is-active',active);
@@ -57,7 +46,10 @@ document.addEventListener('app:init', async () => {
             }
             // Update the DOM with client data
             document.getElementById('client-name-display').textContent = client.project_name || client.name;
-            document.getElementById('project-client-display').textContent = client.client_name || client.name;
+            const refreshContact = () => showProjectContact(client);
+            refreshContact();
+            window.addEventListener('pageshow', event => { if (event.persisted) refreshContact(); });
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshContact(); });
             document.getElementById('client-type-display').textContent = client.type || 'Not specified';
             
             const statusDisplay = document.getElementById('client-status-display');
@@ -73,7 +65,7 @@ document.addEventListener('app:init', async () => {
             if (locationDisplay) locationDisplay.textContent = client.location;
             
             const priceDisplay = document.getElementById('client-price-display');
-            if (priceDisplay) priceDisplay.textContent = client.price || 'Not set';
+            if (priceDisplay) priceDisplay.textContent = crmDisplay.money(client.price,true);
             
             // Populate Address and Notes
             try {
@@ -99,7 +91,7 @@ document.addEventListener('app:init', async () => {
             const notesInput = document.getElementById('client-notes');
             if (notesInput) notesInput.value = client.notes || '';
 
-            document.title = `${client.project_name || client.name} - CRM Dashboard`;
+            document.title = `${client.project_name || client.name || 'Project Details'} · PQD Remodels`;
         } else {
             console.error("Error fetching client details:", error);
             recordUnavailable(document.getElementById('client-name-display'),'Project');
@@ -252,3 +244,32 @@ document.addEventListener('app:init', async () => {
         if (notesEl) notesEl.addEventListener('input', handleInput);
     }
 });
+
+
+async function showProjectContact(project) {
+    const name = document.getElementById('project-client-display');
+    const links = document.getElementById('overview-contact');
+    name.textContent = project.client_name || 'Client not linked';
+    if (!project.client_id) {
+        links.textContent = 'No linked contact information.';
+        return;
+    }
+    const record = document.createElement('a');
+    record.href = 'contacts.html?id=' + encodeURIComponent(project.client_id);
+    record.textContent = project.client_name || 'View client';
+    name.replaceChildren(record);
+    links.textContent = 'Loading contact…';
+    try {
+        const {data, error} = await supabaseClient.from('client_contacts')
+            .select('name,phone,email').eq('id',project.client_id).single();
+        if (error || !data) throw error;
+        record.textContent = data.name || record.textContent;
+        links.replaceChildren(crmDisplay.contactLink('phone',data.phone), crmDisplay.contactLink('email',data.email));
+    } catch {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.textContent = 'Retry';
+        retry.onclick = () => showProjectContact(project);
+        links.replaceChildren('Contact unavailable. ',retry);
+    }
+}

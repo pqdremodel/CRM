@@ -1,12 +1,12 @@
 // The browser handles background inertness and dialog focus. Track actual field
 // values so reverting an edit does not trigger a discard prompt.
-function leadDialog(dialog, trigger, cancel, busy, extraDirty = () => false) {
+function leadDialog(dialog, trigger, cancel, busy, extraDirty = () => false, discardMessage = 'Discard unsaved lead changes and any pending files?') {
     const fields = [...dialog.querySelectorAll('input:not([type=file]),select,textarea')];
     let baseline, origin;
     const dirty = () => dialog.open && (extraDirty() || fields.some((el,i) => el.value !== baseline[i]));
     function requestClose(event) {
         event.preventDefault();
-        if (busy() || (dirty() && !window.confirm('Discard unsaved lead changes and any pending files?'))) return;
+        if (busy() || (dirty() && !window.confirm(discardMessage))) return;
         fields.forEach((el,i) => el.value = baseline[i]);
         cancel();
     }
@@ -15,6 +15,10 @@ function leadDialog(dialog, trigger, cancel, busy, extraDirty = () => false) {
         if (event.target === dialog || event.target.closest('[data-dismiss-lead]')) requestClose(event);
     });
     dialog.addEventListener('keydown',event => {
+        if (event.key === 'Escape' && !event.isComposing) {
+            requestClose(event);
+            return;
+        }
         if (event.key !== 'Tab') return;
         const items = [...dialog.querySelectorAll('button,input,textarea,select,a[href]')]
             .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);

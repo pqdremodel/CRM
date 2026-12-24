@@ -17,9 +17,9 @@ document.addEventListener('app:init', async () => {
             for(const meeting of completed){
                 const link=document.createElement('a');link.className='completed-meeting';link.href='meeting.html?id='+encodeURIComponent(meeting.id);
                 const title=document.createElement('strong');title.textContent=meeting.title||'Meeting';
-                const date=document.createElement('span');date.textContent='Completed '+new Date(meeting.meeting_workspace.completed_at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+                const date=document.createElement('span');date.textContent='Completed '+crmDisplay.timestamp(meeting.meeting_workspace.completed_at,false);
                 const preview=document.createElement('p');preview.textContent=meeting.meeting_workspace.notes?.trim()||'Open meeting notes, measurements, and follow-up.';
-                const action=document.createElement('span');action.textContent='View meeting →';link.append(title,date,preview,action);list.append(link);
+                const action=document.createElement('span');action.textContent='View meeting';link.append(title,date,preview,action);list.append(link);
             }
         }catch(error){list.textContent='Completed meetings couldn’t be loaded. Select Refresh to try again.';console.error(error);}
         finally{button.disabled=false;}

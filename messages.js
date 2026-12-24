@@ -267,20 +267,13 @@ document.addEventListener('app:init', async () => {
             });
         }
 
-        // Format time helper
-        const formatTime = (dateString) => {
-            if (!dateString) return '';
-            const date = new Date(dateString);
-            return date.toLocaleTimeString([], {hour: 'numeric', minute:'2-digit'}).toLowerCase();
-        };
-
         // Merge unread count into profiles
         const profilesWithUnread = profiles.map(p => ({
             ...p,
             unreadCount: unreadCounts[p.id] || 0,
             lastProjectId: lastMessages[p.id]?.project_id,
-            lastMessageText: lastMessages[p.id] ? lastMessages[p.id].content : 'Say hello...',
-            lastMessageTime: lastMessages[p.id] ? formatTime(lastMessages[p.id].created_at) : '',
+            lastMessageText: lastMessages[p.id] ? lastMessages[p.id].content : 'No messages yet',
+            lastMessageTime: lastMessages[p.id] ? crmDisplay.time(lastMessages[p.id].created_at) : '',
             lastMessageRawTime: lastMessages[p.id] ? new Date(lastMessages[p.id].created_at).getTime() : 0
         })).sort((a, b) => b.lastMessageRawTime - a.lastMessageRawTime);
 
@@ -314,7 +307,7 @@ document.addEventListener('app:init', async () => {
 
             item.innerHTML = `
                 <div class="contact-avatar">
-                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=f3e8f6&color=8a5094" alt="">
+                    <img width="44" height="44" alt="">
                 </div>
                 <div class="contact-info">
                     <div class="contact-top">
@@ -328,6 +321,7 @@ document.addEventListener('app:init', async () => {
                 </div>
             `;
 
+            crmDisplay.setAvatar(item.querySelector('.contact-avatar img'),displayName,user.avatar_url);
             item.querySelector('h4').textContent = displayName;
             item.querySelector('.contact-bottom p').textContent = user.lastMessageText;
             item.addEventListener('click', () => {
@@ -348,7 +342,7 @@ document.addEventListener('app:init', async () => {
         activeUser = user;
         setDemoComposer(false);
         document.getElementById('active-chat-name').textContent = displayName;
-        document.getElementById('active-chat-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=f3e8f6&color=8a5094`;
+        crmDisplay.setAvatar(document.getElementById('active-chat-avatar'),displayName,user.avatar_url);
         document.getElementById('active-chat-status').textContent = '';
 
         chatHistory.innerHTML = `
@@ -379,11 +373,10 @@ document.addEventListener('app:init', async () => {
         chatHistory.innerHTML = '';
 
         if (messages.length === 0) {
-            chatHistory.innerHTML = `
-                <div style="display:flex; justify-content:center; align-items:center; height:100%; color:var(--text-muted);">
-                    Start your conversation with ${document.getElementById('active-chat-name').textContent}...
-                </div>
-            `;
+            const empty = document.createElement('p');
+            empty.className = 'conversation-empty';
+            empty.textContent = 'No messages yet. Write a message to start the conversation.';
+            chatHistory.append(empty);
             return;
         }
 
@@ -395,7 +388,7 @@ document.addEventListener('app:init', async () => {
 
     function appendMessageToUI(msg) {
         // Remove empty state message if it exists
-        const emptyState = chatHistory.querySelector('div[style*="height:100%"]');
+        const emptyState = chatHistory.querySelector('.conversation-empty, div[style*="height:100%"]');
         if (emptyState) emptyState.remove();
 
         const isSent = msg.sender_id === currentUser.id;
@@ -404,7 +397,7 @@ document.addEventListener('app:init', async () => {
         row.dataset.messageId = String(msg.id);
         projectColors.paint(row, msg.project_id);
 
-        const timeStr = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const timeStr = crmDisplay.timestamp(msg.created_at);
 
         let attachmentHtml = '';
         if (msg.attachment_url) {
@@ -453,13 +446,14 @@ document.addEventListener('app:init', async () => {
         } else {
             const activeName = document.getElementById('active-chat-name').textContent;
             row.innerHTML = `
-                <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(activeName)}&background=f3e8f6&color=8a5094" class="message-avatar">
+                <img class="message-avatar" width="32" height="32" alt="">
                 <div class="message-bubble">
                     <p></p>
                     ${attachmentHtml}
                     <span class="message-time">${timeStr}</span>
                 </div>
             `;
+            crmDisplay.setAvatar(row.querySelector('.message-avatar'),activeName,activeUser?.avatar_url);
         }
         row.querySelector('.message-bubble p').textContent = msg.content || '';
         if (msg.project_id) {

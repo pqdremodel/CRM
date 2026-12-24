@@ -1,4 +1,3 @@
-const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
 let leads = [];
 let currentLeadPage = 1;
 const itemsPerPage = 10;
@@ -13,12 +12,12 @@ document.addEventListener('app:init', async () => {
         try {
             await startDirectory(() => [
                 directoryRows('leads','*', q => q.is('workspace_job_id',null).is('converted_project_id',null)),
-                directoryRows('clients','id,project_name,client_name,location,address,price,sales_steps,phase_assignments,awaiting_consultation,created_at', q => q.eq('awaiting_consultation',true))
-            ], ([legacy, jobs], firstPage) => {
+                directoryRows('clients','id,project_name,client_name,contact:crm_contacts!client_id(name),location,address,price,sales_steps,phase_assignments,awaiting_consultation,created_at', q => q.eq('awaiting_consultation',true))
+            ], ([legacy, jobs], firstPage, filtered, partial) => {
                 leads = legacy;
                 currentLeadPage = firstPage ? 1 : window.crmNavigation?.state.page || 1;
                 renderLeads();
-                renderConsultations(jobs, !legacy.length);
+                renderConsultations(jobs, !legacy.length && !filtered && !partial);
             });
         }
         finally { window.crmNavigation?.restore('leads'); window.crmNavigation?.restore('consultations'); }
@@ -27,58 +26,37 @@ document.addEventListener('app:init', async () => {
 
 });
 
-const tbody = document.getElementById('leads-body');
+const legacyList = document.getElementById('leads-body');
 
 function renderLeads() {
     currentLeadPage = Math.max(1, Math.min(currentLeadPage, Math.ceil(leads.length / itemsPerPage)));
     if (window.crmNavigation) window.crmNavigation.state.page = currentLeadPage;
-    tbody.innerHTML = '';
-    const table=tbody.closest('table'); if(table)table.hidden=leads.length===0;
-    
-    const startIndex = (currentLeadPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    const paginatedLeads = leads.slice(startIndex, endIndex);
-    
-    paginatedLeads.forEach((lead) => {
-        const tr = document.createElement('tr');
-        
-        const stageIndex=Array.isArray(lead.lead_steps)?lead.lead_steps.findIndex(step=>!step.advanced || step.tasks.some(task=>!task.completed)):0;
-        const stageLabel=document.createElement('span');
-        stageLabel.textContent=lead.converted_project_id?'Transferred to project':(lead.lead_steps?.[Math.max(0,stageIndex)]?.title || 'Intake');
-        const procedureLabel=stageLabel.innerHTML;
-        let statusClass = 'status-ongoing';
-        if (lead.status === 'New') statusClass = 'status-ongoing';
-        else if (lead.status === 'Contacted') statusClass = 'status-ongoing';
-        else if (lead.status === 'Qualified') statusClass = 'status-complete';
-        else if (lead.status === 'Lost') statusClass = 'status-lost'; // assuming custom css or fallback
-        
-        tr.innerHTML = `
-            <td>
-                <div class="client-name" style="cursor: pointer;">
-                    <div class="client-icon">
-                        <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(lead.name)}&background=random&size=18&font-size=0.4" width="18" height="18" alt="">
-                    </div>
-                    <a href="lead-details.html?id=${encodeURIComponent(lead.id)}">${escapeHTML(lead.name)}</a>
-                </div>
-            </td>
-            <td style="cursor: pointer;">${escapeHTML(lead.service_type)}</td>
-            <td style="cursor: pointer;">${escapeHTML(lead.phone)}</td>
-            <td style="cursor: pointer;">${escapeHTML(lead.email)}</td>
-            <td style="cursor: pointer;"><span class="status-badge ${statusClass}">${escapeHTML(lead.status)}</span><small style="display:block;margin-top:6px;color:#526e7d">${procedureLabel}</small></td>
-            <td class="col-actions"></td>
-        `;
-        
-        // Add click listener to navigate to lead details page
-        tr.querySelectorAll('td:not(.col-checkbox):not(.col-actions)').forEach(td => {
-            td.addEventListener('click', event => {
-                if (event.target.closest('a')) return;
-                window.location.href = `lead-details.html?id=${escapeHTML(lead.id)}`;
-            });
+    legacyList.replaceChildren();
+    const start = (currentLeadPage - 1) * itemsPerPage;
+    for (const lead of leads.slice(start, start + itemsPerPage)) {
+        const card = leadCard(lead.name, 'lead-details.html?id=' + encodeURIComponent(lead.id));
+        card.classList.add('contact-lead');
+        const heading = card.querySelector('.lead-card-heading');
+        const badge = heading.querySelector('.lead-card-avatar');
+        badge.textContent = crmDisplay.initials(lead.name) || '–';
+        recordActions(heading, 'leads', lead);
+        const facts = document.createElement('div');
+        facts.className = 'lead-card-facts';
+        const status = document.createElement('span');
+        status.className = 'lead-card-status';
+        status.textContent = lead.status || 'No status';
+        facts.append(leadFact('Project type', lead.service_type), leadFact('Phone', crmDisplay.phone(lead.phone)),
+            leadFact('Email', lead.email, 'lead-email'));
+        const step = leadFact('Current step', legacyStepTitle(lead), 'lead-card-progress');
+        step.append(status);
+        card.append(facts, step);
+        card.addEventListener('click', event => {
+            if (!event.target.closest('a,button,details') && !window.getSelection().toString()) {
+                card.querySelector('a').click();
+            }
         });
-        
-        recordActions(tr.querySelector('.col-actions'),'leads',lead);
-        tbody.appendChild(tr);
-    });
+        legacyList.append(card);
+    }
 
     renderPagination(leads.length, currentLeadPage, itemsPerPage);
 }

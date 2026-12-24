@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="turbo-visit-control" content="reload">
+    <meta name="turbo-cache-control" content="no-cache">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PQD CRM">
+    <title>Clients · PQD Remodels</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#203744">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="style.css?v=controls-1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase CDN -->
+    <!-- iOS PWA Link Fix -->
+    <script>
+        if (("standalone" in window.navigator) && window.navigator.standalone) {
+            document.addEventListener('click', function(e) {
+                var a = e.target.closest('a');
+                if (!e.defaultPrevented && a && a.href && !a.hasAttribute('download') && a.target !== '_blank') {
+                    e.preventDefault();
+                    window.location = a.href;
+                }
+            }, false);
+        }
+    </script>
+    <link rel="stylesheet" href="home.css?v=nav-1">
+    <link rel="stylesheet" href="app-theme.css?v=desktop-1">
+    <link rel="stylesheet" href="ui-consistency.css?v=desktop-1">
+    <link rel="stylesheet" href="controls.css?v=desktop-1">
+    <link rel="stylesheet" href="activity-colors.css?v=project-colors-2">
+    <link rel="stylesheet" href="navigation.css?v=desktop-1">
+    <link rel="stylesheet" href="contacts.css">
+</head>
+<body class="crm-page page-contacts">
+    <div class="dashboard-container">
+
+        <!-- Mobile Header -->
+        <header class="mobile-header crm-header">
+            <div class="crm-header-actions">
+                <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                <button type="button" id="mobile-menu-btn" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-drawer" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                <button type="button" title="Go back" id="global-back-btn" aria-label="Go back"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+            </div>
+            <div class="crm-header-brand">
+                <a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a>
+                <div class="crm-banner-copy">
+                    <h1 id="contacts-title">Clients</h1>
+                    <p>Contact information, leads and project history.</p>
+                </div>
+            </div>
+        </header>
+
+        <dialog id="mobile-drawer" aria-label="Main menu">
+            <div class="drawer-header">
+                <img id="profile-avatar" alt="" width="36" height="36">
+                <span id="profile-email">PQD Remodels</span>
+                <button type="button" aria-label="Close navigation" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Main navigation"></nav>
+        </dialog>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="contacts-wrap">
+                <div id="contact-toolbar" hidden>
+                    <header class="top-bar clients-toolbar">
+                        <div class="actions">
+                            <button type="button" class="btn record-action btn-outline" id="directory-search" aria-label="Search clients" title="Search clients" aria-controls="directory-searching" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-magnifying-glass"></i></button>
+                            <button type="button" class="btn record-action btn-outline" id="directory-refresh" aria-label="Refresh" title="Refresh"><i aria-hidden="true" class="fa-solid fa-rotate-right"></i></button>
+                            <button type="button" class="btn record-action btn-outline" id="directory-filter" aria-label="Filter" title="Filter" aria-controls="directory-filters" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-filter"></i><span id="directory-count"></span></button>
+                            <button type="button" class="btn record-action btn-outline" id="directory-sort" aria-label="Sort" title="Sort" aria-controls="directory-sorting" aria-expanded="false" disabled><i aria-hidden="true" class="fa-solid fa-arrow-down-wide-short"></i></button>
+                            <button type="button" class="btn record-action btn-primary" id="contact-add" aria-label="Add lead" title="Add lead"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+                        </div>
+                    </header>
+                    <div class="directory-options">
+                        <div id="directory-searching" hidden>
+                            <input id="contact-search" type="search" placeholder="Search by name, phone, email or address" aria-label="Search clients" autocomplete="off">
+                        </div>
+                        <div id="directory-filters" hidden>
+                            <label>Project history
+                                <select id="contact-history">
+                                    <option value="">All clients and leads</option>
+                                    <option value="ongoing">With ongoing projects</option>
+                                    <option value="previous">With previous projects</option>
+                                    <option value="leads">With associated leads</option>
+                                    <option value="unlinked">Unlinked leads only</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="directory-sorting" hidden>
+                            <label>Sort clients
+                                <select id="contact-sort">
+                                    <option value="az">Name A–Z</option><option value="za">Name Z–A</option>
+                                    <option value="active">Most ongoing projects</option>
+                                </select>
+                            </label>
+                        </div>
+                        <span role="status" id="contacts-status">Loading clients…</span>
+                        <button type="button" class="btn btn-outline" id="directory-reset" hidden>Reset</button>
+                    </div>
+                </div>
+                <div class="contacts-tools" hidden>
+                    <a id="contacts-back" href="contacts.html">All clients</a>
+                    <button type="button" class="btn record-action btn-outline" id="contact-refresh" aria-label="Refresh" title="Refresh"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
+                </div>
+                <p id="contact-detail-status" role="status" hidden>Loading client…</p>
+                <div id="contact-directory" hidden>
+                    <ul id="contact-rows"></ul>
+                    <section id="unlinked" hidden>
+                        <h2>Leads without a linked client</h2>
+                        <p>Open the original lead to review or edit its contact information.</p>
+                        <ul id="legacy-rows"></ul>
+                    </section>
+                </div>
+                <div id="contact-details" hidden>
+                    <section class="contact-summary">
+                        <header><h2 id="contact-name"></h2>
+                            <button type="button" id="contact-edit" aria-label="Edit client" title="Edit client" class="btn record-action btn-outline"><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>
+                        </header>
+                        <dl id="contact-info"></dl>
+                    </section>
+                    <div id="client-relationships"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <dialog id="contact-dialog" class="lead-dialog" aria-labelledby="contact-edit-title">
+        <form id="contact-form">
+            <h2 id="contact-edit-title">Edit client</h2>
+            <div class="contact-fields">
+                <div class="contact-names">
+                    <label>First name<input id="contact-first" autocomplete="given-name" required autofocus></label>
+                    <label>Last name<input id="contact-last" autocomplete="family-name"></label>
+                </div>
+                <label>Phone<input id="contact-phone" type="tel" autocomplete="tel"></label>
+                <label>Email<input id="contact-email" type="email" autocomplete="email"></label>
+                <label>Home address (optional)<textarea id="contact-home" rows="3" autocomplete="street-address"></textarea></label>
+                <p id="address-help">Changing the home address leaves all project addresses unchanged.</p>
+                <p id="contact-error" role="alert"></p>
+            </div>
+            <div class="lead-edit-actions">
+                <button type="button" class="btn btn-outline" data-dismiss-lead>Cancel</button>
+                <button type="submit" id="contact-save" class="btn btn-primary">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+    <script src="lead-dialog.js"></script>
+    <script src="project-colors.js?v=2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="presentation.js"></script>
+    <script src="supabase.js?v=nav-1"></script>
+
+
+    <nav id="main-navigation" class="workspace-nav" aria-label="Main navigation"></nav>
+    <script src="project-progress.js?v=tools-1"></script>
+    <script src="project-uploads.js?v=tools-1"></script>
+    <script src="navigation.js?v=header-1"></script>
+    <script src="workspace-search.js?v=tools-1"></script>
+    <script src="workspace-tools.js?v=desktop-1"></script>
+    <script src="directory.js"></script>
+    <script src="contacts.js"></script>
+    <script>document.dispatchEvent(new Event('app:init'));</script>
+</body>
+</html>

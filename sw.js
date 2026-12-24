@@ -1,3 +1,4 @@
+const appIcon = new URL('assets/icon-192.png', self.registration.scope).href;
 self.addEventListener('push', function(event) {
     if (event.data) {
         try {
@@ -5,8 +6,8 @@ self.addEventListener('push', function(event) {
             const title = data.title || 'PQD CRM';
             const options = {
                 body: data.body || 'You have a new notification.',
-                icon: data.icon || 'https://upload.wikimedia.org/wikipedia/commons/e/e6/Flame_icon.svg',
-                badge: data.badge || 'https://upload.wikimedia.org/wikipedia/commons/e/e6/Flame_icon.svg',
+                icon: data.icon || appIcon,
+                badge: data.badge || appIcon,
                 data: data.url || '/'
             };
             event.waitUntil(self.registration.showNotification(title, options));
@@ -15,6 +16,7 @@ self.addEventListener('push', function(event) {
             }
         } catch(e) {
             event.waitUntil(self.registration.showNotification('PQD CRM', {
+                icon: appIcon,
                 body: event.data.text()
             }));
             if ('setAppBadge' in navigator) {

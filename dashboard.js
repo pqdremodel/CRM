@@ -75,7 +75,7 @@ document.addEventListener('app:init', async () => {
             link.href = `project.html?id=${encodeURIComponent(project.id)}`;
             const top = dashboardNode('div', undefined, 'project-top');
             const name = dashboardNode('div');
-            name.append(dashboardNode('h3', project.project_name || project.name || 'Untitled project'), dashboardNode('p', [project.client_name, project.location].filter(Boolean).join(' · ') || 'No client details added'));
+            name.append(dashboardNode('h3', project.project_name || project.name || 'Untitled project'), dashboardNode('p', [project.contact?.name || project.client_name, project.location].filter(Boolean).join(' · ') || 'No client details added'));
             const arrow = dashboardNode('span', undefined, 'project-arrow');
             arrow.setAttribute('aria-hidden', 'true');
             top.append(name, arrow);
@@ -100,7 +100,7 @@ document.addEventListener('app:init', async () => {
                 fill.animate?.([{width: previous}, {width: fill.style.width}], {duration: 260, easing: 'ease-out'});
             }
         }
-        if (!active.length) list.append(dashboardNode('p', projects.length ? 'No active projects. View all projects to revisit completed work, or start a new project.' : 'No projects yet. Create your first project to get started.', 'empty'));
+        if (!active.length) list.append(dashboardNode('p', projects.length ? 'No active projects. Open Projects to review completed work.' : 'No active projects. Select New lead in Quick actions to get started.', 'empty'));
     }
     async function load() {
         if (queue.inert || personal.isSaving()) return;
@@ -114,7 +114,7 @@ document.addEventListener('app:init', async () => {
             const loaded = [];
             for (let offset = 0; ; offset += 500) {
                 const { data, error } = await supabaseClient.from('clients')
-                    .select('id,project_name,name,client_name,location,status,project_steps,sales_steps,production_steps,completion_steps,warranty_steps,phase_assignments,awaiting_consultation,checklist_revision,created_at')
+                    .select('id,project_name,name,client_name,contact:crm_contacts!client_id(name),location,status,project_steps,sales_steps,production_steps,completion_steps,warranty_steps,phase_assignments,awaiting_consultation,checklist_revision,created_at')
                     .order('created_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + 499);
                 if (error) throw error;
                 loaded.push(...data);
@@ -124,7 +124,7 @@ document.addEventListener('app:init', async () => {
             globalThis.projectColors?.buildDirectory(projects);
             renderActiveProjects();
             personal.setProjects(projects);
-            document.getElementById('refresh-time').textContent = `Updated ${new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+            document.getElementById('refresh-time').textContent = `Updated ${crmDisplay.time(new Date())}`;
         } catch (error) {
             projects = [];
             console.error('Dashboard load failed:', error);

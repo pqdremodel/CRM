@@ -11,12 +11,75 @@ async function directoryRows(table, fields, restrict) {
     }
 }
 
+function legacyStepTitle(record) {
+    const steps = Array.isArray(record.lead_steps) ? record.lead_steps : [];
+    const step = steps.find(s => !s.advanced || s.tasks?.some(t => !t.completed)) || steps.at(-1);
+    return step?.title || 'Intake';
+}
+
+// Each search operates on the complete loaded directory before pagination.
+function directoryMatches(row, query) {
+    const {record} = row;
+    const text = workspaceSearch.normalize(workspaceSearch.join(row.name, row.client,
+        workspaceSearch.address(record), record.email, record.phone, row.phase, row.step));
+    return workspaceSearch.normalize(query).trim().split(/\s+/).every(word => text.includes(word));
+}
+
+function directoryToolbar(search, sort, filters, onChange) {
+    const get = id => document.getElementById('directory-' + id);
+    const reset = get('reset');
+    const panels = [['search','searching'], ['filter','filters'], ['sort','sorting']];
+    const setOpen = (key, panel, open) => {
+        panel.hidden = !open;
+        get(key).setAttribute('aria-expanded',String(open));
+    };
+    for (const [key, panelId] of panels) {
+        const button = get(key), panel = get(panelId);
+        button.addEventListener('click', () => {
+            const open = panel.hidden;
+            if (key !== 'search') {
+                for (const [other, id] of panels.slice(1)) setOpen(other, get(id), false);
+            }
+            setOpen(key, panel, open);
+            if (open) panel.querySelector('input,select').focus();
+            else if (key === 'search' && search.value) {
+                search.value = '';
+                onChange();
+            }
+        });
+        panel.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            button.click();
+            button.focus();
+        });
+    }
+    search.addEventListener('input', onChange);
+    for (const field of [...filters, sort]) field.addEventListener('change', onChange);
+    reset.onclick = () => {
+        search.value = '';
+        for (const field of [...filters, sort]) field.selectedIndex = 0;
+        onChange();
+        (get('searching').hidden ? get('filter') : search).focus();
+    };
+    return () => {
+        const count = filters.filter(field => field.value).length;
+        get('count').textContent = count ? String(count) : '';
+        const filterLabel = count ? 'Filter · ' + count + ' active' : 'Filter';
+        get('filter').setAttribute('aria-label', filterLabel);
+        get('filter').title = filterLabel;
+        get('sort').classList.toggle('directory-selected',sort.selectedIndex > 0);
+        reset.hidden = !count && !search.value && sort.selectedIndex <= 0;
+        return count > 0 || !!search.value.trim();
+    };
+}
+
 function startDirectory(load, render) {
     const get = id => document.getElementById('directory-' + id);
-    const refresh = get('refresh'), status = get('status'), filters = get('filters');
+    const refresh = get('refresh'), status = get('status'), search = get('query');
     const sort = get('order'), phase = get('phase'), step = get('step');
     const isLeads = !!document.getElementById('leads-body');
-    const reset = get('reset');
+    const updateToolbar = directoryToolbar(search,sort,[phase,step],() => apply());
     let groups = [];
     let warning = '';
     document.addEventListener('pointerdown', event => {
@@ -32,12 +95,13 @@ function startDirectory(load, render) {
         progress: (a,b) => b.progress - a.progress
     };
     function describe(record, legacy) {
+        // Prefer current contact details without updating the historical project copy.
+        if (record.contact?.name) record = {...record, client_name:record.contact.name};
         const overview = legacy ? null : projectOverview(record);
-        const current = legacy ? record.lead_steps?.find(s => !s.advanced || s.tasks?.some(t => !t.completed)) || record.lead_steps?.at(-1) : overview.step;
         return {record, date: Date.parse(record.created_at) || 0,
             name:record.project_name || record.name || '', client:record.client_name || record.name || '',
             phase:legacy ? record.status || 'No status' : overview.complete ? record.status : overview.phase.name,
-            step:current?.title || (legacy ? 'Intake' : 'No procedure assigned'), progress:overview?.percent || 0};
+            step:legacy ? legacyStepTitle(record) : overview.step?.title || 'No procedure assigned', progress:overview?.percent || 0};
     }
     function populate(select, key) {
         const saved = select.value;
@@ -47,39 +111,15 @@ function startDirectory(load, render) {
     }
     function apply(firstPage = true, feedback = '') {
         const result = groups.map(rows => rows.filter(row =>
-            (!phase.value || row.phase === phase.value) && (!step.value || row.step === step.value))
+            (!phase.value || row.phase === phase.value) && (!step.value || row.step === step.value) &&
+            (!search.value || directoryMatches(row, search.value)))
             .sort(compare[sort.value]).map(row => row.record));
         const total = result.reduce((n, rows) => n + rows.length, 0);
-        const count = Number(!!phase.value) + Number(!!step.value);
-        get('count').textContent = count ? ' (' + count + ')' : '';
-        get('sort').classList.toggle('directory-selected',sort.value !== 'newest');
-        reset.hidden = !count && sort.value === 'newest';
-        render(result, firstPage, !!count);
-        status.textContent = warning + feedback + (count && !total ? 'No matching records.' :
+        const filtered = updateToolbar();
+        render(result, firstPage, filtered, !!warning);
+        status.textContent = warning + feedback + (warning && !total ? '' : filtered && !total ? 'No matches. Select Reset to clear the search and filters.' :
             total + (isLeads ? (total === 1 ? ' lead' : ' leads') : (total === 1 ? ' project' : ' projects')));
     }
-    for (const [button, panel] of [[get('filter'),filters],[get('sort'),get('sorting')]]) {
-        button.addEventListener('click', () => {
-            const open = panel.hidden;
-            for (const other of [filters,get('sorting')]) {
-                other.hidden = true;
-                document.querySelector('[aria-controls="' + other.id + '"]').setAttribute('aria-expanded','false');
-            }
-            panel.hidden = !open;
-            button.setAttribute('aria-expanded',String(open));
-            if (open) panel.querySelector('select').focus();
-        });
-        panel.addEventListener('keydown',event => {
-            if (event.key === 'Escape') { button.click(); button.focus(); }
-        });
-        panel.addEventListener('change',() => apply());
-    }
-    reset.onclick = () => {
-        phase.value = step.value = '';
-        sort.value = 'newest';
-        apply();
-        get('filter').focus();
-    };
     async function refreshList(initial = false) {
         if (refresh.disabled) return;
         refresh.disabled = true;
@@ -105,7 +145,7 @@ function startDirectory(load, render) {
             if (list && !groups.length) list.replaceChildren();
         } finally {
             refresh.disabled = false;
-            for (const button of [get('filter'), get('sort')]) button.disabled = !groups.length;
+            for (const button of [get('search'), get('filter'), get('sort')]) button.disabled = !groups.length;
         }
     }
     refresh.onclick = () => refreshList();
@@ -120,6 +160,7 @@ function recordActions(cell, table, record) {
     menu.name = 'record-actions';
     const handle = document.createElement('summary');
     handle.setAttribute('aria-label','Actions for ' + name);
+    handle.title = 'Actions for ' + name;
     handle.textContent = '•••';
     const remove = document.createElement('button');
     remove.type = 'button';

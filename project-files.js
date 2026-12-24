@@ -57,7 +57,7 @@ document.addEventListener('app:init', async () => {
                 for(const file of results[2].value.data?.attachments||[]){
                     if(!file.path)continue;
                     const url=supabaseClient.storage.from('message_attachments').getPublicUrl(file.path).data.publicUrl;
-                    card({name:file.name,type:file.type,url,source:'Saved to project · '+new Date(file.created_at).toLocaleDateString()});
+                    card({name:file.name,type:file.type,url,source:'Saved to project · '+crmDisplay.date(file.created_at)});
                 }
             }else warnings.push('Project uploads could not be loaded.');
             if(results[0].status==='fulfilled'){
@@ -65,7 +65,7 @@ document.addEventListener('app:init', async () => {
                     let url;try{url=new URL(message.attachment_url);if(!['http:','https:'].includes(url.protocol))continue;}catch(_){continue;}
                     const extension=(message.attachment_name||'').split('.').pop().toLowerCase();
                     const type={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',mp4:'video/mp4',webm:'video/webm'}[extension];
-                    card({name:message.attachment_name||'Message attachment',type,url:url.href,source:'Message attachment · '+new Date(message.created_at).toLocaleDateString()});
+                    card({name:message.attachment_name||'Message attachment',type,url:url.href,source:'Message attachment · '+crmDisplay.date(message.created_at)});
                 }
             }else warnings.push('Message attachments could not be loaded.');
             if(results[1].status==='fulfilled'){
@@ -77,7 +77,7 @@ document.addEventListener('app:init', async () => {
                     }
                 }catch(_){warnings.push('Meeting captures on this device could not be loaded.');}
             }else warnings.push('Meeting files could not be loaded.');
-            status.textContent=[list.children.length?'Project uploads, accessible message attachments, and meeting captures on this device.':'No accessible files or media found for this project.',...warnings].join(' ');
+            status.textContent=[list.children.length?'Project uploads, accessible message attachments, and meeting captures on this device.':warnings.length?'':'No files available for this project. Use Upload file in Quick actions to add one.',...warnings].filter(Boolean).join(' ');
         }finally{refresh.disabled=false;}
     }
     refresh.addEventListener('click',load);await load();

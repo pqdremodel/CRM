@@ -168,7 +168,7 @@ function startPersonalUpNext(user, onSaved) {
                 item.append(
                     dashboardNode('span',`${count} unread`,'up-next-unread'),
                     dashboardNode('p',latest.content || latest.attachment_name || 'Attachment','up-next-preview'),
-                    dashboardNode('small','Open conversation →'));
+                    dashboardNode('small','Open conversation'));
                 messages.append(item);
             }
             let demoUnreadCount=0;
@@ -185,7 +185,7 @@ function startPersonalUpNext(user, onSaved) {
                         dashboardNode('strong',demo.name.replace(/^Demo(?: Client)?\s*[—–-]\s*/i,''),'up-next-sender'),
                         dashboardNode('span',unread.length+' unread','up-next-unread'),
                         dashboardNode('p',latest.detail.replace(/^\[DEMO\]\s*/,''),'up-next-preview'),
-                        dashboardNode('small','Demo · Open →'));
+                        dashboardNode('small','Demo · Open'));
                     messages.append(item);
                 }
             } catch(error) {

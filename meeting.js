@@ -29,7 +29,7 @@
         try {
             const info=$('sales-information');
             if (info?.savePendingNotes && !await info.savePendingNotes()) {
-                status('Job information notes could not be saved. Open Job info to review and retry.');
+                status('Project information notes could not be saved. Open Project info to review and retry.');
                 return;
             }
             const next = snapshot(finish ? original?.completed_at || new Date().toISOString() : original?.completed_at || null);
@@ -127,10 +127,12 @@
         $(fields[0]).value=value.notes||'';$(fields[1]).value=value.measurements||'';$(fields[2]).value=value.followup||'';
         checks.forEach((key,i)=>$(key).checked=!!value.checks?.[i]);
         $('meeting-title').textContent=event.title||'Meeting';
-        $('meeting-when').textContent=new Date(event.start_time).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})+' – '+meetingEndTime(event).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+        document.title = $('meeting-title').textContent + ' · PQD Remodels';
+        $('meeting-when').textContent=crmDisplay.range(event.start_time,meetingEndTime(event),false);
         $('meeting-state').textContent=original?.completed_at?'Meeting finished':'In progress';
         const jobUrl=event.project_id?'project.html?id='+encodeURIComponent(event.project_id):event.lead_id?'lead-details.html?id='+encodeURIComponent(event.lead_id):'calendar.html';
         $('meeting-job').href=jobUrl;
+        $('meeting-job').textContent=event.project_id?'Open project details':event.lead_id?'Open lead details':'Open Calendar';
         if(event.project_id) {
             globalThis.projectColors?.load();
             globalThis.projectColors?.paint(document.body, event.project_id);

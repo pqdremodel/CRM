@@ -1,23 +1,48 @@
+function leadFact(label, value, extra = '') {
+    const field = document.createElement('div');
+    field.className = 'lead-card-field ' + extra;
+    const caption = document.createElement('span');
+    caption.className = 'lead-card-label';
+    caption.textContent = label;
+    const text = document.createElement('strong');
+    text.textContent = value || 'Not set';
+    field.append(caption, text);
+    return field;
+}
+
+function leadCard(name, href) {
+    const card = document.createElement('article');
+    card.className = 'consultation-lead-card';
+    const header = document.createElement('div');
+    header.className = 'lead-card-heading';
+    const badge = document.createElement('span');
+    badge.className = 'lead-card-avatar';
+    badge.setAttribute('aria-hidden','true');
+    const heading = document.createElement('h3');
+    const link = document.createElement('a');
+    link.className = 'lead-name-link';
+    link.href = href;
+    link.textContent = name || 'Untitled lead';
+    heading.append(link);
+    header.append(badge, heading);
+    card.append(header);
+    return card;
+}
+
 function renderConsultations(jobs, empty) {
  const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
  const list=document.getElementById('consultation-lead-list');
    list.replaceChildren();
-   if(!jobs.length && empty)list.append(node('p','No jobs in the sales procedure.'));
+   if(!jobs.length && empty)list.append(node('p','No leads yet. Select Add Lead to start the sales procedure.'));
    for(const job of jobs){
     const overview=projectOverview(job);
-    const card=node('article');card.className='consultation-lead-card';
+    const card=leadCard(job.project_name, 'project.html?id=' + encodeURIComponent(job.id));
     globalThis.projectColors?.paint(card, job.id);
-    const header=node('div');header.className='lead-card-heading';
-    const initials=node('span');initials.className='lead-card-avatar';initials.setAttribute('aria-hidden','true');
-    const heading=node('h3'),link=node('a',job.project_name||'Untitled lead');link.href='project.html?id='+encodeURIComponent(job.id);link.className='lead-name-link';
-    const arrow=node('i');arrow.className='fa-solid fa-arrow-up-right-from-square';arrow.setAttribute('aria-hidden','true');link.append(arrow);heading.append(link);header.append(initials,heading);card.append(header);
     const facts=node('div');facts.className='lead-card-facts';
-    const fact=(label,value,extra='')=>{const field=node('div');field.className='lead-card-field '+extra;const caption=node('span',label);caption.className='lead-card-label';field.append(caption,node('strong',value));return field;};
     let address=job.location;
     if(!address){try{const a=JSON.parse(job.address||'{}');address=[a.street,a.unit,a.city,a.state,a.zip].filter(Boolean).join(', ');}catch(_){address=job.address;}}
-    const numeric=Number(String(job.price??'').replace(/[$,]/g,''));
-    const price=job.price!==null && job.price!==undefined && String(job.price).trim()!=='' && Number.isFinite(numeric) ? new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(numeric) : job.price||'Not set';
-    facts.append(fact('Client',job.client_name||'Not set'),fact('Address',address||'Address not set'),fact('Estimated cost',price,'lead-card-cost'));
+    const price=crmDisplay.money(job.price);
+    facts.append(leadFact('Client',job.client_name||'Not set'),leadFact('Address',address||'Address not set'),leadFact('Estimated cost',price,'lead-card-cost'));
     const status=node('span','Lead');status.className='lead-card-status';facts.append(status);card.append(facts);
     const progress=node('div');progress.className='lead-card-progress';
     const progressHeading=node('div');progressHeading.className='project-progress-heading';
@@ -46,14 +71,14 @@ document.addEventListener('app:init',async()=>{
    if(job.sales_steps?.length){
     const handoff=node('details');
     handoff.className='sales-handoff-info';
-    handoff.append(node('summary','Sales handoff'),node('p','Your consultation, files, notes, and previous sales steps are kept with this job.'));
+    handoff.append(node('summary','Sales handoff'),node('p','Your consultation, files, notes, and previous sales steps are kept with this project.'));
     document.getElementById('overview-facts')?.append(handoff);
    }
    return;
   }
-  panel.hidden=false;panel.append(node('h2','Lead · Sales & consultation'),node('p','Complete the sales steps, then select Start Pre-Construction. Finishing a meeting saves its details without moving this job out of Leads.'));
+  panel.hidden=false;panel.append(node('h2','Lead · Sales & consultation'),node('p','Complete the sales steps, then select Start Pre-Construction. Finishing a meeting saves its details without moving this lead out of Leads.'));
   const {data:meetings,error:meetingError}=await supabaseClient.from('events').select('id,title,start_time,meeting_workspace').eq('project_id',id).order('start_time',{ascending:true});if(meetingError)throw meetingError;
-  for(const meeting of meetings){const link=node('a',meeting.title+' · '+new Date(meeting.start_time).toLocaleString());link.href='meeting.html?id='+encodeURIComponent(meeting.id);panel.append(link);}
+  for(const meeting of meetings){const link=node('a',meeting.title+' · '+crmDisplay.timestamp(meeting.start_time,false));link.href='meeting.html?id='+encodeURIComponent(meeting.id);panel.append(link);}
   if(meetings.length)return;
   const form=node('form'),label=node('label','Consultation date & time'),input=node('input');input.type='datetime-local';input.required=true;label.append(input);
   const button=node('button','Schedule meeting');button.type='submit';const status=node('p');status.setAttribute('role','status');form.append(label,button);panel.append(form,status);

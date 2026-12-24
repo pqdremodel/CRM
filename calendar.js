@@ -17,6 +17,9 @@ document.addEventListener('app:init', async () => {
     const isMobile = window.innerWidth < 768;
     var calendar = new FullCalendar.Calendar(calendarEl, {
         initialView: views.includes(memory?.view) ? memory.view : isMobile ? 'listMonth' : 'dayGridMonth',
+        noEventsContent: 'No meetings in this date range.',
+        eventTimeFormat: {hour:'numeric',minute:'2-digit',hour12:true,meridiem:'short'},
+        slotLabelFormat: {hour:'numeric',minute:'2-digit',hour12:true,meridiem:'short'},
         initialDate: /^\d{4}-\d{2}-\d{2}$/.test(memory?.date) && Number.isFinite(Date.parse(memory.date)) ? memory.date : undefined,
         datesSet({view}) {
             if (!memory) return;
@@ -43,7 +46,7 @@ document.addEventListener('app:init', async () => {
         themeSystem: 'standard',
         height: 'auto',
         eventDidMount({event, el}) {
-            const description = [event.title, event.start?.toLocaleString()].filter(Boolean).join(' · ');
+            const description = [event.title, event.start && crmDisplay.timestamp(event.start,false)].filter(Boolean).join(' · ');
             el.title = description;
             const link = el.matches('a') ? el : el.querySelector('a');
             link?.setAttribute('aria-label',description);

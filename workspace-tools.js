@@ -60,7 +60,7 @@
     const title = node('span','compact-title');
     compact.append(button('Open navigation','menu',() => document.getElementById('mobile-menu-btn').click()),title);
     if (document.querySelector('.home-account-link')) {
-        compact.append(button('My account','account',() => location.assign('settings.html#profile-title')));
+        compact.append(button('My Account','account',() => location.assign('account.html')));
     }
     compact.inert = true;
     document.body.append(compact);
@@ -392,12 +392,12 @@
                     renderGroup(results,'Messages',messages.map(row => ({
                         title:excerpt(row.content,term),
                         detail:join(names.get(row.project_id),row.sender_id === navigation.accountId ? 'Sent' : 'Received',
-                            new Date(row.created_at).toLocaleString()),
+                            crmDisplay.timestamp(row.created_at)),
                         href:'messages.html?message=' + encodeURIComponent(row.id)
                     })));
                     count += messages.length;
                 } else errors.add('messages');
-                status.textContent = (count ? count + (count === 1 ? ' result.' : ' results.') : 'No results found.') +
+                status.textContent = (count ? count + (count === 1 ? ' result.' : ' results.') : errors.size ? 'Search incomplete.' : 'No results for “' + term + '”. Try a different name or address.') +
                     (errors.size ? ' Could not search ' + [...errors].join(', ') + '.' : '');
             },220);
         }

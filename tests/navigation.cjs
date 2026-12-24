@@ -44,7 +44,7 @@ function mount(path, {width=390, referrer='', storage=new Map()}={}) {
 
 test('shared destinations keep a sales job in Leads and route direct links to the right parent',()=>{
     const job=mount('project.html?id=test');
-    assert.deepEqual(job.nav.children.slice(0,5).map(a=>a.dataset.section),['home','leads','projects','messages','calendar']);
+    assert.deepEqual(job.nav.children.slice(0,6).map(a=>a.dataset.section),['home','leads','projects','contacts','messages','calendar']);
     job.api.job(true);
     for(const host of [job.nav,job.menu]) assert.equal(host.children.find(a=>a['aria-current']).dataset.section,'leads');
     job.back();
@@ -160,4 +160,29 @@ test('only a completed rightward edge swipe triggers the mobile Back action',()=
     ctx.document.querySelector=()=>null;
     swipe(8,120,0);
     assert.equal(ctx.history.destination,'clients.html');
+});
+
+test('company settings and personal accounts have distinct active links in both menus', () => {
+    for (const section of ['settings','account']) {
+        const {nav,menu} = mount(section + '.html');
+        for (const host of [nav,menu]) {
+            const active = host.children.filter(a => a['aria-current'] === 'page');
+            assert.deepEqual(active.map(a => a.href), [section + '.html']);
+        }
+    }
+    const settings = fs.readFileSync('settings.html','utf8');
+    const account = fs.readFileSync('account.html','utf8');
+    assert.doesNotMatch(settings, /id="settings-form"|id="settings-logout-btn"/);
+    assert.doesNotMatch(account, /class="settings-procedures"|id="local-backup-card"/);
+    assert.match(account, /href="reset-password.html"/);
+});
+
+test('client details return to Clients and preserve the project route',()=>{
+    const detail=mount('contacts.html?id=client');
+    for(const host of [detail.nav,detail.menu]) {
+        assert.equal(host.children.find(link=>link['aria-current']).href,'contacts.html');
+        assert.equal(host.children.find(link=>link.dataset.section==='projects').href,'clients.html');
+    }
+    detail.back();
+    assert.equal(detail.ctx.history.destination,'contacts.html');
 });

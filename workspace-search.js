@@ -1,7 +1,7 @@
 // Keep the directory in memory only for the lifetime of an open search.
 // Messages stay on the server until a participant searches for a specific term.
 const workspaceSearch = (() => {
-    const projectFields = 'id,name,project_name,client_name,client_id,location,address,awaiting_consultation';
+    const projectFields = 'id,name,project_name,client_name,client_id,location,address,awaiting_consultation,contact:crm_contacts!client_id(name)';
     const projectName = p => p.project_name || p.name || 'Untitled project';
     const join = (...parts) => parts.filter(Boolean).join(' · ');
     const projectUrl = id => 'project.html?id=' + encodeURIComponent(id);
@@ -27,12 +27,13 @@ const workspaceSearch = (() => {
     }
     async function projects() {
         const list = await rows('clients', projectFields);
+        for (const job of list) job.client_name = job.contact?.name || job.client_name;
         return list.sort((a,b) => projectName(a).localeCompare(projectName(b)));
     }
     async function directory() {
         const sources = {
             projects: projects(),
-            clients: rows('client_contacts', 'id,name,email,phone'),
+            clients: rows('client_contacts', '*'),
             tasks: rows('clients', 'id,' + procedurePhases.map(p => p.field).join(',')),
             leads: rows('leads','id,name,phone,email,service_type,address', q => q.is('workspace_job_id', null).is('converted_project_id', null)),
             meetings: rows('events', 'id,title,project_id,start_time')
@@ -56,27 +57,25 @@ const workspaceSearch = (() => {
         const groups = {Projects:[], Clients:[], Leads:[], Tasks:[], Meetings:[]};
         const jobs = new Map(data.projects.map(p => [p.id, p]));
         const contacts = new Map(data.clients.map(c => [c.id,c]));
-        const linked = new Set();
         const phone = term.replace(/\D/g,'');
-        const contactMatch = c => matches(c.name,c.phone,c.email) ||
+        const contactMatch = c => matches(c.name,c.phone,c.email,c.home_address) ||
             (phone.length >= 3 && /^[+\d(). -]+$/.test(term) && String(c.phone).replace(/\D/g,'').includes(phone));
         for (const p of jobs.values()) {
             const name = projectName(p), href = projectUrl(p.id);
             const client = contacts.get(p.client_id) || {name:p.client_name};
-            if (matches(name,address(p))) {
+            if (matches(name,address(p)) || (!client.id && contactMatch(client))) {
                 groups[p.awaiting_consultation ? 'Leads' : 'Projects'].push({title:name,detail:join(client.name,address(p)),href});
             }
-            if (client.id) linked.add(client.id);
-            if (contactMatch(client)) groups.Clients.push({title:client.name, detail:join(name,client.phone,client.email),href});
         }
         for (const client of contacts.values()) {
-            if (!linked.has(client.id) && contactMatch(client)) {
-                groups.Clients.push({title:client.name,detail:join(client.phone,client.email) || 'No linked project'});
-            }
+            if (contactMatch(client)) groups.Clients.push({
+                title:client.name,detail:join(crmDisplay.phone(client.phone),client.email,client.home_address),
+                href:'contacts.html?id=' + encodeURIComponent(client.id)
+            });
         }
         for (const lead of data.leads) {
             if (contactMatch(lead) || matches(lead.service_type,address(lead))) {
-                groups.Leads.push({title:lead.name,detail:join(lead.service_type,address(lead),lead.phone,lead.email),
+                groups.Leads.push({title:lead.name,detail:join(lead.service_type,address(lead),crmDisplay.phone(lead.phone),lead.email),
                     href:'lead-details.html?id=' + encodeURIComponent(lead.id)});
             }
         }
@@ -96,7 +95,7 @@ const workspaceSearch = (() => {
         for (const event of data.meetings) {
             const project = jobs.get(event.project_id);
             if (matches(event.title)) groups.Meetings.push({title:event.title,
-                detail:join(project && projectName(project),new Date(event.start_time).toLocaleString()),
+                detail:join(project && projectName(project),crmDisplay.timestamp(event.start_time,false)),
                 href:'meeting.html?id=' + encodeURIComponent(event.id)});
         }
         return groups;
@@ -119,5 +118,5 @@ const workspaceSearch = (() => {
             if (data.length < 100 || signal.aborted) return result;
         }
     }
-    return {projects,projectName,projectUrl,join,directory,find,messages,rows};
+    return {projects,projectName,projectUrl,address,normalize,join,directory,find,messages,rows};
 })();

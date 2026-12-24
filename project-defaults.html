@@ -8,8 +8,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PQD CRM">
-    <title>Procedures - PQD Remodels</title>
+    <title>Pre-Construction Procedure · PQD Remodels</title>
     <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#203744">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css?v=controls-1">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
@@ -30,8 +35,7 @@
     </script>
     <link rel="stylesheet" href="home.css?v=nav-1">
     <link rel="stylesheet" href="app-theme.css?v=desktop-1">
-    <meta name="theme-color" content="#000000">
-<link rel="stylesheet" href="project-defaults.css?v=20261111-job-edit-1">
+<link rel="stylesheet" href="project-defaults.css?v=assignment-editor">
     <link rel="stylesheet" href="ui-consistency.css?v=desktop-1">
     <link rel="stylesheet" href="controls.css?v=desktop-1">
     <link rel="stylesheet" href="activity-colors.css?v=project-colors-2">
@@ -71,10 +75,12 @@
             <p id="workflow-message" class="workflow-message" role="status">Loading procedure…</p>
             <form id="workflow-form" hidden>
                 <div class="workflow-toolbar"><span class="editing-scope" id="workflow-scope" hidden></span><p id="workflow-count"></p><span id="workflow-dirty" role="status"></span><div class="workflow-edit-actions">
+                    <button type="button" id="workflow-assign" class="btn btn-outline" aria-haspopup="dialog" aria-controls="project-edit-menu" hidden>Assignments</button>
                     <button type="button" id="workflow-edit" class="btn btn-outline">Edit steps & tasks</button>
                     <button type="button" class="btn btn-outline" id="workflow-cancel" hidden>Cancel</button>
                     <button type="submit" class="btn btn-primary" id="workflow-save" hidden>Save changes</button>
                 </div></div>
+                <div id="workflow-phase-owner" class="workflow-phase-owner"></div>
                 <div id="workflow-steps"></div>
                 <div class="workflow-toolbar"><button type="button" class="btn btn-outline" id="workflow-add" hidden>+ Add step</button></div>
             </form>
@@ -82,12 +88,16 @@
     </div>
 
     <!-- Auth Check & Core Scripts -->
+    <dialog id="project-edit-menu" class="procedure-dialog" aria-labelledby="procedure-edit-title"></dialog>
     <script src="project-template.js?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="project-colors.js?v=2"></script>
+    <script src="presentation.js"></script>
     <script src="supabase.js?v=nav-1"></script>
-    <script src="project-progress.js?v=phases-3"></script>
-    <script src="project-defaults.js?v=nav-1"></script>
+    <script src="project-progress.js?v=assignment-editor"></script>
+    <script src="lead-dialog.js"></script>
+    <script src="task-assignment.js?v=assignment-editor"></script>
+    <script src="project-defaults.js?v=assignment-editor"></script>
 
     <script src="push.js"></script>
     <nav id="main-navigation" class="workspace-nav" aria-label="Main navigation"></nav>

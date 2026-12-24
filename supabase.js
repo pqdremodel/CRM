@@ -69,22 +69,22 @@ async function requireAuth({ waitForProfile = false } = {}) {
             return this.email;
         };
         
-        // Helper to get avatar
         user.getAvatarUrl = function() {
-            if (this.profile && this.profile.avatar_url) {
-                return this.profile.avatar_url;
-            }
-            const name = this.getDisplayName();
-            return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=e0e0e0&color=333`;
+            return this.profile?.avatar_url || crmDisplay.avatar(this.getDisplayName());
         };
-        
+        const drawerAvatar = document.getElementById('profile-avatar');
+        if (drawerAvatar) drawerAvatar.onerror = () => {
+            drawerAvatar.onerror = null;
+            drawerAvatar.src = crmDisplay.avatar(user.getDisplayName());
+        };
+
         if (waitForProfile) await profileReady;
         else profileReady.then(() => {
             const name = document.getElementById('profile-email');
             const avatar = document.getElementById('profile-avatar');
             const account = document.getElementById('account-name');
             if (name) name.textContent = user.getDisplayName();
-            if (avatar) avatar.src = user.getAvatarUrl();
+            if (avatar) crmDisplay.setAvatar(avatar, user.getDisplayName(), user.profile?.avatar_url);
             if (account) account.textContent = user.getDisplayName();
         });
         if (!window.notificationsSetup) {

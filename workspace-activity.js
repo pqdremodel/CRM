@@ -85,11 +85,11 @@ async function loadWorkspaceActivity(context, notice) {
             } else icon.append(symbol);
             badge.append(type.label);
             const body=document.createElement('div');
-            const link=historyAction(entry,(names.get(entry.project_id)||'Project')+' ↗');
+            const link=historyAction(entry,(names.get(entry.project_id)||'Project'));
             const description=document.createElement('p');
             const actions={task_completed:'completed',task_reopened:'reopened',message_sent:'sent a message to',file_uploaded:'uploaded',meeting_completed:'completed meeting'};
             description.textContent=`${entry.actor_name||'Team member'} ${actions[entry.kind]||'updated'} ${entry.item_name||'an item'}`;
-            const time=document.createElement('time');time.dateTime=entry.created_at;time.textContent=new Date(entry.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+            const time=document.createElement('time');time.dateTime=entry.created_at;time.textContent=crmDisplay.timestamp(entry.created_at,true); time.title=crmDisplay.timestamp(entry.created_at,false);
             body.className='recent-activity-body';
             const heading=document.createElement('div');heading.className='recent-activity-heading';heading.append(link,badge);
             body.append(heading,description);

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="turbo-visit-control" content="reload">
+    <meta name="turbo-cache-control" content="no-cache">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PQD CRM">
+    <title>My Account · PQD Remodels</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#203744">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="style.css?v=controls-1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://xgnhxdrjcuhnvrmpsxef.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase CDN -->
+    <!-- iOS PWA Link Fix -->
+    <script>
+        if (("standalone" in window.navigator) && window.navigator.standalone) {
+            document.addEventListener('click', function(e) {
+                var a = e.target.closest('a');
+                if (!e.defaultPrevented && a && a.href && !a.hasAttribute('download') && a.target !== '_blank') {
+                    e.preventDefault();
+                    window.location = a.href;
+                }
+            }, false);
+        }
+    </script>
+    <link rel="stylesheet" href="home.css?v=nav-1">
+    <link rel="stylesheet" href="app-theme.css?v=desktop-1">
+    <link rel="stylesheet" href="ui-consistency.css?v=desktop-1">
+    <link rel="stylesheet" href="controls.css?v=desktop-1">
+    <link rel="stylesheet" href="activity-colors.css?v=project-colors-2">
+    <link rel="stylesheet" href="navigation.css?v=desktop-1">
+</head>
+<body class="crm-page page-settings">
+    <div class="dashboard-container">
+
+        <!-- Mobile Header -->
+        <header class="mobile-header crm-header">
+            <div class="crm-header-actions">
+                <button type="button" id="desktop-menu-toggle" aria-controls="main-navigation" aria-expanded="true" aria-label="Hide side menu" title="Hide side menu"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                <button type="button" id="mobile-menu-btn" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-drawer" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+                <button type="button" title="Go back" id="global-back-btn" aria-label="Go back"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+            </div>
+            <div class="crm-header-brand">
+                <a class="logo" href="index.html" aria-label="PQD Remodels home"><img class="crm-brand-logo" src="assets/pqd-logo.png" alt="PQD Remodels" width="1000" height="600"></a>
+                <div class="crm-banner-copy">
+                    <h1>My Account</h1>
+                    <p>Your profile, preferences, and account.</p>
+                </div>
+            </div>
+        </header>
+
+        <dialog id="mobile-drawer" aria-label="Main menu">
+            <div class="drawer-header">
+                <img id="profile-avatar" alt="" width="36" height="36">
+                <span id="profile-email">PQD Remodels</span>
+                <button type="button" aria-label="Close navigation" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Main navigation"></nav>
+        </dialog>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <p id="settings-loading" role="status">Loading your account…</p>
+            <div class="settings-panels" hidden>
+                <section class="settings-card settings-profile-card" aria-labelledby="profile-title">
+                    <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-regular fa-user" aria-hidden="true"></i></span><div><h2 id="profile-title">Your profile</h2><p>A familiar face for your team.</p></div></div>
+                    <form id="settings-form">
+                        <div class="settings-photo-row">
+                            <div id="avatar-container" role="button" tabindex="0" aria-label="Change profile photo" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); document.getElementById('settings-avatar-input').click(); }">
+                                <img id="settings-avatar-preview" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E">
+                                <div id="avatar-overlay"><i class="fa-solid fa-camera" aria-hidden="true"></i></div>
+                                <input type="file" id="settings-avatar-input" accept="image/*" hidden>
+                            </div>
+                            <div><strong>Profile photo</strong><p>Tap to change your photo</p></div>
+                        </div>
+                        <div class="settings-name-fields">
+                            <div class="form-group"><label for="settings-first-name">First name</label><input type="text" id="settings-first-name" autocomplete="given-name" required></div>
+                            <div class="form-group"><label for="settings-last-name">Last name</label><input type="text" id="settings-last-name" autocomplete="family-name"></div>
+                        </div>
+                        <div class="form-group settings-email-field"><label for="settings-email">Email address <span>Read only</span></label><input type="email" id="settings-email" disabled></div>
+                        <div class="settings-save-row"><span role="status" id="settings-status"></span><button type="submit" class="btn btn-primary" id="settings-save-btn" disabled>Save changes</button></div>
+                    </form>
+                </section>
+                <div class="settings-preferences">
+                    <section class="settings-card" aria-labelledby="notifications-title">
+                        <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-regular fa-bell" aria-hidden="true"></i></span><div><h2 id="notifications-title">Notifications</h2><p>Stay in the loop.</p></div></div>
+                        <p class="settings-card-description">Get notified about new messages and lead updates.</p>
+                        <div class="settings-preference-row"><div><strong>Push notifications</strong><p id="push-status-text">Currently disabled on this device</p></div><button class="btn btn-primary" id="enable-push-btn" disabled>Enable</button></div>
+                    </section>
+                    <section class="settings-card" id="password-card" aria-labelledby="password-title">
+                        <div class="settings-card-heading">
+                            <span class="settings-card-icon"><i class="fa-solid fa-key" aria-hidden="true"></i></span>
+                            <div><h2 id="password-title">Password</h2><p>Request a reset link by email.</p></div>
+                        </div>
+                        <a href="reset-password.html" class="btn btn-outline">Reset password</a>
+                    </section>
+                    <section class="settings-card" aria-labelledby="account-title">
+                        <div class="settings-card-heading"><span class="settings-card-icon"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i></span><div><h2 id="account-title">Your account</h2><p>Manage this session.</p></div></div>
+                        <p class="settings-card-description">Sign out of your account on this device.</p>
+                        <button class="btn btn-outline" id="settings-logout-btn">Sign out</button>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Auth Check & Core Scripts -->
+    <script src="project-template.js?v=1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="presentation.js"></script>
+    <script src="supabase.js?v=nav-1"></script>
+    <script src="settings.js?v=nav-1"></script>
+
+    <script src="push.js"></script>
+    <nav id="main-navigation" class="workspace-nav" aria-label="Main navigation"></nav>
+    <script src="project-progress.js?v=tools-1"></script>
+    <script src="project-uploads.js?v=tools-1"></script>
+    <script src="navigation.js?v=header-1"></script>
+    <script src="workspace-search.js?v=tools-1"></script>
+    <script src="workspace-tools.js?v=desktop-1"></script>
+    <script>document.dispatchEvent(new Event('app:init'));</script>
+</body>
+</html>

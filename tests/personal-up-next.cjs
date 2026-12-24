@@ -209,7 +209,7 @@ test('phase owners see only their open work, including existing jobs without own
     assert.deepEqual(queue('chris@example.com'), ['service']);
 });
 
-test('project, step and task exceptions apply in order and can be removed or replaced', () => {
+test('phase and step assignments replace all nested owners in the dashboard queue', () => {
     const job = {status:'Ongoing', project_steps:[
         {tasks:[{id:'a',assigned_to:'sam',assigned_name:'Sam',project_notes:'Keep me'},{id:'b',assigned_to:null}]},
         {tasks:[{id:'c',completed:true}]}
@@ -219,19 +219,19 @@ test('project, step and task exceptions apply in order and can be removed or rep
     function assign(...args) { Object.assign(job, context.assignmentChanges(job,phase,...args)); }
     function queue(id) { return Array.from(context.assignedReadyTasks([job],id,id+'@pqdremodels.com'), row => row.task.id); }
     assert.deepEqual(queue('alex'), ['b']);
-    assign(null,null,'val@pqdremodels.com','Val',false);
-    assert.deepEqual(queue('val'), ['b']);
-    assert.deepEqual(queue('sam'), ['a']);
-    assign(0,null,'chris','Chris',false);
-    assert.deepEqual(queue('chris'), ['b']);
+    assign(null,null,'val@pqdremodels.com','Val');
+    assert.deepEqual(queue('val'), ['a','b']);
+    assert.deepEqual(queue('sam'), []);
+    assign(0,null,'chris','Chris');
+    assert.deepEqual(queue('chris'), ['a','b']);
     assert.deepEqual(queue('val'), []);
     assign(0,1,null,null);
-    assert.deepEqual(queue('chris'), []);
+    assert.deepEqual(queue('chris'), ['a']);
     assign(0,1,undefined);
-    assert.deepEqual(queue('chris'), ['b']);
-    assign(0,null,'chris','Chris',true);
     assert.deepEqual(queue('chris'), ['a','b']);
-    assign(null,null,'vadim@pqdremodels.com','Vadim',true);
+    assign(0,null,'chris','Chris');
+    assert.deepEqual(queue('chris'), ['a','b']);
+    assign(null,null,'vadim@pqdremodels.com','Vadim');
     assert.deepEqual(queue('vadim'), ['a','b']);
     assert.equal(job.project_steps[0].tasks[0].project_notes,'Keep me');
     assert.equal(job.project_steps[1].tasks[0].completed,true);

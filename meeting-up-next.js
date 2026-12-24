@@ -58,7 +58,7 @@ function startMeetingReminders(user) {
             const minutes = Math.ceil((start.getTime() - Date.now()) / 60000);
             const label = minutes > 0 ? `Starts in ${minutes} min` : Date.now() < meetingEndTime(event).getTime() ? 'Meeting in progress' : 'Scheduled meeting ended';
             card.append(dashboardNode('strong', acknowledged ? 'Acknowledged' : label, 'meeting-reminder-label'), link,
-                dashboardNode('p', start.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' – ' + meetingEndTime(event).toLocaleTimeString(undefined, {hour:'numeric',minute:'2-digit'})));
+                dashboardNode('p', crmDisplay.range(start,meetingEndTime(event))));
             if (event.meeting_address) {
                 const addressLink = dashboardNode('a', event.meeting_address + ' ↗', 'meeting-reminder-address');
                 addressLink.href = meetingMapsUrl(event.meeting_address);
